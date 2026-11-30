@@ -1,92 +1,47 @@
-import re
-import secrets
-import uuid
-from werkzeug.security import check_password_hash, generate_password_hash
+import sqlite3
+from werkzeug.security import generate_password_hash, check_password_hash
+from config.database import execute_query
 
 
-class AuthService:
-    def __init__(self):
-        # Lưu tạm người dùng và phiên đăng nhập trong bộ nhớ ở Sprint 1
-        self._users_by_email = {}
-        self._sessions = {}
+def register_user(username: str, email: str, password: str, daily_goal_minutes: int = 180) -> dict:
+    """Đăng ký tài khoản mới và lưu xuống bảng users."""
+    if not username or not email or not password:
+        return {"success": False, "message": "Vui lòng nhập đầy đủ thông tin."}
+    if len(password) < 6:
+        return {"success": False, "message": "Mật khẩu phải có ít nhất 6 ký tự."}
 
-    def _kiem_tra_email_hop_le(self, email: str) -> bool:
-        mau_email = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
-        return bool(email and re.match(mau_email, email.strip()))
-   
-    def register(self, email: str, password: str, full_name: str = "") -> dict:
-        if not email or not password:
-            return {"success": False, "error": "Email và mật khẩu không được để trống."}
+    hashed_pw = generate_password_hash(password)
+    query = """
+        INSERT INTO users (username, email, password_hash, daily_goal_minutes)
+        VALUES (?, ?, ?, ?)
+    """
+    try:
+        user_id = execute_query(query, (username.strip(), email.strip().lower(), hashed_pw, daily_goal_minutes))
+        return {"success": True, "message": "Đăng ký thành công!", "user_id": user_id}
+    except sqlite3.IntegrityError:
+        return {"success": False, "message": "Email này đã tồn tại trên hệ thống."}
+    except Exception as e:
+        return {"success": False, "message": f"Lỗi CSDL: {str(e)}"}
 
-        email_chuan = email.strip().lower()
-        if not self._kiem_tra_email_hop_le(email_chuan):
-            return {"success": False, "error": "Định dạng email không hợp lệ."}
 
-        if len(password) < 6:
-            return {"success": False, "error": "Mật khẩu phải có ít nhất 6 ký tự."}
+def login_user(email: str, password: str) -> dict:
+    """Xác thực đăng nhập từ bảng users."""
+    if not email or not password:
+        return {"success": False, "message": "Vui lòng nhập email và mật khẩu."}
 
-        if email_chuan in self._users_by_email:
-            return {"success": False, "error": "Email này đã được sử dụng."}
+    query = "SELECT user_id, username, email, password_hash, daily_goal_minutes FROM users WHERE email = ?"
+    user = execute_query(query, (email.strip().lower(),), fetch_one=True)
 
-        user_id = str(uuid.uuid4())
-        mat_khau_ma_hoa = generate_password_hash(password)
+    if not user or not check_password_hash(user["password_hash"], password):
+        return {"success": False, "message": "Email hoặc mật khẩu không chính xác."}
 
-        self._users_by_email[email_chuan] = {
-            "id": user_id,
-            "email": email_chuan,
-            "full_name": full_name.strip(),
-            "password_hash": mat_khau_ma_hoa,
+    return {
+        "success": True,
+        "message": "Đăng nhập thành công!",
+        "user": {
+            "user_id": user["user_id"],
+            "username": user["username"],
+            "email": user["email"],
+            "daily_goal_minutes": user["daily_goal_minutes"]
         }
-
-        return {
-            "success": True,
-            "message": "Đăng ký tài khoản thành công.",
-            "user": {
-                "id": user_id,
-                "email": email_chuan,
-                "full_name": full_name.strip(),
-            },
-        }
-
-    def login(self, email: str, password: str) -> dict:
-        if not email or not password:
-            return {"success": False, "error": "Vui lòng nhập đầy đủ email và mật khẩu."}
-
-        email_chuan = email.strip().lower()
-        nguoi_dung = self._users_by_email.get(email_chuan)
-
-        if not nguoi_dung or not check_password_hash(nguoi_dung["password_hash"], password):
-            return {"success": False, "error": "Email hoặc mật khẩu không chính xác."}
-
-        token = secrets.token_urlsafe(32)
-        self._sessions[token] = {
-            "user_id": nguoi_dung["id"],
-            "email": nguoi_dung["email"],
-        }
-
-        return {
-            "success": True,
-            "message": "Đăng nhập thành công.",
-            "token": token,
-            "session": {
-                "token": token,
-                "user_id": nguoi_dung["id"],
-                "email": nguoi_dung["email"],
-            },
-            "user": {
-                "id": nguoi_dung["id"],
-                "email": nguoi_dung["email"],
-                "full_name": nguoi_dung["full_name"],
-            },
-        }
-
-    def verify_session(self, token: str) -> dict | None:
-        if not token:
-            return None
-        return self._sessions.get(token)
-
-    def logout(self, token: str) -> bool:
-        if token in self._sessions:
-            del self._sessions[token]
-            return True
-        return False
+    }
