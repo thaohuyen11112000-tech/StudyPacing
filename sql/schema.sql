@@ -20,7 +20,8 @@ CREATE TABLE tasks (
     due_date          TEXT,
     priority          TEXT    NOT NULL DEFAULT 'Medium',
     status            TEXT    NOT NULL DEFAULT 'Todo',
-    completed_minutes INTEGER NOT NULL DEFAULT 0
+    completed_minutes INTEGER NOT NULL DEFAULT 0,
+     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 -- study_sessions: mỗi phiên Pomodoro đã học
 CREATE TABLE study_sessions (
@@ -29,7 +30,9 @@ CREATE TABLE study_sessions (
     task_id          INTEGER,
     record_date      TEXT    NOT NULL,
     start_time       TEXT,
-    duration_minutes INTEGER NOT NULL
+    duration_minutes INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (task_id) REFERENCES tasks(task_id) ON DELETE SET NULL
 );
 -- pacing_logs: nhật ký điều chỉnh nhịp học theo thể trạng
 CREATE TABLE pacing_logs (
