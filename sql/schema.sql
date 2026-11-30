@@ -22,3 +22,12 @@ CREATE TABLE tasks (
     status            TEXT    NOT NULL DEFAULT 'Todo',
     completed_minutes INTEGER NOT NULL DEFAULT 0
 );
+-- study_sessions: mỗi phiên Pomodoro đã học
+CREATE TABLE study_sessions (
+    session_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id          INTEGER NOT NULL,
+    task_id          INTEGER,
+    record_date      TEXT    NOT NULL,
+    start_time       TEXT,
+    duration_minutes INTEGER NOT NULL
+);
