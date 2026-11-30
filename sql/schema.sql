@@ -41,3 +41,12 @@ CREATE TABLE pacing_logs (
     work_minutes  INTEGER NOT NULL,
     break_minutes INTEGER NOT NULL
 );
+-- daily_analytics: thống kê tổng hợp theo ngày của từng người học
+CREATE TABLE daily_analytics (
+    analytic_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id         INTEGER NOT NULL,
+    record_date     TEXT    NOT NULL,
+    total_minutes   INTEGER NOT NULL DEFAULT 0,
+    completed_tasks INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (user_id, record_date)
+);
