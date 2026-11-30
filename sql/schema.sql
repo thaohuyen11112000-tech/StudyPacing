@@ -42,7 +42,9 @@ CREATE TABLE pacing_logs (
     record_date   TEXT    NOT NULL,
     energy_level  INTEGER NOT NULL,
     work_minutes  INTEGER NOT NULL,
-    break_minutes INTEGER NOT NULL
+    break_minutes INTEGER NOT NULL,
+    FOREIGN KEY (user_id)    REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (session_id) REFERENCES study_sessions(session_id) ON DELETE SET NULL
 );
 -- daily_analytics: thống kê tổng hợp theo ngày của từng người học
 CREATE TABLE daily_analytics (
@@ -51,5 +53,6 @@ CREATE TABLE daily_analytics (
     record_date     TEXT    NOT NULL,
     total_minutes   INTEGER NOT NULL DEFAULT 0,
     completed_tasks INTEGER NOT NULL DEFAULT 0,
-    UNIQUE (user_id, record_date)
+    UNIQUE (user_id, record_date),
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
