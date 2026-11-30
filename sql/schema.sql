@@ -8,7 +8,7 @@ CREATE TABLE users (
     user_id            INTEGER PRIMARY KEY AUTOINCREMENT,
     username           TEXT    NOT NULL UNIQUE,
     email              TEXT,
-    daily_goal_minutes INTEGER NOT NULL DEFAULT 120,
+    daily_goal_minutes INTEGER NOT NULL DEFAULT 120 CHECK (daily_goal_minutes > 0),
     created_at         TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 -- tasks: bài tập của từng người học
