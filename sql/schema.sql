@@ -11,4 +11,5 @@ CREATE TABLE users (
     email              TEXT,
     daily_goal_minutes INTEGER NOT NULL DEFAULT 120,
     created_at         TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
-)
+);
+
