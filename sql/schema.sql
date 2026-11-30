@@ -31,3 +31,13 @@ CREATE TABLE study_sessions (
     start_time       TEXT,
     duration_minutes INTEGER NOT NULL
 );
+-- pacing_logs: nhật ký điều chỉnh nhịp học theo thể trạng
+CREATE TABLE pacing_logs (
+    log_id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER NOT NULL,
+    session_id    INTEGER,
+    record_date   TEXT    NOT NULL,
+    energy_level  INTEGER NOT NULL,
+    work_minutes  INTEGER NOT NULL,
+    break_minutes INTEGER NOT NULL
+);
