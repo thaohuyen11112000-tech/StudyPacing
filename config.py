@@ -1,4 +1,4 @@
-"""Cấu hình chung của ứng dụng (NGÀY 1)."""
+"""Cấu hình chung của ứng dụng """
 import os
 
 # Đường dẫn file SQLite. Có thể đổi bằng biến môi trường POMODORO_DB.
