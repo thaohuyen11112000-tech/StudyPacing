@@ -97,3 +97,19 @@ def inspect_query_plans(conn: sqlite3.Connection) -> None:
         print(f"SQL: {sql}")
         for row in plan:
             print("  ->", row)
+def verify_us11_acceptance(conn: sqlite3.Connection) -> None:
+    users_cnt = conn.execute("SELECT COUNT(*) FROM users;").fetchone()[0]
+    tasks_cnt = conn.execute("SELECT COUNT(*) FROM tasks;").fetchone()[0]
+    sessions_cnt = conn.execute("SELECT COUNT(*) FROM study_sessions;").fetchone()[0]
+
+    assert users_cnt >= 10, f"Thiếu users: {users_cnt}"
+    assert tasks_cnt >= 20, f"Thiếu tasks: {tasks_cnt}"
+    assert sessions_cnt >= 50, f"Thiếu study_sessions: {sessions_cnt}"
+
+    for name, (sql, params) in QUERIES.items():
+        start = time.perf_counter()
+        conn.execute(sql, params).fetchall()
+        elapsed_ms = (time.perf_counter() - start) * 1000
+        assert elapsed_ms < 100, f"Truy vấn vượt 100ms ({name}): {elapsed_ms:.2f} ms"
+
+    print("\n[OK] Đạt đầy đủ tiêu chí AC1 & AC2 của US11.")
