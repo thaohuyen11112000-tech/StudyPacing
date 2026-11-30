@@ -65,3 +65,5 @@ CREATE INDEX IF NOT EXISTS idx_daily_analytics_user_id  ON daily_analytics(user_
 CREATE INDEX IF NOT EXISTS idx_daily_analytics_record_date ON daily_analytics(record_date);
 CREATE INDEX IF NOT EXISTS idx_sessions_record_date        ON study_sessions(record_date);
 CREATE INDEX IF NOT EXISTS idx_pacing_logs_record_date     ON pacing_logs(record_date);
+-- ===== INDEX cho priority =====
+CREATE INDEX IF NOT EXISTS idx_tasks_priority ON tasks(priority);
