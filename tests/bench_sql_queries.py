@@ -113,3 +113,7 @@ def verify_us11_acceptance(conn: sqlite3.Connection) -> None:
         assert elapsed_ms < 100, f"Truy vấn vượt 100ms ({name}): {elapsed_ms:.2f} ms"
 
     print("\n[OK] Đạt đầy đủ tiêu chí AC1 & AC2 của US11.")
+    def verify_foreign_keys(conn: sqlite3.Connection) -> None:
+    violations = conn.execute("PRAGMA foreign_key_check;").fetchall()
+    assert len(violations) == 0, f"Phát hiện lỗi khóa ngoại: {violations}"
+    print("[OK] Toàn bộ dữ liệu mẫu hợp lệ khóa ngoại (0 lỗi).")
