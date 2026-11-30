@@ -30,7 +30,7 @@ CREATE TABLE study_sessions (
     task_id          INTEGER,
     record_date      TEXT    NOT NULL,
     start_time       TEXT,
-    duration_minutes INTEGER NOT NULL,
+    duration_minutes INTEGER NOT NULL CHECK (duration_minutes > 0),
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
     FOREIGN KEY (task_id) REFERENCES tasks(task_id) ON DELETE SET NULL
 );
@@ -52,7 +52,7 @@ CREATE TABLE daily_analytics (
     user_id         INTEGER NOT NULL,
     record_date     TEXT    NOT NULL,
     total_minutes   INTEGER NOT NULL DEFAULT 0,
-    completed_tasks INTEGER NOT NULL DEFAULT 0,
+    completed_tasks INTEGER NOT NULL DEFAULT 0 (completed_minutes >= 0),
     UNIQUE (user_id, record_date),
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
