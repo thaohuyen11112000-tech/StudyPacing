@@ -40,9 +40,9 @@ CREATE TABLE pacing_logs (
     user_id       INTEGER NOT NULL,
     session_id    INTEGER,
     record_date   TEXT    NOT NULL,
-    energy_level  INTEGER NOT NULL,
-    work_minutes  INTEGER NOT NULL,
-    break_minutes INTEGER NOT NULL,
+    energy_level  INTEGER NOT NULL CHECK (energy_level BETWEEN 1 AND 5),
+    work_minutes  INTEGER NOT NULL CHECK (work_minutes > 0),
+    break_minutes INTEGER NOT NULL CHECK (break_minutes >= 0),
     FOREIGN KEY (user_id)    REFERENCES users(user_id) ON DELETE CASCADE,
     FOREIGN KEY (session_id) REFERENCES study_sessions(session_id) ON DELETE SET NULL
 );
