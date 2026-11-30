@@ -18,8 +18,8 @@ CREATE TABLE tasks (
     title             TEXT    NOT NULL,
     description       TEXT,
     due_date          TEXT,
-    priority          TEXT    NOT NULL DEFAULT 'Medium',CHECK (priority IN ('High', 'Medium', 'Low')),
-    status            TEXT    NOT NULL DEFAULT 'Todo',
+    priority          TEXT    NOT NULL DEFAULT 'Medium' CHECK (priority IN ('High', 'Medium', 'Low')),
+    status            TEXT    NOT NULL DEFAULT 'Todo' CHECK (status IN ('Todo', 'Doing', 'Done')),
     completed_minutes INTEGER NOT NULL DEFAULT 0,
      FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
