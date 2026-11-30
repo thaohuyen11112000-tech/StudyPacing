@@ -11,3 +11,14 @@ CREATE TABLE users (
     daily_goal_minutes INTEGER NOT NULL DEFAULT 120,
     created_at         TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+-- tasks: bài tập của từng người học
+CREATE TABLE tasks (
+    task_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id           INTEGER NOT NULL,
+    title             TEXT    NOT NULL,
+    description       TEXT,
+    due_date          TEXT,
+    priority          TEXT    NOT NULL DEFAULT 'Medium',
+    status            TEXT    NOT NULL DEFAULT 'Todo',
+    completed_minutes INTEGER NOT NULL DEFAULT 0
+);
