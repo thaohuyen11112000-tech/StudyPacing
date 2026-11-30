@@ -86,3 +86,14 @@ def run_benchmark() -> None:
 
 if __name__ == "__main__":
     run_benchmark()
+def inspect_query_plans(conn: sqlite3.Connection) -> None:
+    print("\n=== KẾ HOẠCH THỰC THI TRUY VẤN (EXPLAIN QUERY PLAN) ===")
+    sample_sqls = [
+        "SELECT record_date, SUM(duration_minutes) FROM study_sessions WHERE user_id = 1 AND duration_minutes > 0 GROUP BY record_date;",
+        "SELECT task_id, title, priority FROM tasks WHERE priority = 'High';",
+    ]
+    for sql in sample_sqls:
+        plan = conn.execute(f"EXPLAIN QUERY PLAN {sql}").fetchall()
+        print(f"SQL: {sql}")
+        for row in plan:
+            print("  ->", row)
