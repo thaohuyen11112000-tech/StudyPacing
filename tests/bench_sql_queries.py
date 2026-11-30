@@ -1,0 +1,88 @@
+import sqlite3
+import time
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+SCHEMA_PATH = ROOT_DIR / "sql" / "schema.sql"
+SEED_PATH = ROOT_DIR / "sql" / "seed_data.sql"
+
+QUERIES = {
+    "1. Tổng giờ học theo ngày (US10)": (
+        """
+        SELECT
+            record_date AS ngay_hoc,
+            SUM(duration_minutes) AS tong_so_phut,
+            ROUND(SUM(duration_minutes) / 60.0, 2) AS tong_so_gio,
+            COUNT(*) AS so_phien_hoc
+        FROM study_sessions
+        WHERE user_id = ? AND duration_minutes > 0
+        GROUP BY record_date
+        ORDER BY record_date DESC;
+        """,
+        (1,),
+    ),
+    "2. Tổng giờ học theo tuần (US10)": (
+        """
+        SELECT
+            strftime('%Y-W%W', record_date) AS ma_tuan,
+            SUM(duration_minutes) AS tong_so_phut,
+            ROUND(SUM(duration_minutes) / 60.0, 2) AS tong_so_gio,
+            COUNT(*) AS so_phien_hoc
+        FROM study_sessions
+        WHERE user_id = ? AND duration_minutes > 0
+        GROUP BY strftime('%Y-W%W', record_date)
+        ORDER BY ma_tuan DESC;
+        """,
+        (1,),
+    ),
+    "3. Thống kê khung giờ vàng (HOUR)": (
+        """
+        SELECT
+            substr(start_time, 1, 2) AS khung_gio,
+            SUM(duration_minutes) AS tong_phut,
+            COUNT(*) AS so_phien
+        FROM study_sessions
+        WHERE start_time IS NOT NULL
+        GROUP BY khung_gio
+        ORDER BY tong_phut DESC;
+        """,
+        (),
+    ),
+    "4. Lọc Task theo độ ưu tiên & JOIN User": (
+        """
+        SELECT u.username, t.title, t.priority, t.status, t.completed_minutes
+        FROM tasks t
+        JOIN users u ON u.user_id = t.user_id
+        WHERE t.priority = ?
+        ORDER BY t.due_date ASC;
+        """,
+        ("High",),
+    ),
+}
+
+
+def run_benchmark() -> None:
+    conn = sqlite3.connect(":memory:")
+    conn.execute("PRAGMA foreign_keys = ON;")
+
+    conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+    conn.executescript(SEED_PATH.read_text(encoding="utf-8"))
+
+    print("=== KẾT QUẢ KIỂM TRA DỮ LIỆU MẪU & HIỆU NĂNG SQL (US11) ===")
+    for table in ("users", "tasks", "study_sessions"):
+        count = conn.execute(f"SELECT COUNT(*) FROM {table};").fetchone()[0]
+        print(f"- Bảng {table}: {count} bản ghi")
+
+    print("\n=== THỜI GIAN THỰC THI TRUY VẤN (< 100ms) ===")
+    for name, (sql, params) in QUERIES.items():
+        start = time.perf_counter()
+        rows = conn.execute(sql, params).fetchall()
+        elapsed_ms = (time.perf_counter() - start) * 1000
+        status = "PASS (<100ms)" if elapsed_ms < 100 else "SLOW (>=100ms)"
+        print(f"{name}: {elapsed_ms:.3f} ms | {len(rows)} dòng | {status}")
+
+    conn.close()
+
+
+if __name__ == "__main__":
+    run_benchmark()
