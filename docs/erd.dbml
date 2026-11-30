@@ -1,0 +1,56 @@
+Table users {
+  user_id integer [pk, increment]
+  username text [not null, unique]
+  email text
+  daily_goal_minutes integer [not null, default: 120]
+  created_at text [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table tasks {
+  task_id integer [pk, increment]
+  user_id integer [not null]
+  title text [not null]
+  description text
+  due_date text
+  priority text [not null, default: 'Medium']
+  status text [not null, default: 'Todo']
+  completed_minutes integer [not null, default: 0]
+}
+
+Table study_sessions {
+  session_id integer [pk, increment]
+  user_id integer [not null]
+  task_id integer
+  record_date text [not null]
+  start_time text
+  duration_minutes integer [not null]
+}
+
+Table pacing_logs {
+  log_id integer [pk, increment]
+  user_id integer [not null]
+  session_id integer
+  record_date text [not null]
+  energy_level integer [not null]
+  work_minutes integer [not null]
+  break_minutes integer [not null]
+}
+
+Table daily_analytics {
+  analytic_id integer [pk, increment]
+  user_id integer [not null]
+  record_date text [not null]
+  total_minutes integer [not null, default: 0]
+  completed_tasks integer [not null, default: 0]
+
+  indexes {
+    (user_id, record_date) [unique]
+  }
+}
+
+Ref: tasks.user_id > users.user_id [delete: cascade]
+Ref: study_sessions.user_id > users.user_id [delete: cascade]
+Ref: study_sessions.task_id > tasks.task_id [delete: set null]
+Ref: pacing_logs.user_id > users.user_id [delete: cascade]
+Ref: pacing_logs.session_id > study_sessions.session_id [delete: set null]
+Ref: daily_analytics.user_id > users.user_id [delete: cascade]
