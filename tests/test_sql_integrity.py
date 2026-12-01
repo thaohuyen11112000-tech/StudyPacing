@@ -1,0 +1,60 @@
+from pathlib import Path
+import sqlite3
+import pytest
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+SCHEMA_PATH = ROOT_DIR / "sql" / "schema.sql"
+SEED_PATH = ROOT_DIR / "sql" / "seed_data.sql"
+
+
+def _create_db_from_schema() -> sqlite3.Connection:
+    conn = sqlite3.connect(":memory:")
+    conn.execute("PRAGMA foreign_keys = ON;")
+    schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
+    conn.executescript(schema_sql)
+    return conn
+
+
+def test_on_delete_cascade_removes_user_related_records():
+    conn = _create_db_from_schema()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO users (username, email, daily_goal_minutes) VALUES (?, ?, ?)",
+            ("alice_test", "alice@example.com", 180),
+        )
+        user_id = cur.lastrowid
+
+        cur.execute(
+            "INSERT INTO tasks (user_id, title, priority, status, completed_minutes) VALUES (?, ?, ?, ?, ?)",
+            (user_id, "Ôn tập CSDL", "High", "Todo", 30),
+        )
+        task_id = cur.lastrowid
+
+        cur.execute(
+            "INSERT INTO study_sessions (user_id, task_id, record_date, start_time, duration_minutes) VALUES (?, ?, ?, ?, ?)",
+            (user_id, task_id, "2026-12-01", "20:00", 25),
+        )
+        session_id = cur.lastrowid
+
+        cur.execute(
+            "INSERT INTO pacing_logs (user_id, session_id, record_date, energy_level, work_minutes, break_minutes) VALUES (?, ?, ?, ?, ?, ?)",
+            (user_id, session_id, "2026-12-01", 4, 25, 5),
+        )
+
+        cur.execute(
+            "INSERT INTO daily_analytics (user_id, record_date, total_minutes, completed_tasks) VALUES (?, ?, ?, ?)",
+            (user_id, "2026-12-01", 25, 1),
+        )
+        conn.commit()
+
+        cur.execute("DELETE FROM users WHERE user_id = ?", (user_id,))
+        conn.commit()
+
+        assert cur.execute("SELECT COUNT(*) FROM users WHERE user_id = ?", (user_id,)).fetchone()[0] == 0
+        assert cur.execute("SELECT COUNT(*) FROM tasks WHERE user_id = ?", (user_id,)).fetchone()[0] == 0
+        assert cur.execute("SELECT COUNT(*) FROM study_sessions WHERE user_id = ?", (user_id,)).fetchone()[0] == 0
+        assert cur.execute("SELECT COUNT(*) FROM pacing_logs WHERE user_id = ?", (user_id,)).fetchone()[0] == 0
+        assert cur.execute("SELECT COUNT(*) FROM daily_analytics WHERE user_id = ?", (user_id,)).fetchone()[0] == 0
+    finally:
+        conn.close()
