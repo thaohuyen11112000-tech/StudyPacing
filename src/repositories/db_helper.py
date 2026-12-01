@@ -9,10 +9,10 @@ from config.database import get_db_connection  # context manager kết nối c�
 try:
     from config.database import TASK_STATUSES  # dùng chung với nhóm nếu có
 except ImportError:
-    TASK_STATUSES = ("Todo", "In Progress", "Done")
+    TASK_STATUSES = ("Todo", "Doing", "Done")
 
 STATUS_TODO = "Todo"
-STATUS_IN_PROGRESS = "In Progress"
+STATUS_IN_PROGRESS = "Doing"
 STATUS_DONE = "Done"
 
 
