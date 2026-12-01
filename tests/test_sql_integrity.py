@@ -58,3 +58,70 @@ def test_on_delete_cascade_removes_user_related_records():
         assert cur.execute("SELECT COUNT(*) FROM daily_analytics WHERE user_id = ?", (user_id,)).fetchone()[0] == 0
     finally:
         conn.close()
+   
+def test_rejects_negative_or_out_of_range_values():
+    conn = _create_db_from_schema()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO users (username, email, daily_goal_minutes) VALUES (?, ?, ?)",
+            ("bob_test", "bob@example.com", 120),
+        )
+        user_id = cur.lastrowid
+
+        with pytest.raises(sqlite3.IntegrityError):
+            cur.execute(
+                "INSERT INTO users (username, email, daily_goal_minutes) VALUES (?, ?, ?)",
+                ("bad_goal_user", "bad@example.com", 0),
+            )
+
+        with pytest.raises(sqlite3.IntegrityError):
+            cur.execute(
+                "INSERT INTO tasks (user_id, title, completed_minutes) VALUES (?, ?, ?)",
+                (user_id, "Task âm phút", -5),
+            )
+
+        with pytest.raises(sqlite3.IntegrityError):
+            cur.execute(
+                "INSERT INTO study_sessions (user_id, record_date, duration_minutes) VALUES (?, ?, ?)",
+                (user_id, "2026-12-01", -10),
+            )
+
+        with pytest.raises(sqlite3.IntegrityError):
+            cur.execute(
+                "INSERT INTO pacing_logs (user_id, record_date, energy_level, work_minutes, break_minutes) VALUES (?, ?, ?, ?, ?)",
+                (user_id, "2026-12-01", 6, 25, 5),
+            )
+    finally:
+        conn.close()
+
+
+def test_rejects_missing_not_null_and_duplicate_username():
+    conn = _create_db_from_schema()
+    try:
+        cur = conn.cursor()
+        with pytest.raises(sqlite3.IntegrityError):
+            cur.execute(
+                "INSERT INTO users (username, email, daily_goal_minutes) VALUES (?, ?, ?)",
+                (None, "noname@example.com", 120),
+            )
+
+        cur.execute(
+            "INSERT INTO users (username, email, daily_goal_minutes) VALUES (?, ?, ?)",
+            ("charlie_test", "charlie@example.com", 120),
+        )
+        user_id = cur.lastrowid
+
+        with pytest.raises(sqlite3.IntegrityError):
+            cur.execute(
+                "INSERT INTO tasks (user_id, title) VALUES (?, ?)",
+                (user_id, None),
+            )
+
+        with pytest.raises(sqlite3.IntegrityError):
+            cur.execute(
+                "INSERT INTO users (username, email, daily_goal_minutes) VALUES (?, ?, ?)",
+                ("charlie_test", "dup@example.com", 120),
+            )
+    finally:
+        conn.close()
