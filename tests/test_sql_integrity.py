@@ -255,42 +255,36 @@ def test_rejects_missing_not_null_and_duplicate_username():
     finally:
         conn.close()
 
-
-def test_seed_data_integrity_and_cascade_delete():
+def test_task_deletion_sets_study_session_task_id_to_null():
     conn = _create_db_from_schema()
     try:
-        seed_sql = SEED_PATH.read_text(encoding="utf-8")
-        conn.executescript(seed_sql)
-        conn.commit()
-
         cur = conn.cursor()
-        user_count = cur.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-        assert user_count >= 1
+        cur.execute(
+            "INSERT INTO users (username, email, daily_goal_minutes) VALUES (?, ?, ?)",
+            ("setnull_user", "setnull@example.com", 120),
+        )
+        user_id = cur.lastrowid
 
-        orphan_tasks = cur.execute(
-            """
-            SELECT COUNT(*) FROM tasks t
-            LEFT JOIN users u ON t.user_id = u.user_id
-            WHERE u.user_id IS NULL
-            """
-        ).fetchone()[0]
-        assert orphan_tasks == 0
+        cur.execute(
+            "INSERT INTO tasks (user_id, title) VALUES (?, ?)",
+            (user_id, "Task sẽ bị xóa"),
+        )
+        task_id = cur.lastrowid
 
-        orphan_sessions = cur.execute(
-            """
-            SELECT COUNT(*) FROM study_sessions s
-            LEFT JOIN users u ON s.user_id = u.user_id
-            WHERE u.user_id IS NULL
-            """
-        ).fetchone()[0]
-        assert orphan_sessions == 0
+        cur.execute(
+            "INSERT INTO study_sessions (user_id, task_id, record_date, duration_minutes) VALUES (?, ?, ?, ?)",
+            (user_id, task_id, "2026-12-01", 25),
+        )
+        session_id = cur.lastrowid
 
-        target_user_id = cur.execute("SELECT user_id FROM users LIMIT 1").fetchone()[0]
-        cur.execute("DELETE FROM users WHERE user_id = ?", (target_user_id,))
+        cur.execute("DELETE FROM tasks WHERE task_id = ?", (task_id,))
         conn.commit()
 
-        assert cur.execute("SELECT COUNT(*) FROM users WHERE user_id = ?", (target_user_id,)).fetchone()[0] == 0
-        assert cur.execute("SELECT COUNT(*) FROM tasks WHERE user_id = ?", (target_user_id,)).fetchone()[0] == 0
-        assert cur.execute("SELECT COUNT(*) FROM study_sessions WHERE user_id = ?", (target_user_id,)).fetchone()[0] == 0
+        task_ref = cur.execute(
+            "SELECT task_id FROM study_sessions WHERE session_id = ?",
+            (session_id,),
+        ).fetchone()[0]
+        assert task_ref is None
     finally:
         conn.close()
+
