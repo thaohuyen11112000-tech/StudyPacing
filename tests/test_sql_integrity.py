@@ -405,4 +405,49 @@ def test_users_and_study_sessions_reject_non_positive_minutes():
                     (user_id, None, "2026-12-01", "08:00", invalid_duration),
                 )
     finally:
-        conn.close()              
+        conn.close()    
+
+def test_foreign_key_rejects_nonexistent_parent_ids():
+    conn = _create_db_from_schema()
+    try:
+        cur = conn.cursor()
+        nonexistent_id = 999999
+
+        with pytest.raises(sqlite3.IntegrityError):
+            cur.execute(
+                "INSERT INTO tasks (user_id, title) VALUES (?, ?)",
+                (nonexistent_id, "Orphan task"),
+            )
+
+        with pytest.raises(sqlite3.IntegrityError):
+            cur.execute(
+                """
+                INSERT INTO study_sessions (
+                    user_id, task_id, record_date, start_time, duration_minutes
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                (nonexistent_id, None, "2026-12-01", "09:00", 25),
+            )
+
+        with pytest.raises(sqlite3.IntegrityError):
+            cur.execute(
+                """
+                INSERT INTO pacing_logs (
+                    user_id, session_id, record_date,
+                    energy_level, work_minutes, break_minutes
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (nonexistent_id, None, "2026-12-01", 4, 25, 5),
+            )
+
+        with pytest.raises(sqlite3.IntegrityError):
+            cur.execute(
+                """
+                INSERT INTO daily_analytics (
+                    user_id, record_date, total_minutes, completed_tasks
+                ) VALUES (?, ?, ?, ?)
+                """,
+                (nonexistent_id, "2026-12-01", 25, 1),
+            )
+    finally:
+        conn.close()                  
