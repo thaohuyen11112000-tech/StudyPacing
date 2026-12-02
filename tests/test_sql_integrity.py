@@ -450,4 +450,56 @@ def test_foreign_key_rejects_nonexistent_parent_ids():
                 (nonexistent_id, "2026-12-01", 25, 1),
             )
     finally:
-        conn.close()                  
+        conn.close() 
+
+def test_schema_applies_expected_default_values():
+    conn = _create_db_from_schema()
+    try:
+        cur = conn.cursor()
+
+        cur.execute(
+            "INSERT INTO users (username, email) VALUES (?, ?)",
+            ("default_user", "default@example.com"),
+        )
+        user_id = cur.lastrowid
+
+        cur.execute(
+            "SELECT daily_goal_minutes, created_at FROM users WHERE user_id = ?",
+            (user_id,),
+        )
+        goal_minutes, created_at = cur.fetchone()
+        assert goal_minutes == 120
+        assert created_at is not None
+
+        cur.execute(
+            "INSERT INTO tasks (user_id, title) VALUES (?, ?)",
+            (user_id, "Default task"),
+        )
+        task_id = cur.lastrowid
+
+        cur.execute(
+            "SELECT priority, status, completed_minutes FROM tasks WHERE task_id = ?",
+            (task_id,),
+        )
+        priority, status, completed_minutes = cur.fetchone()
+        assert priority == "Medium"
+        assert status == "Todo"
+        assert completed_minutes == 0
+
+        cur.execute(
+            "INSERT INTO daily_analytics (user_id, record_date) VALUES (?, ?)",
+            (user_id, "2026-12-02"),
+        )
+        cur.execute(
+            """
+            SELECT total_minutes, completed_tasks
+            FROM daily_analytics
+            WHERE user_id = ? AND record_date = ?
+            """,
+            (user_id, "2026-12-02"),
+        )
+        total_minutes, completed_tasks = cur.fetchone()
+        assert total_minutes == 0
+        assert completed_tasks == 0
+    finally:
+        conn.close()                         
