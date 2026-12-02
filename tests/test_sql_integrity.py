@@ -373,4 +373,36 @@ def test_tasks_rejects_invalid_check_values():
                     row,
                 )
     finally:
-        conn.close()        
+        conn.close()  
+
+def test_users_and_study_sessions_reject_non_positive_minutes():
+    conn = _create_db_from_schema()
+    try:
+        cur = conn.cursor()
+
+        for invalid_goal in (0, -30):
+            with pytest.raises(sqlite3.IntegrityError):
+                cur.execute(
+                    "INSERT INTO users (username, email, daily_goal_minutes) VALUES (?, ?, ?)",
+                    (f"goal_user_{invalid_goal}", "goal@example.com", invalid_goal),
+                )
+
+        cur.execute(
+            "INSERT INTO users (username, email, daily_goal_minutes) VALUES (?, ?, ?)",
+            ("session_user", "session@example.com", 120),
+        )
+        user_id = cur.lastrowid
+        conn.commit()
+
+        for invalid_duration in (0, -15):
+            with pytest.raises(sqlite3.IntegrityError):
+                cur.execute(
+                    """
+                    INSERT INTO study_sessions (
+                        user_id, task_id, record_date, start_time, duration_minutes
+                    ) VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (user_id, None, "2026-12-01", "08:00", invalid_duration),
+                )
+    finally:
+        conn.close()              
