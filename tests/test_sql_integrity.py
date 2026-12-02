@@ -344,3 +344,33 @@ def test_pacing_logs_rejects_invalid_check_values():
                 )
     finally:
         conn.close()
+
+def test_tasks_rejects_invalid_check_values():
+    conn = _create_db_from_schema()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO users (username, email, daily_goal_minutes) VALUES (?, ?, ?)",
+            ("task_user", "task@example.com", 120),
+        )
+        user_id = cur.lastrowid
+        conn.commit()
+
+        invalid_tasks = [
+            (user_id, "Task invalid priority", "Urgent", "Todo", 0),
+            (user_id, "Task invalid status", "Medium", "InProgress", 0),
+            (user_id, "Task negative minutes", "Low", "Done", -5),
+        ]
+
+        for row in invalid_tasks:
+            with pytest.raises(sqlite3.IntegrityError):
+                cur.execute(
+                    """
+                    INSERT INTO tasks (
+                        user_id, title, priority, status, completed_minutes
+                    ) VALUES (?, ?, ?, ?, ?)
+                    """,
+                    row,
+                )
+    finally:
+        conn.close()        
