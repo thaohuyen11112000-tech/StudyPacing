@@ -288,3 +288,26 @@ def test_task_deletion_sets_study_session_task_id_to_null():
     finally:
         conn.close()
 
+def test_daily_analytics_rejects_duplicate_user_and_date():
+    conn = _create_db_from_schema()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO users (username, email, daily_goal_minutes) VALUES (?, ?, ?)",
+            ("analytics_user", "analytics@example.com", 120),
+        )
+        user_id = cur.lastrowid
+
+        cur.execute(
+            "INSERT INTO daily_analytics (user_id, record_date, total_minutes, completed_tasks) VALUES (?, ?, ?, ?)",
+            (user_id, "2026-12-01", 30, 1),
+        )
+        conn.commit()
+
+        with pytest.raises(sqlite3.IntegrityError):
+            cur.execute(
+                "INSERT INTO daily_analytics (user_id, record_date, total_minutes, completed_tasks) VALUES (?, ?, ?, ?)",
+                (user_id, "2026-12-01", 45, 2),
+            )
+    finally:
+        conn.close()
