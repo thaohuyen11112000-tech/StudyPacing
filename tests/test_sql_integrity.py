@@ -311,3 +311,36 @@ def test_daily_analytics_rejects_duplicate_user_and_date():
             )
     finally:
         conn.close()
+
+def test_pacing_logs_rejects_invalid_check_values():
+    conn = _create_db_from_schema()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO users (username, email, daily_goal_minutes) VALUES (?, ?, ?)",
+            ("pacing_user", "pacing@example.com", 120),
+        )
+        user_id = cur.lastrowid
+        conn.commit()
+
+        invalid_rows = [
+            (user_id, None, "2026-12-01", 0, 25, 5),
+            (user_id, None, "2026-12-01", 6, 25, 5),
+            (user_id, None, "2026-12-01", 3, 0, 5),
+            (user_id, None, "2026-12-01", 3, -10, 5),
+            (user_id, None, "2026-12-01", 3, 25, -1),
+        ]
+
+        for row in invalid_rows:
+            with pytest.raises(sqlite3.IntegrityError):
+                cur.execute(
+                    """
+                    INSERT INTO pacing_logs (
+                        user_id, session_id, record_date,
+                        energy_level, work_minutes, break_minutes
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    row,
+                )
+    finally:
+        conn.close()
