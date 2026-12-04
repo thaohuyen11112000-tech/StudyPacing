@@ -85,3 +85,29 @@ def get_golden_hour(conn: sqlite3.Connection, user_id: int) -> dict[str, Any] | 
         return None
     columns = [col[0] for col in cursor.description]
     return dict(zip(columns, row))
+
+def get_dashboard_chart_data(conn: sqlite3.Connection, user_id: int) -> dict[str, Any]:
+    """
+    US13: Chuẩn hóa dữ liệu từ các hàm SQL thống kê để truyền lên biểu đồ Chart.js trên Dashboard.
+    """
+    hourly_stats = get_hourly_performance_stats(conn, user_id)
+    daily_stats = get_daily_study_stats(conn, user_id)
+    golden_hour = get_golden_hour(conn, user_id)
+
+    # Sắp xếp khung giờ tăng dần (0h -> 23h) để biểu đồ cột hiển thị theo trình tự thời gian trong ngày
+    hourly_sorted = sorted(hourly_stats, key=lambda x: x["khung_gio"])
+    hour_labels = [f"{item['khung_gio']}h" for item in hourly_sorted]
+    hour_values = [item["tong_so_phut"] for item in hourly_sorted]
+
+    # Sắp xếp ngày học tăng dần (cũ -> mới) để biểu đồ đường hiển thị tiến độ theo thời gian
+    daily_sorted = sorted(daily_stats, key=lambda x: x["ngay_hoc"])
+    date_labels = [str(item["ngay_hoc"]) for item in daily_sorted]
+    date_values = [item["tong_so_phut"] for item in daily_sorted]
+
+    return {
+        "hour_labels": hour_labels,
+        "hour_values": hour_values,
+        "date_labels": date_labels,
+        "date_values": date_values,
+        "golden_hour": golden_hour,
+    }
