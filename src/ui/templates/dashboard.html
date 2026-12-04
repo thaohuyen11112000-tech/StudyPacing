@@ -80,7 +80,15 @@
                 <h3 class="mb-1 fw-bold" style="color: #2B4C59;">Thống Kê Hiệu Suất Tự Học</h3>
                 <p class="text-muted mb-0 small">Theo dõi nhịp độ tập trung và tối ưu khung giờ học hiệu quả nhất</p>
             </div>
-            <span class="badge badge-user fs-6 px-3 py-2 rounded-pill">User ID: {{ user_id }}</span>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <a href="/api/export/csv?user_id={{ user_id }}" class="btn btn-sm fw-semibold px-3 py-2 rounded-pill" style="background-color: #A8E6CF; color: #1B4332; border: 1px solid #88D4B4;">
+                    Xuất Báo Cáo CSV
+                </a>
+                <a href="/api/export/pdf?user_id={{ user_id }}" class="btn btn-sm fw-semibold px-3 py-2 rounded-pill" style="background-color: #A0C4FF; color: #1D3B47; border: 1px solid #7FB0FF;">
+                    Xuất Báo Cáo PDF
+                </a>
+                <span class="badge badge-user fs-6 px-3 py-2 rounded-pill">User ID: {{ user_id }}</span>
+            </div>
         </div>
 
         <div class="banner-golden-hour p-3 mb-4 shadow-sm d-flex align-items-center">

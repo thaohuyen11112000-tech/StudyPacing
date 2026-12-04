@@ -1,152 +1,178 @@
-
 import csv
-import os
-from typing import Any, Dict, List, Optional
+import io
+import re
+import unicodedata
+from datetime import datetime
+from pathlib import Path
+from typing import Iterable, Mapping
+
 from fpdf import FPDF
 
+CSV_FIELDNAMES = ["user_id", "record_date", "total_minutes", "completed_tasks", "note"]
+SUPPORTED_EXPORT_FORMATS = ("csv", "pdf")
 
-def calculate_total_hours(records: List[Dict[str, Any]]) -> float:
-    """Tính tổng số giờ đã học từ danh sách bài tập."""
-    total = 0.0
-    for item in records:
-        try:
-            hours = float(item.get("hours", 0) or 0)
-            if hours > 0:
-                total += hours
-        except (ValueError, TypeError):
-            continue
-    return round(total, 2)
-def export_to_csv(
-    records: List[Dict[str, Any]],
-    output_path: str = "lich_su_hoc.csv",
-    learner_name: Optional[str] = None,
-) -> str:
-    """Xuất danh sách bài tập, trạng thái và tổng số giờ ra file .csv không lỗi tiếng Việt."""
-    parent_dir = os.path.dirname(os.path.abspath(output_path))
-    if parent_dir:
-        os.makedirs(parent_dir, exist_ok=True)
 
-    total_hours = calculate_total_hours(records)
+def build_csv_report(rows: Iterable[Mapping[str, object]]) -> bytes:
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=CSV_FIELDNAMES)
+    writer.writeheader()
+    for row in rows:
+        writer.writerow({key: row.get(key, "") for key in CSV_FIELDNAMES})
+    return buffer.getvalue().encode("utf-8-sig")
 
-    with open(output_path, mode="w", newline="", encoding="utf-8-sig") as f:
-        writer = csv.writer(f)
-        if learner_name:
-            writer.writerow(["Người học", learner_name])
-            writer.writerow([])
-        writer.writerow(["STT", "Bài tập", "Trạng thái", "Số giờ học"])
 
-        for idx, item in enumerate(records, start=1):
-            exercise = str(item.get("exercise", ""))
-            status = str(item.get("status", ""))
-            try:
-                hours = round(float(item.get("hours", 0) or 0), 2)
-            except (ValueError, TypeError):
-                hours = 0.0
-            writer.writerow([idx, exercise, status, hours])
+def _to_pdf_safe_text(value: object) -> str:
+    text = str(value or "")
+    normalized = unicodedata.normalize("NFD", text)
+    without_marks = "".join(ch for ch in normalized if unicodedata.category(ch) != "Mn")
+    without_marks = without_marks.replace("đ", "d").replace("Đ", "D")
+    return without_marks.encode("latin-1", errors="ignore").decode("latin-1")
 
-        writer.writerow([])
-        writer.writerow(["", "", "Tổng số giờ đã học", total_hours])
 
-    return output_path
-def _find_vietnamese_font(custom_font_path: Optional[str] = None) -> str:
-    """Tìm file font .ttf hỗ trợ tiếng Việt trên máy."""
-    candidates: List[Optional[str]] = [
-        custom_font_path,
-        "DejaVuSans.ttf",
-        "C:\\Windows\\Fonts\\arial.ttf",
-        "C:\\Windows\\Fonts\\tahoma.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
-    ]
-    for path in candidates:
-        if path and os.path.isfile(path) and path.lower().endswith(".ttf"):
-            return path
-
-    raise FileNotFoundError(
-        "Không tìm thấy font .ttf hỗ trợ tiếng Việt. Vui lòng truyền font_path hợp lệ."
-    )
-def export_to_pdf(
-    records: List[Dict[str, Any]],
-    output_path: str = "lich_su_hoc.pdf",
-    learner_name: Optional[str] = None,
-    font_path: Optional[str] = None,
-) -> str:
-    """Xuất danh sách bài tập, trạng thái và tổng số giờ ra file .pdf không lỗi tiếng Việt."""
-    parent_dir = os.path.dirname(os.path.abspath(output_path))
-    if parent_dir:
-        os.makedirs(parent_dir, exist_ok=True)
-
-    resolved_font = _find_vietnamese_font(font_path)
-    total_hours = calculate_total_hours(records)
-
-    pdf = FPDF(orientation="P", unit="mm", format="A4")
+def build_pdf_report(
+    rows: Iterable[Mapping[str, object]],
+    title: str = "Bao cao hoc tap US05",
+) -> bytes:
+    pdf = FPDF()
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
+    pdf.set_font("Helvetica", size=14)
+    pdf.cell(0, 10, text=_to_pdf_safe_text(title), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", size=10)
 
-    pdf.add_font("VNFont", style="", fname=resolved_font)
-    pdf.set_font("VNFont", size=15)
-    pdf.cell(0, 10, text="BÁO CÁO LỊCH SỬ HỌC TẬP", new_x="LMARGIN", new_y="NEXT", align="C")
-    pdf.ln(2)
+    for row in rows:
+        line = (
+            f"User {row.get('user_id', '')} | {row.get('record_date', '')} | "
+            f"{row.get('total_minutes', 0)} min | Tasks: {row.get('completed_tasks', 0)} | "
+            f"{row.get('note', '')}"
+        )
+        pdf.multi_cell(0, 7, text=_to_pdf_safe_text(line))
 
-    if learner_name:
-        pdf.set_font("VNFont", size=11)
-        pdf.cell(0, 8, text=f"Người học: {learner_name}", new_x="LMARGIN", new_y="NEXT")
-        pdf.ln(2)
+    raw_out = pdf.output()
+    if isinstance(raw_out, (bytes, bytearray)):
+        return bytes(raw_out)
+    return raw_out.encode("latin-1")
 
-    col_widths = [15, 95, 45, 35]
-    headers = ["STT", "Bài tập", "Trạng thái", "Số giờ học"]
 
-    pdf.set_font("VNFont", size=10)
-    for w, h in zip(col_widths, headers):
-        pdf.cell(w, 9, text=h, border=1, align="C")
-    pdf.ln()
-
-    for idx, item in enumerate(records, start=1):
-        exercise = str(item.get("exercise", ""))
-        status = str(item.get("status", ""))
-        try:
-            hours = round(float(item.get("hours", 0) or 0), 2)
-        except (ValueError, TypeError):
-            hours = 0.0
-
-        pdf.cell(col_widths[0], 8, text=str(idx), border=1, align="C")
-        pdf.cell(col_widths[1], 8, text=exercise, border=1, align="L")
-        pdf.cell(col_widths[2], 8, text=status, border=1, align="C")
-        pdf.cell(col_widths[3], 8, text=f"{hours:.2f}", border=1, align="R")
-        pdf.ln()
-
-    pdf.cell(
-        col_widths[0] + col_widths[1] + col_widths[2],
-        9,
-        text="Tổng số giờ đã học",
-        border=1,
-        align="R",
-    )
-    pdf.cell(col_widths[3], 9, text=f"{total_hours:.2f} giờ", border=1, align="R")
-    pdf.ln()
-
-    pdf.output(output_path)
-    return output_path
-def report_exporter(
-    records: List[Dict[str, Any]],
-    export_format: str = "csv",
-    output_path: Optional[str] = None,
-    learner_name: Optional[str] = None,
-    font_path: Optional[str] = None,
+def export_to_csv(
+    records: Iterable[Mapping[str, object]],
+    output_path: str,
+    username: str = "",
 ) -> str:
-    """Hàm điều phối chính của US05: xuất lịch sử học ra file 'csv' hoặc 'pdf'."""
-    fmt = export_format.strip().lower()
-    if fmt == "csv":
-        return export_to_csv(
-            records=records,
-            output_path=output_path or "bao_cao_lich_su_hoc.csv",
-            learner_name=learner_name,
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = [
+        {
+            "user_id": username,
+            "record_date": "",
+            "total_minutes": round(float(record.get("hours", 0.0)) * 60),
+            "completed_tasks": 1
+            if str(record.get("status", "")).lower()
+            in ("done", "completed", "hoàn thành", "hoan thanh")
+            else 0,
+            "note": f"{record.get('exercise', '')} ({record.get('status', '')})",
+        }
+        for record in records
+    ]
+    path.write_bytes(build_csv_report(rows))
+    return str(path)
+
+
+def export_to_pdf(
+    records: Iterable[Mapping[str, object]],
+    output_path: str,
+    username: str = "",
+) -> str:
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = [
+        {
+            "user_id": username,
+            "record_date": "",
+            "total_minutes": round(float(record.get("hours", 0.0)) * 60),
+            "completed_tasks": 1
+            if str(record.get("status", "")).lower()
+            in ("done", "completed", "hoàn thành", "hoan thanh")
+            else 0,
+            "note": f"{record.get('exercise', '')} ({record.get('status', '')})",
+        }
+        for record in records
+    ]
+    path.write_bytes(build_pdf_report(rows, title=f"Bao cao hoc tap - {username}"))
+    return str(path)
+
+
+def sanitize_filename_part(value: object, fallback: str = "report") -> str:
+    text = str(value or "").strip()
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", text).strip("_")
+    return cleaned or fallback
+
+
+def build_report_filename(
+    user_id: int,
+    extension: str,
+    timestamp: datetime | None = None,
+) -> str:
+    ext = extension.lstrip(".").lower() or "csv"
+    stamp = (timestamp or datetime.now()).strftime("%Y%m%d_%H%M")
+    safe_uid = sanitize_filename_part(user_id, fallback="user")
+    return f"Bao_Cao_User_{safe_uid}_{stamp}.{ext}"
+
+
+def normalize_report_rows(
+    rows: Iterable[Mapping[str, object]],
+) -> list[dict[str, object]]:
+    normalized: list[dict[str, object]] = []
+    for row in rows:
+        raw_minutes = row.get("total_minutes", 0)
+        try:
+            minutes = max(0, int(float(raw_minutes or 0)))
+        except (TypeError, ValueError):
+            minutes = 0
+
+        raw_tasks = row.get("completed_tasks", 0)
+        try:
+            tasks = max(0, int(float(raw_tasks or 0)))
+        except (TypeError, ValueError):
+            tasks = 0
+
+        normalized.append(
+            {
+                "user_id": str(row.get("user_id", "")).strip(),
+                "record_date": str(row.get("record_date", "")).strip(),
+                "total_minutes": minutes,
+                "completed_tasks": tasks,
+                "note": str(row.get("note", "")).strip(),
+            }
         )
-    if fmt == "pdf":
-        return export_to_pdf(
-            records=records,
-            output_path=output_path or "bao_cao_lich_su_hoc.pdf",
-            learner_name=learner_name,
-            font_path=font_path,
-        )
-    raise ValueError("Định dạng không hỗ trợ. Chỉ chấp nhận 'csv' hoặc 'pdf'.")
+    return normalized
+
+
+def validate_export_params(user_id: object, fmt: str = "csv") -> tuple[int, str]:
+    if isinstance(user_id, bool):
+        raise ValueError("user_id không hợp lệ")
+    try:
+        parsed_uid = int(user_id)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("user_id phải là số nguyên") from exc
+
+    if parsed_uid <= 0:
+        raise ValueError("user_id phải lớn hơn 0")
+
+    normalized_fmt = str(fmt or "").strip().lower()
+    if normalized_fmt not in SUPPORTED_EXPORT_FORMATS:
+        raise ValueError("Định dạng xuất chỉ hỗ trợ 'csv' hoặc 'pdf'")
+
+    return parsed_uid, normalized_fmt
+
+def summarize_report_rows(rows: Iterable[Mapping[str, object]]) -> dict[str, object]:
+    normalized = normalize_report_rows(rows)
+    total_minutes = sum(int(row.get("total_minutes", 0) or 0) for row in normalized)
+    total_completed_tasks = sum(int(row.get("completed_tasks", 0) or 0) for row in normalized)
+    total_hours = round(total_minutes / 60.0, 2)
+    return {
+        "total_rows": len(normalized),
+        "total_minutes": total_minutes,
+        "total_hours": total_hours,
+        "total_completed_tasks": total_completed_tasks,
+    }

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyPacing - Xuất báo cáo học tập (US05)</title>
+</head>
+<body>
+  <main>
+    <h1>Xuất báo cáo học tập (US05)</h1>
+    <p>Chọn mã người dùng và định dạng báo cáo cần tải xuống.</p>
+
+    <form id="export-form" action="/api/export/csv" method="get">
+      <div>
+        <label for="user_id">Mã người dùng (User ID):</label>
+        <input type="number" id="user_id" name="user_id" value="1" min="1" required>
+      </div>
+
+      <div>
+        <label for="fmt">Định dạng báo cáo:</label>
+        <select id="fmt" name="fmt">
+          <option value="csv" selected>CSV (UTF-8 cho Excel)</option>
+          <option value="pdf">PDF</option>
+        </select>
+      </div>
+
+      <button type="submit">Tải báo cáo</button>
+    </form>
+  </main>
+
+  <script>
+    const form = document.getElementById("export-form");
+    const fmtSelect = document.getElementById("fmt");
+
+    form.addEventListener("submit", function () {
+      form.action = fmtSelect.value === "pdf" ? "/api/export/pdf" : "/api/export/csv";
+    });
+  </script>
+</body>
+</html>
+<div id="errorBox" style="display:none; color:#b91c1c; background:#fef2f2; border:1px solid #fca5a5; padding:10px; border-radius:6px; margin-top:12px;"></div>
+
+<div id="downloadGuide" style="margin-top:16px; padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px;">
+  <strong>Hướng dẫn tải và mở file báo cáo:</strong>
+  <ul>
+    <li>Chọn <code>user_id</code> (số nguyên dương) và định dạng <strong>CSV</strong> hoặc <strong>PDF</strong> rồi bấm xuất.</li>
+    <li>File <strong>CSV</strong> được xuất chuẩn UTF-8 BOM để mở trực tiếp trên Excel không lỗi dấu tiếng Việt.</li>
+    <li>Nếu tham số không hợp lệ, hệ thống sẽ báo lỗi để bạn kiểm tra lại trước khi tải.</li>
+  </ul>
+</div>
