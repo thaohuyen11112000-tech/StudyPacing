@@ -164,3 +164,15 @@ def validate_export_params(user_id: object, fmt: str = "csv") -> tuple[int, str]
         raise ValueError("Định dạng xuất chỉ hỗ trợ 'csv' hoặc 'pdf'")
 
     return parsed_uid, normalized_fmt
+
+def summarize_report_rows(rows: Iterable[Mapping[str, object]]) -> dict[str, object]:
+    normalized = normalize_report_rows(rows)
+    total_minutes = sum(int(row.get("total_minutes", 0) or 0) for row in normalized)
+    total_completed_tasks = sum(int(row.get("completed_tasks", 0) or 0) for row in normalized)
+    total_hours = round(total_minutes / 60.0, 2)
+    return {
+        "total_rows": len(normalized),
+        "total_minutes": total_minutes,
+        "total_hours": total_hours,
+        "total_completed_tasks": total_completed_tasks,
+    }
