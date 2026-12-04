@@ -1,11 +1,15 @@
 import csv
 import io
+import re
+import unicodedata
+from datetime import datetime
 from pathlib import Path
 from typing import Iterable, Mapping
 
 from fpdf import FPDF
 
 CSV_FIELDNAMES = ["user_id", "record_date", "total_minutes", "completed_tasks", "note"]
+SUPPORTED_EXPORT_FORMATS = ("csv", "pdf")
 
 
 def build_csv_report(rows: Iterable[Mapping[str, object]]) -> bytes:
@@ -17,6 +21,14 @@ def build_csv_report(rows: Iterable[Mapping[str, object]]) -> bytes:
     return buffer.getvalue().encode("utf-8-sig")
 
 
+def _to_pdf_safe_text(value: object) -> str:
+    text = str(value or "")
+    normalized = unicodedata.normalize("NFD", text)
+    without_marks = "".join(ch for ch in normalized if unicodedata.category(ch) != "Mn")
+    without_marks = without_marks.replace("đ", "d").replace("Đ", "D")
+    return without_marks.encode("latin-1", errors="ignore").decode("latin-1")
+
+
 def build_pdf_report(
     rows: Iterable[Mapping[str, object]],
     title: str = "Bao cao hoc tap US05",
@@ -25,7 +37,7 @@ def build_pdf_report(
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
     pdf.set_font("Helvetica", size=14)
-    pdf.cell(0, 10, text=title, new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 10, text=_to_pdf_safe_text(title), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", size=10)
 
     for row in rows:
@@ -34,7 +46,7 @@ def build_pdf_report(
             f"{row.get('total_minutes', 0)} min | Tasks: {row.get('completed_tasks', 0)} | "
             f"{row.get('note', '')}"
         )
-        pdf.multi_cell(0, 7, text=line)
+        pdf.multi_cell(0, 7, text=_to_pdf_safe_text(line))
 
     raw_out = pdf.output()
     if isinstance(raw_out, (bytes, bytearray)):
@@ -88,8 +100,6 @@ def export_to_pdf(
     ]
     path.write_bytes(build_pdf_report(rows, title=f"Bao cao hoc tap - {username}"))
     return str(path)
-import re
-from datetime import datetime
 
 
 def sanitize_filename_part(value: object, fallback: str = "report") -> str:
@@ -136,7 +146,6 @@ def normalize_report_rows(
             }
         )
     return normalized
-SUPPORTED_EXPORT_FORMATS = ("csv", "pdf")
 
 
 def validate_export_params(user_id: object, fmt: str = "csv") -> tuple[int, str]:
