@@ -375,3 +375,129 @@ def test_schema_applies_expected_default_values():
         assert completed_tasks == 0
     finally:
         conn.close()                         
+
+def test_multi_user_data_isolation_and_cascade_scope():
+    conn = _create_db_from_schema()
+    try:
+        cur = conn.cursor()
+
+        cur.execute(
+            "INSERT INTO users (username, email) VALUES (?, ?)",
+            ("user_alpha", "alpha@example.com"),
+        )
+        user_a = cur.lastrowid
+
+        cur.execute(
+            "INSERT INTO users (username, email) VALUES (?, ?)",
+            ("user_beta", "beta@example.com"),
+        )
+        user_b = cur.lastrowid
+
+        cur.execute(
+            "INSERT INTO tasks (user_id, title) VALUES (?, ?)",
+            (user_a, "Alpha task"),
+        )
+        task_a = cur.lastrowid
+
+        cur.execute(
+            "INSERT INTO tasks (user_id, title) VALUES (?, ?)",
+            (user_b, "Beta task"),
+        )
+        task_b = cur.lastrowid
+
+        cur.execute(
+            """
+            INSERT INTO study_sessions (
+                user_id, task_id, record_date, start_time, duration_minutes
+            ) VALUES (?, ?, ?, ?, ?)
+            """,
+            (user_a, task_a, "2026-12-04", "08:00", 30),
+        )
+        session_a = cur.lastrowid
+
+        cur.execute(
+            """
+            INSERT INTO study_sessions (
+                user_id, task_id, record_date, start_time, duration_minutes
+            ) VALUES (?, ?, ?, ?, ?)
+            """,
+            (user_b, task_b, "2026-12-04", "09:00", 45),
+        )
+        session_b = cur.lastrowid
+
+        cur.execute(
+            """
+            INSERT INTO pacing_logs (
+                user_id, session_id, record_date,
+                energy_level, work_minutes, break_minutes
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (user_a, session_a, "2026-12-04", 4, 25, 5),
+        )
+        cur.execute(
+            """
+            INSERT INTO pacing_logs (
+                user_id, session_id, record_date,
+                energy_level, work_minutes, break_minutes
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (user_b, session_b, "2026-12-04", 5, 45, 10),
+        )
+
+        # Hai user khác nhau có thể cùng có bản ghi daily_analytics trong cùng một ngày
+        cur.execute(
+            """
+            INSERT INTO daily_analytics (
+                user_id, record_date, total_minutes, completed_tasks
+            ) VALUES (?, ?, ?, ?)
+            """,
+            (user_a, "2026-12-04", 30, 1),
+        )
+        cur.execute(
+            """
+            INSERT INTO daily_analytics (
+                user_id, record_date, total_minutes, completed_tasks
+            ) VALUES (?, ?, ?, ?)
+            """,
+            (user_b, "2026-12-04", 45, 1),
+        )
+        conn.commit()
+
+        # Xóa user_a không làm mất dữ liệu của user_b
+        cur.execute("DELETE FROM users WHERE user_id = ?", (user_a,))
+        conn.commit()
+
+        for table in ("tasks", "study_sessions", "pacing_logs", "daily_analytics"):
+            cur.execute(f"SELECT COUNT(*) FROM {table} WHERE user_id = ?", (user_a,))
+            assert cur.fetchone()[0] == 0
+
+            cur.execute(f"SELECT COUNT(*) FROM {table} WHERE user_id = ?", (user_b,))
+            assert cur.fetchone()[0] == 1
+    finally:
+        conn.close()
+
+def test_schema_enables_foreign_keys_and_creates_indexes():
+    conn = _create_db_from_schema()
+    try:
+        cur = conn.cursor()
+
+        cur.execute("PRAGMA foreign_keys")
+        assert cur.fetchone()[0] == 1
+
+        cur.execute(
+            """
+            SELECT name
+            FROM sqlite_master
+            WHERE type = 'index' AND name NOT LIKE 'sqlite_autoindex_%'
+            """
+        )
+        index_names = {row[0] for row in cur.fetchall()}
+
+        expected_indexes = {
+            "idx_tasks_user_id",
+            "idx_tasks_priority",
+            "idx_daily_analytics_record_date",
+        }
+        assert expected_indexes.issubset(index_names)
+    finally:
+        conn.close()           
