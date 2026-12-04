@@ -4,6 +4,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import uvicorn
 
+from config.database import get_db_connection
+from src.services.analytics import get_dashboard_chart_data
+
 # 1. Khởi tạo ứng dụng FastAPI
 app = FastAPI(title="StudyPacing System API & Web")
 
@@ -23,27 +26,32 @@ async def login(request: Request):
 
 # 5. Trang Dashboard Thống kê & Biểu đồ Khung giờ vàng (Phần chính của TV1 - US13)
 @app.get("/dashboard", response_class=HTMLResponse)
-async def dashboard(request: Request):
-    # Dữ liệu mẫu tạm thời để test biểu đồ (Bước sau sẽ nối SQL thật từ analytics.py)
-    sample_hours = ["8h", "14h", "20h", "21h"]
-    sample_minutes = [45, 60, 120, 90]
+async def dashboard(request: Request, user_id: int = 1):
+    # Mở kết nối CSDL an toàn và lấy dữ liệu thống kê thật của user
+    with get_db_connection() as conn:
+        chart_data = get_dashboard_chart_data(conn, user_id)
 
     return templates.TemplateResponse(
         "dashboard.html",
         {
             "request": request,
-            "hour_labels": sample_hours,
-            "hour_values": sample_minutes,
+            "user_id": user_id,
+            "hour_labels": chart_data["hour_labels"],
+            "hour_values": chart_data["hour_values"],
+            "date_labels": chart_data["date_labels"],
+            "date_values": chart_data["date_values"],
+            "golden_hour": chart_data["golden_hour"],
         },
     )
 
-# 6. Endpoint API trả về dữ liệu JSON (Ưu điểm của FastAPI)
+# 6. Endpoint API trả về dữ liệu JSON thật từ SQL
 @app.get("/api/golden-hours")
 async def get_golden_hours_api(user_id: int = 1):
+    with get_db_connection() as conn:
+        chart_data = get_dashboard_chart_data(conn, user_id)
     return {
         "user_id": user_id,
-        "labels": ["8h", "14h", "20h", "21h"],
-        "values": [45, 60, 120, 90]
+        **chart_data,
     }
 
 if __name__ == "__main__":
