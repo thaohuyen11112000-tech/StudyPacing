@@ -88,3 +88,51 @@ def export_to_pdf(
     ]
     path.write_bytes(build_pdf_report(rows, title=f"Bao cao hoc tap - {username}"))
     return str(path)
+import re
+from datetime import datetime
+
+
+def sanitize_filename_part(value: object, fallback: str = "report") -> str:
+    text = str(value or "").strip()
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", text).strip("_")
+    return cleaned or fallback
+
+
+def build_report_filename(
+    user_id: int,
+    extension: str,
+    timestamp: datetime | None = None,
+) -> str:
+    ext = extension.lstrip(".").lower() or "csv"
+    stamp = (timestamp or datetime.now()).strftime("%Y%m%d_%H%M")
+    safe_uid = sanitize_filename_part(user_id, fallback="user")
+    return f"Bao_Cao_User_{safe_uid}_{stamp}.{ext}"
+
+
+def normalize_report_rows(
+    rows: Iterable[Mapping[str, object]],
+) -> list[dict[str, object]]:
+    normalized: list[dict[str, object]] = []
+    for row in rows:
+        raw_minutes = row.get("total_minutes", 0)
+        try:
+            minutes = max(0, int(float(raw_minutes or 0)))
+        except (TypeError, ValueError):
+            minutes = 0
+
+        raw_tasks = row.get("completed_tasks", 0)
+        try:
+            tasks = max(0, int(float(raw_tasks or 0)))
+        except (TypeError, ValueError):
+            tasks = 0
+
+        normalized.append(
+            {
+                "user_id": str(row.get("user_id", "")).strip(),
+                "record_date": str(row.get("record_date", "")).strip(),
+                "total_minutes": minutes,
+                "completed_tasks": tasks,
+                "note": str(row.get("note", "")).strip(),
+            }
+        )
+    return normalized
