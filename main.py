@@ -105,3 +105,15 @@ async def exp_pdf(user_id: int = 1):
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
+@app.get("/reports", response_class=HTMLResponse)
+async def reports_page(request: Request, user_id: int = 1):
+    try:
+        valid_uid, _ = validate_export_params(user_id, "csv")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return templates.TemplateResponse(
+        request=request,
+        name="export_report.html",
+        context={"user_id": valid_uid},
+    )
