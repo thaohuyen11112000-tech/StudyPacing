@@ -53,5 +53,34 @@ async def get_golden_hours_api(user_id: int = 1):
         **chart_data,
     }
 
+
+import os, tempfile
+from fastapi.responses import FileResponse
+from src.report_exporter import export_to_csv, export_to_pdf
+
+def _fetch_export(uid):
+    with get_db_connection() as c:
+        cur=c.cursor()
+        cur.execute("SELECT username FROM users WHERE user_id=?",(uid,))
+        u=cur.fetchone()
+        name=u[0] if u else f"User #{uid}"
+        cur.execute("SELECT title,status,ROUND(completed_minutes/60.0,2) FROM tasks WHERE user_id=? ORDER BY task_id",(uid,))
+        rows=cur.fetchall()
+    return name,[{"exercise":r[0],"status":r[1],"hours":r[2] or 0.0} for r in rows]
+
+@app.get("/api/export/csv")
+async def exp_csv(user_id:int=1):
+    n,rec=_fetch_export(user_id)
+    p=os.path.join(tempfile.gettempdir(),f"sp_{user_id}.csv")
+    export_to_csv(rec,p,n)
+    return FileResponse(p,media_type="text/csv; charset=utf-8",filename=f"Bao_Cao_User_{user_id}.csv")
+
+@app.get("/api/export/pdf")
+async def exp_pdf(user_id:int=1):
+    n,rec=_fetch_export(user_id)
+    p=os.path.join(tempfile.gettempdir(),f"sp_{user_id}.pdf")
+    export_to_pdf(rec,p,n)
+    return FileResponse(p,media_type="application/pdf",filename=f"Bao_Cao_User_{user_id}.pdf")
+
 if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
