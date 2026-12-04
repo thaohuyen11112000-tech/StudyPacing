@@ -11,6 +11,7 @@ from src.report_exporter import (
     export_to_pdf,
     normalize_report_rows,
     sanitize_filename_part,
+    summarize_report_rows,
     validate_export_params,
 )
 
@@ -83,6 +84,35 @@ class TestReportExporterUS05(unittest.TestCase):
             self.assertTrue(Path(csv_path).exists())
             self.assertTrue(Path(pdf_path).exists())
             self.assertGreater(Path(pdf_path).stat().st_size, 100)
+
+    def test_summarize_report_rows(self):
+        rows = [
+            {
+                "user_id": 1,
+                "record_date": "2026-12-05",
+                "total_minutes": 90,
+                "completed_tasks": 2,
+                "note": "Buổi sáng",
+            },
+            {
+                "user_id": 1,
+                "record_date": "2026-12-05",
+                "total_minutes": 30,
+                "completed_tasks": 1,
+                "note": "Buổi tối",
+            },
+        ]
+        summary = summarize_report_rows(rows)
+        self.assertEqual(summary["total_rows"], 2)
+        self.assertEqual(summary["total_minutes"], 120)
+        self.assertEqual(summary["total_hours"], 2.0)
+        self.assertEqual(summary["total_completed_tasks"], 3)
+
+        empty_summary = summarize_report_rows([])
+        self.assertEqual(empty_summary["total_rows"], 0)
+        self.assertEqual(empty_summary["total_minutes"], 0)
+        self.assertEqual(empty_summary["total_hours"], 0.0)
+        self.assertEqual(empty_summary["total_completed_tasks"], 0)
 
 
 if __name__ == "__main__":
