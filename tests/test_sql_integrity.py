@@ -474,4 +474,30 @@ def test_multi_user_data_isolation_and_cascade_scope():
             cur.execute(f"SELECT COUNT(*) FROM {table} WHERE user_id = ?", (user_b,))
             assert cur.fetchone()[0] == 1
     finally:
-        conn.close()     
+        conn.close()
+
+def test_schema_enables_foreign_keys_and_creates_indexes():
+    conn = _create_db_from_schema()
+    try:
+        cur = conn.cursor()
+
+        cur.execute("PRAGMA foreign_keys")
+        assert cur.fetchone()[0] == 1
+
+        cur.execute(
+            """
+            SELECT name
+            FROM sqlite_master
+            WHERE type = 'index' AND name NOT LIKE 'sqlite_autoindex_%'
+            """
+        )
+        index_names = {row[0] for row in cur.fetchall()}
+
+        expected_indexes = {
+            "idx_tasks_user_id",
+            "idx_tasks_priority",
+            "idx_daily_analytics_record_date",
+        }
+        assert expected_indexes.issubset(index_names)
+    finally:
+        conn.close()           
