@@ -136,3 +136,22 @@ def normalize_report_rows(
             }
         )
     return normalized
+SUPPORTED_EXPORT_FORMATS = ("csv", "pdf")
+
+
+def validate_export_params(user_id: object, fmt: str = "csv") -> tuple[int, str]:
+    if isinstance(user_id, bool):
+        raise ValueError("user_id không hợp lệ")
+    try:
+        parsed_uid = int(user_id)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("user_id phải là số nguyên") from exc
+
+    if parsed_uid <= 0:
+        raise ValueError("user_id phải lớn hơn 0")
+
+    normalized_fmt = str(fmt or "").strip().lower()
+    if normalized_fmt not in SUPPORTED_EXPORT_FORMATS:
+        raise ValueError("Định dạng xuất chỉ hỗ trợ 'csv' hoặc 'pdf'")
+
+    return parsed_uid, normalized_fmt
