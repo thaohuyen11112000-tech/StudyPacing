@@ -14,27 +14,26 @@ app = FastAPI(title="StudyPacing System API & Web")
 app.mount("/static", StaticFiles(directory="src/ui/static"), name="static")
 templates = Jinja2Templates(directory="src/ui/templates")
 
-# 3. Trang chủ: Không gian học Pomodoro & Quản lý Task (TV2 & TV3 ghép code vào đây)
+# 3. Trang chủ: Không gian học Pomodoro & Quản lý Task
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="index.html")
 
-# 4. Trang Đăng nhập / Đăng ký (TV5 ghép form vào đây)
+# 4. Trang Đăng nhập / Đăng ký
 @app.get("/login", response_class=HTMLResponse)
 async def login(request: Request):
-    return templates.TemplateResponse("login.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="login.html")
 
-# 5. Trang Dashboard Thống kê & Biểu đồ Khung giờ vàng (Phần chính của TV1 - US13)
+# 5. Trang Dashboard Thống kê & Biểu đồ Khung giờ vàng (US13)
 @app.get("/dashboard", response_class=HTMLResponse)
 async def dashboard(request: Request, user_id: int = 1):
-    # Mở kết nối CSDL an toàn và lấy dữ liệu thống kê thật của user
     with get_db_connection() as conn:
         chart_data = get_dashboard_chart_data(conn, user_id)
 
     return templates.TemplateResponse(
-        "dashboard.html",
-        {
-            "request": request,
+        request=request,
+        name="dashboard.html",
+        context={
             "user_id": user_id,
             "hour_labels": chart_data["hour_labels"],
             "hour_values": chart_data["hour_values"],
@@ -55,5 +54,4 @@ async def get_golden_hours_api(user_id: int = 1):
     }
 
 if __name__ == "__main__":
-    # Chạy server FastAPI tại địa chỉ http://127.0.0.1:8000
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
