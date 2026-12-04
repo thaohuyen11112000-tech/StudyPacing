@@ -1,32 +1,57 @@
-from database import StudyPlanRepository
-from service import StudyPlanService
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+import uvicorn
 
-def main():
-    repo = StudyPlanRepository()
-    service = StudyPlanService(repo)
+from config.database import get_db_connection
+from src.services.analytics import get_dashboard_chart_data
 
-    while True:
-        print("\n========================================")
-        print("    QUẢN LÝ TIẾN ĐỘ HỌC TẬP (STUDYPACING)")
-        print("========================================")
-        print("1. Thêm lộ trình học tập mới")
-        print("2. Thoát chương trình")
-        choice = input("Mời bạn chọn chức năng (1-2): ")
+# 1. Khởi tạo ứng dụng FastAPI
+app = FastAPI(title="StudyPacing System API & Web")
 
-        if choice == "1":
-            subject = input("Nhập tên môn học: ")
-            try:
-                hours = float(input("Nhập số giờ mục tiêu: "))
-                deadline = input("Nhập hạn chót (YYYY-MM-DD): ")
-                service.add_study_plan(subject, hours, deadline)
-                print(" Thêm lộ trình học tập thành công!")
-            except ValueError as e:
-                print(f" Lỗi: {e}")
-        elif choice == "2":
-            print("Tạm biệt hệ thống StudyPacing!")
-            break
-        else:
-            print("Lựa chọn không hợp lệ, vui lòng chọn lại từ 1 đến 2.")
+# 2. Cấu hình thư mục chứa file tĩnh (CSS/JS) và giao diện HTML
+app.mount("/static", StaticFiles(directory="src/ui/static"), name="static")
+templates = Jinja2Templates(directory="src/ui/templates")
+
+# 3. Trang chủ: Không gian học Pomodoro & Quản lý Task
+@app.get("/", response_class=HTMLResponse)
+async def index(request: Request):
+    return templates.TemplateResponse(request=request, name="index.html")
+
+# 4. Trang Đăng nhập / Đăng ký
+@app.get("/login", response_class=HTMLResponse)
+async def login(request: Request):
+    return templates.TemplateResponse(request=request, name="login.html")
+
+# 5. Trang Dashboard Thống kê & Biểu đồ Khung giờ vàng (US13)
+@app.get("/dashboard", response_class=HTMLResponse)
+async def dashboard(request: Request, user_id: int = 1):
+    with get_db_connection() as conn:
+        chart_data = get_dashboard_chart_data(conn, user_id)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard.html",
+        context={
+            "user_id": user_id,
+            "hour_labels": chart_data["hour_labels"],
+            "hour_values": chart_data["hour_values"],
+            "date_labels": chart_data["date_labels"],
+            "date_values": chart_data["date_values"],
+            "golden_hour": chart_data["golden_hour"],
+        },
+    )
+
+# 6. Endpoint API trả về dữ liệu JSON thật từ SQL
+@app.get("/api/golden-hours")
+async def get_golden_hours_api(user_id: int = 1):
+    with get_db_connection() as conn:
+        chart_data = get_dashboard_chart_data(conn, user_id)
+    return {
+        "user_id": user_id,
+        **chart_data,
+    }
 
 if __name__ == "__main__":
-    main()
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
