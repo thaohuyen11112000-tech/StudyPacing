@@ -1,14 +1,14 @@
 import os
 import tempfile
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import uvicorn
 
 from config.database import get_db_connection
-from src.report_exporter import export_to_csv, export_to_pdf
+from src.report_exporter import export_to_csv, export_to_pdf, validate_export_params
 from src.services.analytics import get_dashboard_chart_data
 
 # 1. Khởi tạo ứng dụng FastAPI
@@ -79,18 +79,28 @@ def _fetch_export(uid: int):
 
 @app.get("/api/export/csv")
 async def exp_csv(user_id: int = 1):
-    n, rec = _fetch_export(user_id)
-    p = os.path.join(tempfile.gettempdir(), f"sp_{user_id}.csv")
+    try:
+        valid_uid, _ = validate_export_params(user_id, "csv")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    n, rec = _fetch_export(valid_uid)
+    p = os.path.join(tempfile.gettempdir(), f"sp_{valid_uid}.csv")
     export_to_csv(rec, p, n)
-    return FileResponse(p, media_type="text/csv; charset=utf-8", filename=f"Bao_Cao_User_{user_id}.csv")
+    return FileResponse(p, media_type="text/csv; charset=utf-8", filename=f"Bao_Cao_User_{valid_uid}.csv")
 
 
 @app.get("/api/export/pdf")
 async def exp_pdf(user_id: int = 1):
-    n, rec = _fetch_export(user_id)
-    p = os.path.join(tempfile.gettempdir(), f"sp_{user_id}.pdf")
+    try:
+        valid_uid, _ = validate_export_params(user_id, "pdf")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    n, rec = _fetch_export(valid_uid)
+    p = os.path.join(tempfile.gettempdir(), f"sp_{valid_uid}.pdf")
     export_to_pdf(rec, p, n)
-    return FileResponse(p, media_type="application/pdf", filename=f"Bao_Cao_User_{user_id}.pdf")
+    return FileResponse(p, media_type="application/pdf", filename=f"Bao_Cao_User_{valid_uid}.pdf")
 
 
 if __name__ == "__main__":
