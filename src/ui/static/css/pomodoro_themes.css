@@ -1,0 +1,67 @@
+#pomo-ui-section[data-pomo-theme="warm-desk-lamp"] {
+  --pomo-surface: rgba(41, 28, 18, 0.9);
+  --pomo-border: rgba(251, 191, 36, 0.24);
+  --pomo-chip: rgba(255, 247, 237, 0.06);
+  --pomo-chip-active: rgba(245, 158, 11, 0.24);
+  --pomo-text: #fef3c7;
+  --pomo-subtext: #d6b892;
+  --pomo-track: rgba(251, 191, 36, 0.18);
+  --pomo-accent-1: #fbbf24;
+  --pomo-accent-2: #ea580c;
+  --pomo-orb-1: rgba(254, 215, 170, 0.19);
+  --pomo-orb-2: rgba(253, 230, 138, 0.16);
+  --pomo-orb-3: rgba(254, 205, 211, 0.14);
+  --pomo-ring: rgba(253, 224, 71, 0.25);
+  --pomo-dot: rgba(254, 243, 199, 0.5);
+}
+
+#pomo-ui-section[data-pomo-theme="night-pine-forest"] {
+  --pomo-surface: rgba(14, 38, 32, 0.88);
+  --pomo-border: rgba(94, 234, 212, 0.22);
+  --pomo-chip: rgba(255, 255, 255, 0.06);
+  --pomo-chip-active: rgba(45, 212, 191, 0.22);
+  --pomo-text: #ecfdf5;
+  --pomo-subtext: #86b8a8;
+  --pomo-track: rgba(110, 231, 183, 0.18);
+  --pomo-accent-1: #34d399;
+  --pomo-accent-2: #14b8a6;
+  --pomo-orb-1: rgba(167, 243, 208, 0.18);
+  --pomo-orb-2: rgba(153, 246, 228, 0.18);
+  --pomo-orb-3: rgba(191, 219, 254, 0.14);
+  --pomo-ring: rgba(153, 246, 228, 0.26);
+  --pomo-dot: rgba(209, 250, 229, 0.48);
+}
+
+#pomo-ui-section[data-pomo-theme="twilight-rose-lilac"] {
+  --pomo-surface: rgba(38, 20, 52, 0.88);
+  --pomo-border: rgba(244, 114, 182, 0.24);
+  --pomo-chip: rgba(255, 255, 255, 0.06);
+  --pomo-chip-active: rgba(232, 121, 249, 0.22);
+  --pomo-text: #fdf4ff;
+  --pomo-subtext: #c9a7d6;
+  --pomo-track: rgba(232, 121, 249, 0.18);
+  --pomo-accent-1: #f472b6;
+  --pomo-accent-2: #a855f7;
+  --pomo-orb-1: rgba(251, 207, 232, 0.2);
+  --pomo-orb-2: rgba(233, 213, 255, 0.2);
+  --pomo-orb-3: rgba(254, 215, 170, 0.14);
+  --pomo-ring: rgba(245, 208, 254, 0.27);
+  --pomo-dot: rgba(253, 244, 255, 0.5);
+}
+
+#pomo-ui-section[data-pomo-theme="minimal-warm-cream"] {
+  --pomo-surface: rgba(255, 251, 245, 0.94);
+  --pomo-border: rgba(146, 84, 52, 0.22);
+  --pomo-chip: rgba(146, 84, 52, 0.08);
+  --pomo-chip-active: rgba(194, 109, 74, 0.2);
+  --pomo-text: #3b261b;
+  --pomo-subtext: #7c5c4b;
+  --pomo-track: rgba(146, 84, 52, 0.16);
+  --pomo-accent-1: #c26d4a;
+  --pomo-accent-2: #df9b57;
+  --pomo-orb-1: rgba(254, 215, 170, 0.36);
+  --pomo-orb-2: rgba(254, 205, 211, 0.3);
+  --pomo-orb-3: rgba(221, 214, 254, 0.26);
+  --pomo-ring: rgba(194, 109, 74, 0.24);
+  --pomo-dot: rgba(180, 110, 75, 0.4);
+}
