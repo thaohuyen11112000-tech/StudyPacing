@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudyPacing</title>
+  <!-- TV4 (US16): thêm CSS/Bootstrap ở đây -->
+  <link rel="stylesheet" href="/static/css/tasks.css">
+</head>
+<body>
+  <h1>StudyPacing</h1>
+
+  <!-- TV2 (US14): chèn đồng hồ Pomodoro ở đây -->
+
+  <!-- ===== US15 (TV3): Danh sách bài tập - BẮT ĐẦU ===== -->
+     <section id="daily-goal">
+    <div class="goal-header">
+      <strong>Mục tiêu hôm nay</strong>
+      <span id="goal-text">0 / 0 phút (0%)</span>
+    </div>
+    <div id="goal-progress" class="progress-track goal-track" role="progressbar"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="goal-bar" class="progress-fill" style="width: 0%"></div>
+    </div>
+  </section>
+  <section id="task-section">
+    <h2>Danh sách bài tập</h2>
+    <table id="task-table">
+      <thead>
+        <tr>
+          <th>Tiêu đề</th>
+          <th>Thời hạn</th>
+          <th>Ưu tiên</th>
+          <th>Trạng thái</th>
+          <th>Tiến độ (phút đã học)</th>
+        </tr>
+      </thead>
+      <tbody id="task-body">
+        <!-- Các dòng Task sẽ được render bằng JavaScript ở commit 3 -->
+      </tbody>
+    </table>
+  </section>
+  <!-- ===== US15 (TV3): Danh sách bài tập - KẾT THÚC ===== -->
+     <script src="/static/js/tasks.js"></script>
+</body>
+</html>
