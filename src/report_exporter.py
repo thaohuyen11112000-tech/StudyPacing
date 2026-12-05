@@ -1,7 +1,7 @@
 import csv
 import io
+import os
 import re
-import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Iterable, Mapping
@@ -10,6 +10,34 @@ from fpdf import FPDF
 
 CSV_FIELDNAMES = ["user_id", "record_date", "total_minutes", "completed_tasks", "note"]
 SUPPORTED_EXPORT_FORMATS = ("csv", "pdf")
+
+VIETNAMESE_FONT_CANDIDATES = [
+    r"C:\Windows\Fonts\arial.ttf",
+    r"C:\Windows\Fonts\tahoma.ttf",
+    "arial.ttf",
+    "tahoma.ttf",
+    "/usr/share/fonts/truetype/msttcorefonts/Arial.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+]
+
+
+def _find_vietnamese_font_path() -> str | None:
+    for candidate in VIETNAMESE_FONT_CANDIDATES:
+        if os.path.exists(candidate):
+            return candidate
+    return None
+
+
+def _apply_vietnamese_font(pdf: FPDF, size: int) -> str:
+    font_path = _find_vietnamese_font_path()
+    if not font_path:
+        raise FileNotFoundError(
+            "Không tìm thấy font tiếng Việt (arial.ttf hoặc tahoma.ttf) để xuất PDF có dấu."
+        )
+    font_name = "VNFont"
+    pdf.add_font(font_name, "", font_path)
+    pdf.set_font(font_name, size=size)
+    return font_name
 
 
 def build_csv_report(rows: Iterable[Mapping[str, object]]) -> bytes:
@@ -21,32 +49,24 @@ def build_csv_report(rows: Iterable[Mapping[str, object]]) -> bytes:
     return buffer.getvalue().encode("utf-8-sig")
 
 
-def _to_pdf_safe_text(value: object) -> str:
-    text = str(value or "")
-    normalized = unicodedata.normalize("NFD", text)
-    without_marks = "".join(ch for ch in normalized if unicodedata.category(ch) != "Mn")
-    without_marks = without_marks.replace("đ", "d").replace("Đ", "D")
-    return without_marks.encode("latin-1", errors="ignore").decode("latin-1")
-
-
 def build_pdf_report(
     rows: Iterable[Mapping[str, object]],
-    title: str = "Bao cao hoc tap US05",
+    title: str = "Báo cáo học tập US05",
 ) -> bytes:
     pdf = FPDF()
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
-    pdf.set_font("Helvetica", size=14)
-    pdf.cell(0, 10, text=_to_pdf_safe_text(title), new_x="LMARGIN", new_y="NEXT")
-    pdf.set_font("Helvetica", size=10)
+    _apply_vietnamese_font(pdf, size=14)
+    pdf.cell(0, 10, text=str(title), new_x="LMARGIN", new_y="NEXT")
+    _apply_vietnamese_font(pdf, size=10)
 
     for row in rows:
         line = (
             f"User {row.get('user_id', '')} | {row.get('record_date', '')} | "
-            f"{row.get('total_minutes', 0)} min | Tasks: {row.get('completed_tasks', 0)} | "
+            f"{row.get('total_minutes', 0)} phút | Hoàn thành: {row.get('completed_tasks', 0)} | "
             f"{row.get('note', '')}"
         )
-        pdf.multi_cell(0, 7, text=_to_pdf_safe_text(line))
+        pdf.multi_cell(0, 7, text=line)
 
     raw_out = pdf.output()
     if isinstance(raw_out, (bytes, bytearray)):
@@ -98,7 +118,7 @@ def export_to_pdf(
         }
         for record in records
     ]
-    path.write_bytes(build_pdf_report(rows, title=f"Bao cao hoc tap - {username}"))
+    path.write_bytes(build_pdf_report(rows, title=f"Báo cáo học tập - {username}"))
     return str(path)
 
 
@@ -164,6 +184,7 @@ def validate_export_params(user_id: object, fmt: str = "csv") -> tuple[int, str]
         raise ValueError("Định dạng xuất chỉ hỗ trợ 'csv' hoặc 'pdf'")
 
     return parsed_uid, normalized_fmt
+
 
 def summarize_report_rows(rows: Iterable[Mapping[str, object]]) -> dict[str, object]:
     normalized = normalize_report_rows(rows)
