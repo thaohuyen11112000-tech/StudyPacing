@@ -116,14 +116,3 @@ async def reports_page(request: Request, user_id: int = 1):
         name="export_report.html",
         context={"user_id": valid_uid},
     )
-def summarize_report_rows(rows: Iterable[Mapping[str, object]]) -> dict[str, object]:
-    normalized = normalize_report_rows(rows)
-    total_minutes = sum(int(row.get("total_minutes", 0) or 0) for row in normalized)
-    total_completed_tasks = sum(int(row.get("completed_tasks", 0) or 0) for row in normalized)
-    total_hours = round(total_minutes / 60.0, 2)
-    return {
-        "total_rows": len(normalized),
-        "total_minutes": total_minutes,
-        "total_hours": total_hours,
-        "total_completed_tasks": total_completed_tasks,
-    }
