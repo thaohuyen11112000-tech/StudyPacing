@@ -9,6 +9,17 @@
     td.textContent = text;
     return td;
   }
+ // Ô độ ưu tiên: huy hiệu màu theo High / Medium / Low
+  function makePriorityCell(priority) {
+    const td = document.createElement("td");
+    const badge = document.createElement("span");
+    const level = String(priority).toLowerCase();
+    const known = ["high", "medium", "low"].includes(level);
+    badge.className = "priority-badge priority-" + (known ? level : "unknown");
+    badge.textContent = priority;
+    td.appendChild(badge);
+    return td;
+  }
 
   function renderTasks(tasks) {
     const body = document.getElementById("task-body");
@@ -18,7 +29,7 @@
       const row = document.createElement("tr");
       row.appendChild(makeCell(task.title));
       row.appendChild(makeCell(task.due_date || "—"));
-      row.appendChild(makeCell(task.priority));
+      row.appendChild(makePriorityCell(task.priority));
       row.appendChild(makeCell(task.status));
       row.appendChild(makeCell(task.completed_minutes + " phút"));
       body.appendChild(row);
