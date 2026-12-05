@@ -17,12 +17,7 @@ app = FastAPI(title="StudyPacing System API & Web")
 # 2. Cấu hình thư mục chứa file tĩnh (CSS/JS) và giao diện HTML
 app.mount("/static", StaticFiles(directory="src/ui/static"), name="static")
 templates = Jinja2Templates(directory="src/ui/templates")
-<<<<<<< HEAD
-
-
-=======
 app.include_router(task_router)
->>>>>>> origin/main
 # 3. Trang chủ: Không gian học Pomodoro & Quản lý Task
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
