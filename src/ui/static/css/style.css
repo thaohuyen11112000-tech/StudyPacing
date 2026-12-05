@@ -1,0 +1,86 @@
+:root {
+  --pastel-blue: #A0C4FF;
+  --pastel-green: #A8E6CF;
+  --pastel-cyan: #B8F2E6;
+  --primary-color: #3b6ea5;
+  --bg-light: #f8fafc;
+  --text-main: #0f172a;
+  --card-border: #e2e8f0;
+}
+
+body {
+  background-color: var(--bg-light);
+  color: var(--text-main);
+  font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.navbar-brand {
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.app-card {
+  background: #ffffff;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.btn-pastel-primary {
+  background-color: var(--pastel-blue);
+  border-color: var(--pastel-blue);
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.btn-pastel-primary:hover {
+  background-color: #8ab6fc;
+  border-color: #8ab6fc;
+  color: #0f172a;
+}
+
+.btn-pastel-success {
+  background-color: var(--pastel-green);
+  border-color: var(--pastel-green);
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.btn-pastel-success:hover {
+  background-color: #93dfc3;
+  border-color: #93dfc3;
+  color: #0f172a;
+}
+
+.badge-pastel-cyan {
+  background-color: var(--pastel-cyan);
+  color: #0f172a;
+}
+
+.timer-display {
+  font-size: clamp(2.8rem, 6vw, 4.5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary-color);
+  letter-spacing: 2px;
+}
+
+.stat-value {
+  font-size: 1.65rem;
+  font-weight: 700;
+}
+
+.chart-container {
+  position: relative;
+  min-height: 300px;
+  width: 100%;
+}
+
+.login-wrapper {
+  max-width: 440px;
+  width: 100%;
+  margin: auto;
+}
