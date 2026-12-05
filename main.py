@@ -6,14 +6,14 @@ import uvicorn
 
 from config.database import get_db_connection
 from src.services.analytics import get_dashboard_chart_data
-
+from src.api.task_routes import router as task_router
 # 1. Khởi tạo ứng dụng FastAPI
 app = FastAPI(title="StudyPacing System API & Web")
 
 # 2. Cấu hình thư mục chứa file tĩnh (CSS/JS) và giao diện HTML
 app.mount("/static", StaticFiles(directory="src/ui/static"), name="static")
 templates = Jinja2Templates(directory="src/ui/templates")
-
+app.include_router(task_router)
 # 3. Trang chủ: Không gian học Pomodoro & Quản lý Task
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
