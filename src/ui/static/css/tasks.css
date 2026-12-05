@@ -36,3 +36,19 @@
   display: block;
   margin-top: 4px;
 }
+
+/* Thanh mục tiêu ngày (commit 6) */
+#daily-goal {
+  margin-bottom: 20px;
+}
+
+.goal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+
+.goal-track {
+  height: 16px;
+}
