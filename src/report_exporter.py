@@ -8,7 +8,7 @@ from typing import Iterable, Mapping
 
 from fpdf import FPDF
 
-CSV_FIELDNAMES = ["user_id", "record_date", "total_minutes", "completed_tasks", "note"]
+CSV_FIELDNAMES = ["Người học", "Trần Văn B", "Thời lượng (phút)", "Hoàn thành", "Ghi chú"]
 SUPPORTED_EXPORT_FORMATS = ("csv", "pdf")
 
 VIETNAMESE_FONT_CANDIDATES = [
@@ -23,17 +23,29 @@ VIETNAMESE_FONT_CANDIDATES = [
 
 def _find_vietnamese_font_path() -> str | None:
     for candidate in VIETNAMESE_FONT_CANDIDATES:
-        if os.path.exists(candidate):
+        if os.path.isfile(candidate) or os.path.exists(candidate):
             return candidate
     return None
 
 
-def _apply_vietnamese_font(pdf: FPDF, size: int) -> str:
-    font_path = _find_vietnamese_font_path()
-    if not font_path:
+def _find_vietnamese_font(custom_font_path: str | None = None) -> str:
+    if custom_font_path is not None:
+        if custom_font_path and os.path.isfile(custom_font_path):
+            return custom_font_path
+        raise FileNotFoundError(
+            f"Không tìm thấy font tiếng Việt tại đường dẫn: {custom_font_path}"
+        )
+
+    found = _find_vietnamese_font_path()
+    if not found:
         raise FileNotFoundError(
             "Không tìm thấy font tiếng Việt (arial.ttf hoặc tahoma.ttf) để xuất PDF có dấu."
         )
+    return found
+
+
+def _apply_vietnamese_font(pdf: FPDF, size: int, custom_font_path: str | None = None) -> str:
+    font_path = _find_vietnamese_font(custom_font_path=custom_font_path)
     font_name = "VNFont"
     pdf.add_font(font_name, "", font_path)
     pdf.set_font(font_name, size=size)
@@ -45,20 +57,27 @@ def build_csv_report(rows: Iterable[Mapping[str, object]]) -> bytes:
     writer = csv.DictWriter(buffer, fieldnames=CSV_FIELDNAMES)
     writer.writeheader()
     for row in rows:
-        writer.writerow({key: row.get(key, "") for key in CSV_FIELDNAMES})
+        writer.writerow({
+    "Người học": record.get("learner"),          # Thay bằng tên trường dữ liệu thực tế trong code của bạn
+    "Trần Văn B": record.get("student_name"),    # Tương ứng với cột thứ 2
+    "Thời lượng (phút)": record.get("duration"),
+    "Hoàn thành": record.get("completed"),
+    "Ghi chú": record.get("notes"),
+})
     return buffer.getvalue().encode("utf-8-sig")
 
 
 def build_pdf_report(
     rows: Iterable[Mapping[str, object]],
     title: str = "Báo cáo học tập US05",
+    font_path: str | None = None,
 ) -> bytes:
     pdf = FPDF()
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
-    _apply_vietnamese_font(pdf, size=14)
+    _apply_vietnamese_font(pdf, size=14, custom_font_path=font_path)
     pdf.cell(0, 10, text=str(title), new_x="LMARGIN", new_y="NEXT")
-    _apply_vietnamese_font(pdf, size=10)
+    _apply_vietnamese_font(pdf, size=10, custom_font_path=font_path)
 
     for row in rows:
         line = (
@@ -78,47 +97,58 @@ def export_to_csv(
     records: Iterable[Mapping[str, object]],
     output_path: str,
     username: str = "",
+    learner_name: str = "",
 ) -> str:
+    owner = str(username or learner_name or "").strip()
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    rows = [
-        {
-            "user_id": username,
-            "record_date": "",
-            "total_minutes": round(float(record.get("hours", 0.0)) * 60),
-            "completed_tasks": 1
-            if str(record.get("status", "")).lower()
-            in ("done", "completed", "hoàn thành", "hoan thanh")
-            else 0,
-            "note": f"{record.get('exercise', '')} ({record.get('status', '')})",
-        }
-        for record in records
-    ]
-    path.write_bytes(build_csv_report(rows))
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    if owner:
+        writer.writerow(["Người học", owner])
+    writer.writerow(["STT", "Bài tập", "Trạng thái", "Số giờ học"])
+
+    for idx, record in enumerate(records, start=1):
+        exercise = record.get("exercise", record.get("note", ""))
+        status = record.get("status", "")
+        raw_hours = record.get("hours")
+        if raw_hours is not None:
+            hours_val = float(raw_hours)
+        else:
+            minutes_val = float(record.get("total_minutes", 0.0) or 0.0)
+            hours_val = round(minutes_val / 60.0, 2)
+        writer.writerow([str(idx), str(exercise), str(status), str(hours_val)])
+
+    path.write_bytes(buffer.getvalue().encode("utf-8-sig"))
     return str(path)
-
-
 def export_to_pdf(
     records: Iterable[Mapping[str, object]],
     output_path: str,
     username: str = "",
+    learner_name: str = "",
+    font_path: str | None = None,
 ) -> str:
+    owner = username or learner_name
+    _find_vietnamese_font(custom_font_path=font_path)
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     rows = [
         {
-            "user_id": username,
+            "user_id": owner,
             "record_date": "",
             "total_minutes": round(float(record.get("hours", 0.0)) * 60),
             "completed_tasks": 1
             if str(record.get("status", "")).lower()
-            in ("done", "completed", "hoàn thành", "hoan thanh")
+            in ("done", "completed", "hoàn thành", "hoan thanh", "xong")
             else 0,
             "note": f"{record.get('exercise', '')} ({record.get('status', '')})",
         }
         for record in records
     ]
-    path.write_bytes(build_pdf_report(rows, title=f"Báo cáo học tập - {username}"))
+    path.write_bytes(
+        build_pdf_report(rows, title=f"Báo cáo học tập - {owner}", font_path=font_path)
+    )
     return str(path)
 
 
@@ -197,3 +227,41 @@ def summarize_report_rows(rows: Iterable[Mapping[str, object]]) -> dict[str, obj
         "total_hours": total_hours,
         "total_completed_tasks": total_completed_tasks,
     }
+
+
+def calculate_total_hours(rows: Iterable[Mapping[str, object]]) -> float:
+    total_minutes = 0.0
+    for row in rows:
+        if "total_minutes" in row and row.get("total_minutes") is not None:
+            try:
+                total_minutes += max(0.0, float(row.get("total_minutes") or 0.0))
+            except (TypeError, ValueError):
+                pass
+        elif "hours" in row and row.get("hours") is not None:
+            try:
+                total_minutes += max(0.0, float(row.get("hours") or 0.0)) * 60.0
+            except (TypeError, ValueError):
+                pass
+        elif "duration_minutes" in row and row.get("duration_minutes") is not None:
+            try:
+                total_minutes += max(0.0, float(row.get("duration_minutes") or 0.0))
+            except (TypeError, ValueError):
+                pass
+    return round(total_minutes / 60.0, 2)
+
+
+def report_exporter(
+    records: Iterable[Mapping[str, object]],
+    export_format: str = "csv",
+    output_path: str = "",
+    username: str = "",
+    learner_name: str = "",
+    font_path: str | None = None,
+) -> str:
+    owner = username or learner_name
+    fmt = str(export_format or "").strip().lower()
+    if fmt == "csv":
+        return export_to_csv(records, output_path, username=owner)
+    if fmt == "pdf":
+        return export_to_pdf(records, output_path, username=owner, font_path=font_path)
+    raise ValueError(f"Định dạng không được hỗ trợ: {export_format}")
