@@ -1,0 +1,17 @@
+/* US15 (TV3): màu hiển thị độ ưu tiên của Task
+   Đặt tại: src/ui/static/css/tasks.css
+   Tách file riêng để không đụng vào CSS chung của TV4. */
+
+.priority-badge {
+  display: inline-block;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.priority-high    { background-color: #b91c1c; } /* đỏ: quan trọng nhất */
+.priority-medium  { background-color: #b45309; } /* cam đậm */
+.priority-low     { background-color: #15803d; } /* xanh lá */
+.priority-unknown { background-color: #4b5563; } /* xám: giá trị lạ */
