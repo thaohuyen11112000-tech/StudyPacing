@@ -102,6 +102,9 @@ async def exp_pdf(user_id: int = 1):
     return FileResponse(p, media_type="application/pdf", filename=f"Bao_Cao_User_{valid_uid}.pdf")
 
 
+
+
+
 if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
 @app.get("/reports", response_class=HTMLResponse)
