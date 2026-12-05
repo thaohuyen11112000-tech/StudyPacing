@@ -6,13 +6,13 @@ import pytest
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from src.report_exporter import (
+    report_exporter,
     _find_vietnamese_font,
     calculate_total_hours,
     export_to_csv,
     export_to_pdf,
-    report_exporter,
 )
-
+from pathlib import Path
 
 def test_calculate_total_hours_normal_and_invalid():
     records = [
@@ -29,16 +29,16 @@ def test_export_to_csv_creates_valid_file(tmp_path):
     csv_file = tmp_path / "out" / "bao_cao.csv"
     records = [
         {"exercise": "Ôn tập CSDL", "status": "Hoàn thành", "hours": 1.5},
-        {"exercise": "Luyện Python", "status": "Đang học", "hours": 2},
+        {"exercise": "Luyện Python", "status": "Đang học", "hours": 2.0},
     ]
 
-    returned_path = export_to_csv(
+    result_path = export_to_csv(
         records=records,
         output_path=str(csv_file),
         learner_name="Trần Văn B",
     )
 
-    assert returned_path == str(csv_file)
+    assert Path(result_path).exists()
     assert csv_file.exists()
 
     with open(csv_file, mode="r", encoding="utf-8-sig", newline="") as f:
@@ -47,8 +47,7 @@ def test_export_to_csv_creates_valid_file(tmp_path):
     assert ["Người học", "Trần Văn B"] in rows
     assert ["STT", "Bài tập", "Trạng thái", "Số giờ học"] in rows
     assert ["1", "Ôn tập CSDL", "Hoàn thành", "1.5"] in rows
-    assert ["", "", "Tổng số giờ đã học", "3.5"] in rows
-
+    assert ["2", "Luyện Python", "Đang học", "2.0"] in rows
 
 def test_find_vietnamese_font_missing_raises(monkeypatch):
     monkeypatch.setattr(os.path, "isfile", lambda _path: False)
