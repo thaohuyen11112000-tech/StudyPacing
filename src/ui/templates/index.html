@@ -34,6 +34,98 @@
         <div id="dailyGoalBar" class="progress-bar bg-success" role="progressbar" style="width: {{ goal_percent | default(0) }}%;"></div>
       </div>
     </section>
+
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <section class="app-card p-4 text-center h-100 d-flex flex-column justify-content-between">
+          <div>
+            <span id="phaseBadge" class="badge bg-primary-subtle text-primary mb-2">Phiên học tập trung</span>
+            <div id="timerDisplay" class="timer-display my-3">25:00</div>
+
+            <div class="row g-2 justify-content-center mb-3">
+              <div class="col-6">
+                <label for="workMinutesInput" class="form-label small text-muted mb-1">Phút học (15–60)</label>
+                <input type="number" id="workMinutesInput" class="form-control form-control-sm text-center" value="25" min="15" max="60" />
+              </div>
+              <div class="col-6">
+                <label for="energyLevelSelect" class="form-label small text-muted mb-1">Mức năng lượng (1–5)</label>
+                <select id="energyLevelSelect" class="form-select form-select-sm">
+                  <option value="5">5 - Rất sung sức</option>
+                  <option value="4">4 - Tốt</option>
+                  <option value="3" selected>3 - Bình thường</option>
+                  <option value="2">2 - Hơi mệt</option>
+                  <option value="1">1 - Kiệt sức</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-center gap-2 flex-wrap">
+            <button type="button" id="btnStartTimer" class="btn btn-primary px-4">Bắt đầu</button>
+            <button type="button" id="btnPauseTimer" class="btn btn-warning px-3">Tạm dừng</button>
+            <button type="button" id="btnResetTimer" class="btn btn-outline-secondary px-3">Đặt lại</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-lg-7">
+        <section class="app-card p-4 h-100">
+          <h5 class="fw-bold mb-3">Danh sách bài tập (Tasks)</h5>
+
+          <form id="addTaskForm" action="/tasks/add" method="POST" class="row g-2 mb-3">
+            <div class="col-md-5">
+              <input type="text" class="form-control" name="title" placeholder="Tên bài tập / môn học..." required />
+            </div>
+            <div class="col-md-3">
+              <select class="form-select" name="priority">
+                <option value="High">Ưu tiên: Cao</option>
+                <option value="Medium" selected>Ưu tiên: Trung bình</option>
+                <option value="Low">Ưu tiên: Thấp</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <input type="date" class="form-control" name="due_date" />
+            </div>
+            <div class="col-md-2 d-grid">
+              <button type="submit" class="btn btn-primary">Thêm</button>
+            </div>
+          </form>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="taskTable">
+              <thead class="table-light">
+                <tr>
+                  <th>Bài tập</th>
+                  <th>Ưu tiên</th>
+                  <th>Tiến độ</th>
+                  <th>Trạng thái</th>
+                  <th class="text-end">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="taskTableBody">
+                {% if tasks %}
+                  {% for t in tasks %}
+                  <tr>
+                    <td class="fw-medium">{{ t.title }}</td>
+                    <td><span class="badge bg-secondary">{{ t.priority }}</span></td>
+                    <td>{{ t.completed_minutes | default(0) }} phút</td>
+                    <td>{{ t.status | default('Đang làm') }}</td>
+                    <td class="text-end">
+                      <button type="button" class="btn btn-sm btn-outline-danger">Xóa</button>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr>
+                    <td colspan="5" class="text-center text-muted py-4">Chưa có bài tập nào.</td>
+                  </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
