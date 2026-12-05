@@ -15,23 +15,56 @@
     </div>
 
     <div class="app-card p-4">
-      <h5 class="fw-bold text-center mb-3">Đăng nhập tài khoản</h5>
+      <ul class="nav nav-pills nav-fill mb-3" id="authTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="login-tab" data-bs-toggle="pill" data-bs-target="#login-pane" type="button">
+            Đăng nhập
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="register-tab" data-bs-toggle="pill" data-bs-target="#register-pane" type="button">
+            Đăng ký
+          </button>
+        </li>
+      </ul>
 
       {% if error %}
       <div id="authAlert" class="alert alert-danger py-2 small" role="alert">{{ error }}</div>
       {% endif %}
 
-      <form id="loginForm" action="/login" method="POST">
-        <div class="mb-3">
-          <label for="loginEmail" class="form-label">Email</label>
-          <input type="email" class="form-control" id="loginEmail" name="email" placeholder="nhapemail@example.com" required />
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="login-pane" role="tabpanel">
+          <form id="loginForm" action="/login" method="POST">
+            <div class="mb-3">
+              <label for="loginEmail" class="form-label">Email</label>
+              <input type="email" class="form-control" id="loginEmail" name="email" placeholder="nhapemail@example.com" required />
+            </div>
+            <div class="mb-3">
+              <label for="loginPassword" class="form-label">Mật khẩu</label>
+              <input type="password" class="form-control" id="loginPassword" name="password" placeholder="••••••••" required />
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
+          </form>
         </div>
-        <div class="mb-3">
-          <label for="loginPassword" class="form-label">Mật khẩu</label>
-          <input type="password" class="form-control" id="loginPassword" name="password" placeholder="••••••••" required />
+
+        <div class="tab-pane fade" id="register-pane" role="tabpanel">
+          <form id="registerForm" action="/register" method="POST">
+            <div class="mb-3">
+              <label for="regName" class="form-label">Họ và tên</label>
+              <input type="text" class="form-control" id="regName" name="username" placeholder="Văn Hà Vy" required />
+            </div>
+            <div class="mb-3">
+              <label for="regEmail" class="form-label">Email</label>
+              <input type="email" class="form-control" id="regEmail" name="email" placeholder="nhapemail@example.com" required />
+            </div>
+            <div class="mb-3">
+              <label for="regPassword" class="form-label">Mật khẩu</label>
+              <input type="password" class="form-control" id="regPassword" name="password" minlength="6" required />
+            </div>
+            <button type="submit" class="btn btn-success w-100">Tạo tài khoản</button>
+          </form>
         </div>
-        <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
-      </form>
+      </div>
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
