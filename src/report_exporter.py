@@ -8,7 +8,7 @@ from typing import Iterable, Mapping
 
 from fpdf import FPDF
 
-CSV_FIELDNAMES = ["Người học", "Trần Văn B", "Thời lượng (phút)", "Hoàn thành", "Ghi chú"]
+CSV_FIELDNAMES = ["Người học", "Họ và tên", "Thời lượng (phút)", "Hoàn thành", "Ghi chú"]
 SUPPORTED_EXPORT_FORMATS = ("csv", "pdf")
 
 VIETNAMESE_FONT_CANDIDATES = [
@@ -59,7 +59,7 @@ def build_csv_report(rows: Iterable[Mapping[str, object]]) -> bytes:
     for row in rows:
         writer.writerow({
     "Người học": record.get("learner"),          # Thay bằng tên trường dữ liệu thực tế trong code của bạn
-    "Trần Văn B": record.get("student_name"),    # Tương ứng với cột thứ 2
+    "Họ và tên": record.get("student_name"),    # Tương ứng với cột thứ 2
     "Thời lượng (phút)": record.get("duration"),
     "Hoàn thành": record.get("completed"),
     "Ghi chú": record.get("notes"),
