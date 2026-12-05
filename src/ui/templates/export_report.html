@@ -26,6 +26,17 @@
 
       <button type="submit">Tải báo cáo</button>
     </form>
+
+    <div id="errorBox" style="display:none; color:#b91c1c; background:#fef2f2; border:1px solid #fca5a5; padding:10px; border-radius:6px; margin-top:12px;"></div>
+
+    <div id="downloadGuide" style="margin-top:16px; padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px;">
+      <strong>Hướng dẫn tải và mở file báo cáo:</strong>
+      <ul>
+        <li>Chọn <code>user_id</code> (số nguyên dương) và định dạng <strong>CSV</strong> hoặc <strong>PDF</strong> rồi bấm xuất.</li>
+        <li>File <strong>CSV</strong> được xuất chuẩn UTF-8 BOM để mở trực tiếp trên Excel không lỗi dấu tiếng Việt.</li>
+        <li>Nếu tham số không hợp lệ, hệ thống sẽ báo lỗi để bạn kiểm tra lại trước khi tải.</li>
+      </ul>
+    </div>
   </main>
 
   <script>
@@ -38,13 +49,3 @@
   </script>
 </body>
 </html>
-<div id="errorBox" style="display:none; color:#b91c1c; background:#fef2f2; border:1px solid #fca5a5; padding:10px; border-radius:6px; margin-top:12px;"></div>
-
-<div id="downloadGuide" style="margin-top:16px; padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px;">
-  <strong>Hướng dẫn tải và mở file báo cáo:</strong>
-  <ul>
-    <li>Chọn <code>user_id</code> (số nguyên dương) và định dạng <strong>CSV</strong> hoặc <strong>PDF</strong> rồi bấm xuất.</li>
-    <li>File <strong>CSV</strong> được xuất chuẩn UTF-8 BOM để mở trực tiếp trên Excel không lỗi dấu tiếng Việt.</li>
-    <li>Nếu tham số không hợp lệ, hệ thống sẽ báo lỗi để bạn kiểm tra lại trước khi tải.</li>
-  </ul>
-</div>
