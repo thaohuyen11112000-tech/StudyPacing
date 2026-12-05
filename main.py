@@ -100,13 +100,6 @@ async def exp_pdf(user_id: int = 1):
     p = os.path.join(tempfile.gettempdir(), f"sp_{valid_uid}.pdf")
     export_to_pdf(rec, p, n)
     return FileResponse(p, media_type="application/pdf", filename=f"Bao_Cao_User_{valid_uid}.pdf")
-
-
-
-
-
-if __name__ == "__main__":
-    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
 @app.get("/reports", response_class=HTMLResponse)
 async def reports_page(request: Request, user_id: int = 1):
     try:
@@ -119,3 +112,6 @@ async def reports_page(request: Request, user_id: int = 1):
         name="export_report.html",
         context={"user_id": valid_uid},
     )
+if __name__ == "__main__":
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
+
