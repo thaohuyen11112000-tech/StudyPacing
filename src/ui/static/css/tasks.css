@@ -15,3 +15,24 @@
 .priority-medium  { background-color: #b45309; } /* cam đậm */
 .priority-low     { background-color: #15803d; } /* xanh lá */
 .priority-unknown { background-color: #4b5563; } /* xám: giá trị lạ */
+/* Thanh tiến độ: dùng cho Task (commit 5) và mục tiêu ngày (commit 6) */
+.progress-track {
+  width: 100%;
+  min-width: 120px;
+  height: 10px;
+  background-color: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: #2563eb;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.progress-track + small {
+  display: block;
+  margin-top: 4px;
+}
