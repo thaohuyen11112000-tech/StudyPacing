@@ -30,7 +30,7 @@
 
   <main class="container my-4 flex-grow-1">
     <!-- TV2 (US14): chèn đồng hồ Pomodoro ở đây -->
-
+    {% include "pomodoro_ui.html" %}
     <!-- ===== US15 (TV3): Danh sách bài tập - BẮT ĐẦU ===== -->
     <section id="daily-goal" class="app-card p-3 mb-4">
       <div class="goal-header d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
@@ -66,4 +66,10 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="/static/js/tasks.js
+  <script src="/static/js/tasks.js"></script>
+  <script src="/static/js/pomodoro-theme.js"></script>
+  <script src="/static/js/pomodoro-audio-context.js"></script>
+  <script src="/static/js/pomodoro-chime.js"></script>
+  <script src="/static/js/pomodoro-sound-events.js"></script>
+</body>
+</html>
