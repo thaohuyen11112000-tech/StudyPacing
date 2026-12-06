@@ -52,8 +52,26 @@
     return td;
   }
 
+  // Một dòng thông báo chiếm hết 5 cột (dùng khi chưa có Task hoặc API lỗi)
+  function showTaskMessage(message) {
+    const body = document.getElementById("task-body");
+    body.innerHTML = "";
+
+    const row = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 5;
+    td.className = "task-message";
+    td.textContent = message;
+    row.appendChild(td);
+    body.appendChild(row);
+  }
+
   function renderTasks(tasks) {
     const body = document.getElementById("task-body");
+    if (tasks.length === 0) {
+      showTaskMessage("Chưa có bài tập nào. Hãy thêm bài tập đầu tiên!");
+      return;
+    }
     body.innerHTML = "";
 
     tasks.forEach(function (task) {
@@ -77,6 +95,7 @@
       renderTasks(data.tasks);
     } catch (error) {
       console.error("Không tải được danh sách Task:", error);
+      showTaskMessage("Không tải được danh sách bài tập. Vui lòng thử lại sau.");
     }
   }
 
@@ -106,6 +125,10 @@
       renderDailyProgress(data);
     } catch (error) {
       console.error("Không tải được tiến độ mục tiêu ngày:", error);
+      const text = document.getElementById("goal-text");
+      if (text) {
+        text.textContent = "Không tải được mục tiêu ngày";
+      }
     }
   }
 
