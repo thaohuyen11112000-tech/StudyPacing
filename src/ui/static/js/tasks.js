@@ -1,4 +1,4 @@
-// US15 (TV3): lấy danh sách Task từ API và vẽ vào bảng #task-table
+// US15 (TV3): lấy danh sách Task và tiến độ mục tiêu ngày từ API, vẽ lên trang
 // Đặt tại: src/ui/static/js/tasks.js
 (function () {
   const USER_ID = 1; // Tạm cố định, TV5 sẽ nối với đăng nhập sau
@@ -80,5 +80,37 @@
     }
   }
 
-  document.addEventListener("DOMContentLoaded", loadTasks);
+  // Vẽ thanh mục tiêu ngày từ dữ liệu của /api/daily-progress
+  function renderDailyProgress(data) {
+    const bar = document.getElementById("goal-bar");
+    const track = document.getElementById("goal-progress");
+    const text = document.getElementById("goal-text");
+    if (!bar || !track || !text) {
+      return;
+    }
+
+    bar.style.width = data.percent + "%";
+    track.setAttribute("aria-valuenow", String(data.percent));
+    text.textContent =
+      data.studied_minutes + " / " + data.goal_minutes +
+      " phút (" + data.percent + "%)";
+  }
+
+  async function loadDailyProgress() {
+    try {
+      const response = await fetch("/api/daily-progress?user_id=" + USER_ID);
+      if (!response.ok) {
+        throw new Error("API trả về mã lỗi " + response.status);
+      }
+      const data = await response.json();
+      renderDailyProgress(data);
+    } catch (error) {
+      console.error("Không tải được tiến độ mục tiêu ngày:", error);
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    loadTasks();
+    loadDailyProgress();
+  });
 })();
