@@ -1,0 +1,65 @@
+<link rel="stylesheet" href="{{ url_for('static', path='css/pomodoro-tokens.css') }}" />
+<link rel="stylesheet" href="{{ url_for('static', path='css/pomodoro-themes.css') }}" />
+<link rel="stylesheet" href="{{ url_for('static', path='css/pomodoro-pastel.css') }}" />
+<link rel="stylesheet" href="{{ url_for('static', path='css/pomodoro-card.css') }}" />
+
+<section id="pomo-ui-section" class="pomo-ui-wrapper container my-4" data-pomo-theme="midnight-indigo" aria-label="Giao diện đồng hồ Pomodoro">
+  <div class="pomo-pastel-bg" aria-hidden="true">
+    <span class="pomo-orb pomo-orb-1"></span>
+    <span class="pomo-orb pomo-orb-2"></span>
+    <span class="pomo-orb pomo-orb-3"></span>
+    <span class="pomo-ring pomo-ring-1"></span>
+    <span class="pomo-ring pomo-ring-2"></span>
+    <span class="pomo-dot pomo-dot-1"></span>
+    <span class="pomo-dot pomo-dot-2"></span>
+    <span class="pomo-dot pomo-dot-3"></span>
+  </div>
+
+  <div class="pomo-themes d-flex flex-wrap justify-content-center gap-2 mb-3">
+    <button type="button" class="pomo-theme-chip active" data-pomo-theme="midnight-indigo">
+      <span class="pomo-swatch" style="background: linear-gradient(135deg, #22d3ee, #6366f1);"></span>
+      <span>Đêm Ngọc &amp; Tím Lam</span>
+    </button>
+    <button type="button" class="pomo-theme-chip" data-pomo-theme="warm-desk-lamp">
+      <span class="pomo-swatch" style="background: linear-gradient(135deg, #f59e0b, #d97706);"></span>
+      <span>Đèn Bàn Ấm Cúng</span>
+    </button>
+    <button type="button" class="pomo-theme-chip" data-pomo-theme="night-pine-forest">
+      <span class="pomo-swatch" style="background: linear-gradient(135deg, #34d399, #2dd4bf);"></span>
+      <span>Rừng Thông Đêm</span>
+    </button>
+    <button type="button" class="pomo-theme-chip" data-pomo-theme="twilight-rose-lilac">
+      <span class="pomo-swatch" style="background: linear-gradient(135deg, #f472b6, #c084fc);"></span>
+      <span>Hoàng Hôn Tím Hồng</span>
+    </button>
+    <button type="button" class="pomo-theme-chip" data-pomo-theme="minimal-warm-cream">
+      <span class="pomo-swatch" style="background: linear-gradient(135deg, #c26d4a, #e09f67);"></span>
+      <span>Kem Be Tối Giản</span>
+    </button>
+  </div>
+
+  <div class="pomo-surface mx-auto p-4 rounded-4 text-center">
+    <div class="pomo-ring-container mx-auto my-2">
+      <svg class="pomo-svg" viewBox="0 0 240 240">
+        <defs>
+          <linearGradient id="pomoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="var(--pomo-accent-1)" />
+            <stop offset="100%" stop-color="var(--pomo-accent-2)" />
+          </linearGradient>
+        </defs>
+        <circle class="pomo-track" cx="120" cy="120" r="102" />
+        <circle id="pomoProgressCircle" class="pomo-progress" cx="120" cy="120" r="102" />
+      </svg>
+      <div class="pomo-center-text">
+        <div id="pomoClockText" class="pomo-clock">25:00</div>
+        <div id="pomoStatusText" class="pomo-subtext">Sẵn sàng</div>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+      <button type="button" id="pomoBtnStart" class="btn pomo-btn-main px-4">Bắt đầu</button>
+      <button type="button" id="pomoBtnPause" class="btn pomo-btn-sub px-4">Tạm dừng</button>
+      <button type="button" id="pomoBtnReset" class="btn pomo-btn-sub px-4">Đặt lại</button>
+    </div>
+  </div>
+</section>
