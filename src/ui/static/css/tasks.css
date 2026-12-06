@@ -52,3 +52,10 @@
 .goal-track {
   height: 16px;
 }
+/* Dòng thông báo khi chưa có Task hoặc API lỗi (commit 10) */
+.task-message {
+  padding: 20px;
+  text-align: center;
+  color: #6b7280;
+  font-style: italic;
+}
