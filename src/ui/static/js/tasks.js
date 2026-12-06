@@ -109,8 +109,18 @@
     }
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
+  // Làm mới cả bảng Task và thanh mục tiêu ngày
+  function refreshProgress() {
     loadTasks();
     loadDailyProgress();
-  });
+  }
+
+  // Cách 1: phần Pomodoro (TV2) gọi hàm này sau khi lưu xong phiên học
+  window.refreshStudyProgress = refreshProgress;
+
+  // Cách 2: phát sự kiện
+  //   document.dispatchEvent(new CustomEvent("session-completed"));
+  document.addEventListener("session-completed", refreshProgress);
+
+  document.addEventListener("DOMContentLoaded", refreshProgress);
 })();
