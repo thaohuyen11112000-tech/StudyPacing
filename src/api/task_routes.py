@@ -1,8 +1,9 @@
 """
 task_routes.py - API Task và mục tiêu ngày cho giao diện index.html.
-  GET  /api/tasks           : danh sách Task            (US15)
-  GET  /api/daily-progress  : tiến độ mục tiêu ngày     (US15)
-  POST /api/tasks           : thêm Task mới             (US21)
+  GET  /api/tasks            : danh sách Task            (US15)
+  GET  /api/daily-progress   : tiến độ mục tiêu ngày     (US15)
+  POST /api/tasks            : thêm Task mới             (US21)
+  PUT  /api/tasks/{task_id}  : sửa Task / đổi trạng thái (US21)
 Đặt tại: src/api/task_routes.py
 """
 import sqlite3
@@ -66,6 +67,18 @@ class TaskCreate(BaseModel):
     due_date: Optional[date] = None
 
 
+class TaskUpdate(BaseModel):
+    """Cập nhật từng phần: chỉ trường nào được gửi lên thì mới bị đổi."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    description: Optional[str] = Field(default=None, max_length=2000)
+    priority: Optional[Literal["High", "Medium", "Low"]] = None
+    status: Optional[Literal["Todo", "Doing", "Done"]] = None
+    due_date: Optional[date] = None
+
+
 @router.get("/tasks")
 async def list_tasks(user_id: int = 1):
     """Trả về danh sách Task của một người học dưới dạng JSON."""
@@ -89,6 +102,35 @@ async def create_task(task: TaskCreate, user_id: int = 1):
             row = conn.execute(GET_TASK_SQL, (cursor.lastrowid,)).fetchone()
     except sqlite3.IntegrityError:
         raise HTTPException(status_code=400, detail="Người dùng không tồn tại")
+    return dict(row)
+
+
+@router.put("/tasks/{task_id}")
+async def update_task(task_id: int, task: TaskUpdate, user_id: int = 1):
+    """Sửa Task hoặc đổi trạng thái. Chỉ sửa được Task của chính người dùng."""
+    fields = task.model_dump(exclude_unset=True)
+    if not fields:
+        raise HTTPException(status_code=400, detail="Không có dữ liệu để cập nhật")
+
+    # title, priority, status không được phép gửi null
+    for key in ("title", "priority", "status"):
+        if key in fields and fields[key] is None:
+            raise HTTPException(status_code=422, detail=f"{key} không được để trống")
+
+    if "description" in fields and fields["description"] is None:
+        fields["description"] = ""
+    if "due_date" in fields and fields["due_date"] is not None:
+        fields["due_date"] = fields["due_date"].isoformat()
+
+    # Tên cột lấy từ các trường của TaskUpdate (cố định), nên an toàn khi ghép chuỗi
+    assignments = ", ".join(f"{column} = ?" for column in fields)
+    sql = f"UPDATE tasks SET {assignments} WHERE task_id = ? AND user_id = ?"
+
+    with get_db_connection() as conn:
+        cursor = conn.execute(sql, (*fields.values(), task_id, user_id))
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Không tìm thấy bài tập")
+        row = conn.execute(GET_TASK_SQL, (task_id,)).fetchone()
     return dict(row)
 
 
