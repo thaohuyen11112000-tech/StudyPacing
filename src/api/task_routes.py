@@ -1,12 +1,16 @@
 """
-task_routes.py - US15 (TV3): API cho giao diện index.html.
-  GET /api/tasks           : danh sách Task
-  GET /api/daily-progress  : tiến độ mục tiêu học trong ngày
+task_routes.py - API Task và mục tiêu ngày cho giao diện index.html.
+  GET  /api/tasks           : danh sách Task            (US15)
+  GET  /api/daily-progress  : tiến độ mục tiêu ngày     (US15)
+  POST /api/tasks           : thêm Task mới             (US21)
 Đặt tại: src/api/task_routes.py
 """
+import sqlite3
 from datetime import date
+from typing import Literal, Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
 
 from config.database import get_db_connection
 
@@ -15,17 +19,30 @@ router = APIRouter(prefix="/api", tags=["tasks"])
 # Mục tiêu mặc định (phút) khi không tìm thấy người dùng (theo US04 của nhóm)
 DEFAULT_DAILY_GOAL_MINUTES = 180
 
+# Các cột trả về cho một Task
+TASK_COLUMNS = (
+    "task_id, user_id, title, description, due_date, "
+    "priority, status, completed_minutes"
+)
+
 # Sắp xếp: High > Medium > Low; cùng mức thì thời hạn gần nhất lên trước,
 # Task không có thời hạn xếp cuối.
-LIST_TASKS_SQL = """
-    SELECT task_id, user_id, title, description, due_date,
-           priority, status, completed_minutes
+LIST_TASKS_SQL = f"""
+    SELECT {TASK_COLUMNS}
     FROM tasks
     WHERE user_id = ?
     ORDER BY
         CASE priority WHEN 'High' THEN 0 WHEN 'Medium' THEN 1 ELSE 2 END,
         due_date IS NULL,
         due_date
+"""
+
+GET_TASK_SQL = f"SELECT {TASK_COLUMNS} FROM tasks WHERE task_id = ?"
+
+INSERT_TASK_SQL = """
+    INSERT INTO tasks (user_id, title, description, due_date,
+                       priority, status, completed_minutes)
+    VALUES (?, ?, ?, ?, ?, 'Todo', 0)
 """
 
 # Tổng số phút đã học trong một ngày (record_date dạng YYYY-MM-DD)
@@ -38,6 +55,17 @@ STUDIED_TODAY_SQL = """
 DAILY_GOAL_SQL = "SELECT daily_goal_minutes FROM users WHERE user_id = ?"
 
 
+class TaskCreate(BaseModel):
+    """Dữ liệu người dùng gửi lên khi thêm Task (kiểm tra tự động)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=200)
+    description: str = Field(default="", max_length=2000)
+    priority: Literal["High", "Medium", "Low"] = "Medium"
+    due_date: Optional[date] = None
+
+
 @router.get("/tasks")
 async def list_tasks(user_id: int = 1):
     """Trả về danh sách Task của một người học dưới dạng JSON."""
@@ -46,6 +74,22 @@ async def list_tasks(user_id: int = 1):
         columns = [col[0] for col in cursor.description]
         tasks = [dict(zip(columns, row)) for row in cursor.fetchall()]
     return {"user_id": user_id, "tasks": tasks}
+
+
+@router.post("/tasks", status_code=201)
+async def create_task(task: TaskCreate, user_id: int = 1):
+    """Thêm một Task mới (trạng thái Todo) và trả về Task vừa tạo."""
+    due_date = task.due_date.isoformat() if task.due_date else None
+    try:
+        with get_db_connection() as conn:
+            cursor = conn.execute(
+                INSERT_TASK_SQL,
+                (user_id, task.title, task.description, due_date, task.priority),
+            )
+            row = conn.execute(GET_TASK_SQL, (cursor.lastrowid,)).fetchone()
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code=400, detail="Người dùng không tồn tại")
+    return dict(row)
 
 
 @router.get("/daily-progress")
