@@ -1,46 +1,141 @@
 import os
 import tempfile
+from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
 import uvicorn
 
 from config.database import get_db_connection
+from src.api.task_routes import router as task_router
 from src.report_exporter import export_to_csv, export_to_pdf, validate_export_params
 from src.services.analytics import get_dashboard_chart_data
-from src.api.task_routes import router as task_router
-# 1. Khởi tạo ứng dụng FastAPI
+from src.services.auth_service import login_user, register_user
+
 app = FastAPI(title="StudyPacing System API & Web")
 
-# 2. Cấu hình thư mục chứa file tĩnh (CSS/JS) và giao diện HTML
+# Middleware quản lý phiên đăng nhập thật qua Cookie Session
+app.add_middleware(SessionMiddleware, secret_key="studypacing-secret-key-sprint4")
+
 app.mount("/static", StaticFiles(directory="src/ui/static"), name="static")
 templates = Jinja2Templates(directory="src/ui/templates")
 app.include_router(task_router)
-# 3. Trang chủ: Không gian học Pomodoro & Quản lý Task
+
+
+def _ensure_auth_schema():
+    """Đảm bảo bảng users có cột password_hash khi chạy SQLite local."""
+    if os.getenv("DATABASE_URL"):
+        return  # Bảng trên Neon PostgreSQL đã tạo sẵn đầy đủ cột
+    with get_db_connection() as conn:
+        cols = [row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()]
+        if "password_hash" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''")
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email)")
+        conn.commit()
+
+
+@app.on_event("startup")
+def on_startup():
+    _ensure_auth_schema()
+
+
+def _get_logged_in_user(request: Request) -> Optional[dict]:
+    uid = request.session.get("user_id")
+    if not uid:
+        return None
+    return {
+        "user_id": int(uid),
+        "username": request.session.get("username", f"User #{uid}"),
+        "email": request.session.get("email", ""),
+    }
+
+
+# 1. Trang chủ: Không gian học Pomodoro & Quản lý Task (bắt buộc đăng nhập)
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
-    return templates.TemplateResponse(request=request, name="index.html")
+    user = _get_logged_in_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=302)
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={"user": user, "user_id": user["user_id"], "username": user["username"]},
+    )
 
 
-# 4. Trang Đăng nhập / Đăng ký
+# 2. Trang Đăng nhập / Đăng ký
 @app.get("/login", response_class=HTMLResponse)
-async def login(request: Request):
-    return templates.TemplateResponse(request=request, name="login.html")
+async def login_page(request: Request):
+    if _get_logged_in_user(request):
+        return RedirectResponse(url="/", status_code=302)
+    return templates.TemplateResponse(request=request, name="login.html", context={"error": None, "success": None})
 
 
-# 5. Trang Dashboard Thống kê & Biểu đồ Khung giờ vàng (US13)
+@app.post("/login")
+async def login_submit(request: Request, email: str = Form(...), password: str = Form(...)):
+    res = login_user(email, password)
+    if not res["success"]:
+        return templates.TemplateResponse(
+            request=request,
+            name="login.html",
+            context={"error": res["message"], "success": None},
+            status_code=400,
+        )
+    u = res["user"]
+    request.session["user_id"] = u["user_id"]
+    request.session["username"] = u["username"]
+    request.session["email"] = u["email"]
+    return RedirectResponse(url="/", status_code=302)
+
+
+@app.post("/register")
+async def register_submit(
+    request: Request,
+    username: str = Form(...),
+    email: str = Form(...),
+    password: str = Form(...),
+    daily_goal_minutes: int = Form(180),
+):
+    res = register_user(username, email, password, daily_goal_minutes)
+    if not res["success"]:
+        return templates.TemplateResponse(
+            request=request,
+            name="login.html",
+            context={"error": res["message"], "success": None},
+            status_code=400,
+        )
+    request.session["user_id"] = res["user_id"]
+    request.session["username"] = username.strip()
+    request.session["email"] = email.strip().lower()
+    return RedirectResponse(url="/", status_code=302)
+
+
+@app.get("/logout")
+async def logout(request: Request):
+    request.session.clear()
+    return RedirectResponse(url="/login", status_code=302)
+
+
+# 3. Trang Dashboard Thống kê & Biểu đồ Khung giờ vàng
 @app.get("/dashboard", response_class=HTMLResponse)
-async def dashboard(request: Request, user_id: int = 1):
+async def dashboard(request: Request):
+    user = _get_logged_in_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=302)
+    uid = user["user_id"]
     with get_db_connection() as conn:
-        chart_data = get_dashboard_chart_data(conn, user_id)
+        chart_data = get_dashboard_chart_data(conn, uid)
 
     return templates.TemplateResponse(
         request=request,
         name="dashboard.html",
         context={
-            "user_id": user_id,
+            "user": user,
+            "user_id": uid,
+            "username": user["username"],
             "hour_labels": chart_data["hour_labels"],
             "hour_values": chart_data["hour_values"],
             "date_labels": chart_data["date_labels"],
@@ -50,18 +145,17 @@ async def dashboard(request: Request, user_id: int = 1):
     )
 
 
-# 6. Endpoint API trả về dữ liệu JSON thật từ SQL
+# 4. API JSON dữ liệu biểu đồ
 @app.get("/api/golden-hours")
-async def get_golden_hours_api(user_id: int = 1):
+async def get_golden_hours_api(request: Request, user_id: Optional[int] = None):
+    user = _get_logged_in_user(request)
+    uid = user["user_id"] if user else (user_id or 1)
     with get_db_connection() as conn:
-        chart_data = get_dashboard_chart_data(conn, user_id)
-    return {
-        "user_id": user_id,
-        **chart_data,
-    }
+        chart_data = get_dashboard_chart_data(conn, uid)
+    return {"user_id": uid, **chart_data}
 
 
-# 7. Endpoint xuất báo cáo CSV & PDF (US05)
+# 5. Xuất báo cáo CSV & PDF theo đúng User đang đăng nhập
 def _fetch_export(uid: int):
     with get_db_connection() as c:
         cur = c.cursor()
@@ -77,41 +171,45 @@ def _fetch_export(uid: int):
 
 
 @app.get("/api/export/csv")
-async def exp_csv(user_id: int = 1):
+async def exp_csv(request: Request, user_id: Optional[int] = None):
+    user = _get_logged_in_user(request)
+    uid = user["user_id"] if user else (user_id or 1)
     try:
-        valid_uid, _ = validate_export_params(user_id, "csv")
+        valid_uid, _ = validate_export_params(uid, "csv")
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     n, rec = _fetch_export(valid_uid)
     p = os.path.join(tempfile.gettempdir(), f"sp_{valid_uid}.csv")
     export_to_csv(rec, p, n)
-    return FileResponse(p, media_type="text/csv; charset=utf-8", filename=f"Bao_Cao_User_{valid_uid}.csv")
+    return FileResponse(p, media_type="text/csv; charset=utf-8", filename=f"Bao_Cao_{n}.csv")
 
 
 @app.get("/api/export/pdf")
-async def exp_pdf(user_id: int = 1):
+async def exp_pdf(request: Request, user_id: Optional[int] = None):
+    user = _get_logged_in_user(request)
+    uid = user["user_id"] if user else (user_id or 1)
     try:
-        valid_uid, _ = validate_export_params(user_id, "pdf")
+        valid_uid, _ = validate_export_params(uid, "pdf")
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     n, rec = _fetch_export(valid_uid)
     p = os.path.join(tempfile.gettempdir(), f"sp_{valid_uid}.pdf")
     export_to_pdf(rec, p, n)
-    return FileResponse(p, media_type="application/pdf", filename=f"Bao_Cao_User_{valid_uid}.pdf")
-@app.get("/reports", response_class=HTMLResponse)
-async def reports_page(request: Request, user_id: int = 1):
-    try:
-        valid_uid, _ = validate_export_params(user_id, "csv")
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return FileResponse(p, media_type="application/pdf", filename=f"Bao_Cao_{n}.pdf")
 
+
+@app.get("/reports", response_class=HTMLResponse)
+async def reports_page(request: Request, user_id: Optional[int] = None):
+    user = _get_logged_in_user(request)
+    uid = user["user_id"] if user else (user_id or 1)
     return templates.TemplateResponse(
         request=request,
         name="export_report.html",
-        context={"user_id": valid_uid},
+        context={"user": user, "user_id": uid},
     )
+
+
 if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
-
