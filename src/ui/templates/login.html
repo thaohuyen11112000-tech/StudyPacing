@@ -7,25 +7,29 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="/static/css/style.css" />
 </head>
-<body class="py-4 px-3">
-  <div class="login-wrapper">
+<body class="py-4 px-3 bg-light">
+  <div class="login-wrapper mx-auto" style="max-width: 440px;">
     <div class="text-center mb-4">
       <div class="d-inline-flex align-items-center justify-content-center gap-2 mb-1">
-        <img src="/static/images/logo.png" alt="StudyPacing Logo" width="36" height="36" class="rounded" />
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#3b6ea5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="13" r="8"></circle>
+          <path d="M12 9v4l2.5 2.5"></path>
+          <path d="M9 2h6"></path>
+        </svg>
         <h2 class="fw-bold mb-0" style="color: #3b6ea5;">StudyPacing</h2>
       </div>
       <p class="text-muted small mb-0">Hệ thống tối ưu thời gian tự học</p>
     </div>
 
-    <div class="app-card p-4">
+    <div class="app-card bg-white rounded-4 shadow-sm p-4">
       <ul class="nav nav-pills nav-fill mb-3" id="authTabs" role="tablist">
         <li class="nav-item" role="presentation">
-          <button class="nav-link active btn-pastel-primary" id="login-tab" data-bs-toggle="pill" data-bs-target="#login-pane" type="button">
+          <button class="nav-link active" id="login-tab" data-bs-toggle="pill" data-bs-target="#login-pane" type="button">
             Đăng nhập
           </button>
         </li>
         <li class="nav-item" role="presentation">
-          <button class="nav-link badge-pastel-cyan" id="register-tab" data-bs-toggle="pill" data-bs-target="#register-pane" type="button">
+          <button class="nav-link" id="register-tab" data-bs-toggle="pill" data-bs-target="#register-pane" type="button">
             Đăng ký
           </button>
         </li>
@@ -46,7 +50,7 @@
               <label for="loginPassword" class="form-label">Mật khẩu</label>
               <input type="password" class="form-control" id="loginPassword" name="password" placeholder="••••••••" required />
             </div>
-            <button type="submit" class="btn btn-pastel-primary w-100">Đăng nhập</button>
+            <button type="submit" class="btn btn-primary w-100 rounded-pill">Đăng nhập</button>
           </form>
         </div>
 
@@ -54,17 +58,21 @@
           <form id="registerForm" action="/register" method="POST">
             <div class="mb-3">
               <label for="regName" class="form-label">Họ và tên</label>
-              <input type="text" class="form-control" id="regName" name="username" placeholder="Văn Hà Vy" required />
+              <input type="text" class="form-control" id="regName" name="username" placeholder="Nguyễn Văn A" required />
             </div>
             <div class="mb-3">
               <label for="regEmail" class="form-label">Email</label>
               <input type="email" class="form-control" id="regEmail" name="email" placeholder="nhapemail@example.com" required />
             </div>
             <div class="mb-3">
-              <label for="regPassword" class="form-label">Mật khẩu</label>
+              <label for="regPassword" class="form-label">Mật khẩu (tối thiểu 6 ký tự)</label>
               <input type="password" class="form-control" id="regPassword" name="password" minlength="6" required />
             </div>
-            <button type="submit" class="btn btn-pastel-success w-100">Tạo tài khoản</button>
+            <div class="mb-3">
+              <label for="regGoal" class="form-label">Mục tiêu học mỗi ngày (phút)</label>
+              <input type="number" class="form-control" id="regGoal" name="daily_goal_minutes" value="180" min="15" max="1440" required />
+            </div>
+            <button type="submit" class="btn btn-success w-100 rounded-pill">Tạo tài khoản</button>
           </form>
         </div>
       </div>

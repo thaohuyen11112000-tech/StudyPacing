@@ -1,17 +1,19 @@
 #pomo-ui-section {
-  --pomo-surface: rgba(18, 28, 54, 0.86);
-  --pomo-border: rgba(148, 163, 184, 0.22);
-  --pomo-chip: rgba(255, 255, 255, 0.06);
-  --pomo-chip-active: rgba(56, 189, 248, 0.22);
-  --pomo-text: #f1f5f9;
+  --pomo-bg: radial-gradient(circle at 20% 20%, #172747 0%, #0d1528 55%, #080d1a 100%);
+  --pomo-surface: rgba(18, 28, 54, 0.85);
+  --pomo-border: rgba(148, 163, 184, 0.24);
+  --pomo-chip: rgba(255, 255, 255, 0.08);
+  --pomo-chip-active: rgba(56, 189, 248, 0.24);
+  --pomo-text: #f8fafc;
   --pomo-subtext: #94a3b8;
-  --pomo-track: rgba(148, 163, 184, 0.18);
+  --pomo-track: rgba(148, 163, 184, 0.2);
   --pomo-accent-1: #22d3ee;
-  --pomo-accent-2: #6366f1;
+  --pomo-accent-2: #818cf8;
   --pomo-btn-text: #ffffff;
-  --pomo-orb-1: rgba(165, 243, 252, 0.18);
-  --pomo-orb-2: rgba(199, 210, 254, 0.18);
-  --pomo-orb-3: rgba(221, 214, 254, 0.15);
-  --pomo-ring: rgba(186, 230, 253, 0.26);
-  --pomo-dot: rgba(224, 242, 254, 0.5);
+  --pomo-glow: rgba(56, 189, 248, 0.35);
+  --pomo-orb-1: rgba(34, 211, 238, 0.16);
+  --pomo-orb-2: rgba(129, 140, 248, 0.16);
+  --pomo-orb-3: rgba(192, 132, 252, 0.12);
+  --pomo-ring: rgba(186, 230, 253, 0.18);
+  --pomo-dot: rgba(224, 242, 254, 0.45);
 }

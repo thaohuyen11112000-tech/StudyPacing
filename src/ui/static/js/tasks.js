@@ -1,149 +1,231 @@
-// US15 (TV3): lấy danh sách Task và tiến độ mục tiêu ngày từ API, vẽ lên trang
-// Đặt tại: src/ui/static/js/tasks.js
-(function () {
-  const USER_ID = 1; // Tạm cố định, TV5 sẽ nối với đăng nhập sau
+(() => {
+  const taskBody = document.getElementById("task-body");
+  const goalText = document.getElementById("goal-text");
+  const goalBar = document.getElementById("goal-bar");
+  const goalProgress = document.getElementById("goal-progress");
+  const btnEditGoal = document.getElementById("btnEditGoal");
+  const btnOpenAddTask = document.getElementById("btnOpenAddTask");
+  const pomoTaskSelect = document.getElementById("pomoTaskSelect");
 
-  // Mức mục tiêu chung cho mỗi Task (phút).
-  // Nếu nhóm thêm cột estimated_minutes vào bảng tasks thì thay bằng giá trị đó.
-  const TASK_TARGET_MINUTES = 120;
+  const modalEl = document.getElementById("taskModal");
+  const taskModal = modalEl ? new bootstrap.Modal(modalEl) : null;
+  const taskForm = document.getElementById("taskForm");
+  const taskModalTitle = document.getElementById("taskModalTitle");
+  const taskIdInput = document.getElementById("taskIdInput");
+  const taskTitleInput = document.getElementById("taskTitleInput");
+  const taskDescInput = document.getElementById("taskDescInput");
+  const taskPriorityInput = document.getElementById("taskPriorityInput");
+  const taskDueInput = document.getElementById("taskDueInput");
 
-  // Tạo một ô <td> chứa chữ (dùng textContent để tránh chèn HTML từ dữ liệu)
-  function makeCell(text) {
-    const td = document.createElement("td");
-    td.textContent = text;
-    return td;
+  let cachedTasks = [];
+  let currentGoalMinutes = 180;
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
-  // Ô độ ưu tiên: huy hiệu màu theo High / Medium / Low
-  function makePriorityCell(priority) {
-    const td = document.createElement("td");
-    const badge = document.createElement("span");
-    const level = String(priority).toLowerCase();
-    const known = ["high", "medium", "low"].includes(level);
-    badge.className = "priority-badge priority-" + (known ? level : "unknown");
-    badge.textContent = priority;
-    td.appendChild(badge);
-    return td;
+  function priorityBadge(priority) {
+    if (priority === "High") return '<span class="badge bg-danger-subtle text-danger border border-danger-subtle">High</span>';
+    if (priority === "Low") return '<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Low</span>';
+    return '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Medium</span>';
   }
 
-  // Ô tiến độ: thanh phần trăm + chữ "đã học / mục tiêu"
-  function makeProgressCell(minutes) {
-    const td = document.createElement("td");
-    const done = Number(minutes) || 0;
-    const percent = Math.min(100, Math.round((done / TASK_TARGET_MINUTES) * 100));
-
-    const track = document.createElement("div");
-    track.className = "progress-track";
-    track.setAttribute("role", "progressbar");
-    track.setAttribute("aria-valuemin", "0");
-    track.setAttribute("aria-valuemax", "100");
-    track.setAttribute("aria-valuenow", String(percent));
-
-    const fill = document.createElement("div");
-    fill.className = "progress-fill";
-    fill.style.width = percent + "%";
-    track.appendChild(fill);
-
-    const label = document.createElement("small");
-    label.textContent = done + " / " + TASK_TARGET_MINUTES + " phút";
-
-    td.appendChild(track);
-    td.appendChild(label);
-    return td;
+  function statusBadge(status) {
+    if (status === "Done") return '<span class="badge bg-success">Hoàn thành</span>';
+    if (status === "Doing") return '<span class="badge bg-info text-dark">Đang làm</span>';
+    return '<span class="badge bg-light text-dark border">Chưa làm</span>';
   }
 
-  // Một dòng thông báo chiếm hết 5 cột (dùng khi chưa có Task hoặc API lỗi)
-  function showTaskMessage(message) {
-    const body = document.getElementById("task-body");
-    body.innerHTML = "";
-
-    const row = document.createElement("tr");
-    const td = document.createElement("td");
-    td.colSpan = 5;
-    td.className = "task-message";
-    td.textContent = message;
-    row.appendChild(td);
-    body.appendChild(row);
+  function syncPomodoroTaskDropdown(tasks) {
+    if (!pomoTaskSelect) return;
+    const prevValue = pomoTaskSelect.value;
+    pomoTaskSelect.innerHTML = '<option value="">-- Học tự do (không gắn task) --</option>';
+    tasks
+      .filter((t) => t.status !== "Done")
+      .forEach((t) => {
+        const opt = document.createElement("option");
+        opt.value = String(t.task_id);
+        opt.textContent = `${t.title} (${t.completed_minutes || 0}p)`;
+        pomoTaskSelect.appendChild(opt);
+      });
+    if (prevValue) pomoTaskSelect.value = prevValue;
   }
 
   function renderTasks(tasks) {
-    const body = document.getElementById("task-body");
-    if (tasks.length === 0) {
-      showTaskMessage("Chưa có bài tập nào. Hãy thêm bài tập đầu tiên!");
+    cachedTasks = tasks;
+    syncPomodoroTaskDropdown(tasks);
+    if (!taskBody) return;
+
+    if (!tasks.length) {
+      taskBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Chưa có bài tập nào. Bấm <strong>+ Thêm bài tập</strong> để bắt đầu!</td></tr>';
       return;
     }
-    body.innerHTML = "";
 
-    tasks.forEach(function (task) {
-      const row = document.createElement("tr");
-      row.appendChild(makeCell(task.title));
-      row.appendChild(makeCell(task.due_date || "—"));
-      row.appendChild(makePriorityCell(task.priority));
-      row.appendChild(makeCell(task.status));
-      row.appendChild(makeProgressCell(task.completed_minutes));
-      body.appendChild(row);
-    });
+    taskBody.innerHTML = tasks
+      .map((t) => {
+        const isDone = t.status === "Done";
+        const titleClass = isDone ? "text-decoration-line-through text-muted" : "fw-semibold";
+        const descHtml = t.description ? `<div class="small text-muted">${escapeHtml(t.description)}</div>` : "";
+        return `
+          <tr>
+            <td>
+              <input type="checkbox" class="form-check-input task-check" data-id="${t.task_id}" ${isDone ? "checked" : ""} title="Đánh dấu hoàn thành" />
+            </td>
+            <td>
+              <div class="${titleClass}">${escapeHtml(t.title)}</div>
+              ${descHtml}
+            </td>
+            <td class="small text-muted">${t.due_date ? escapeHtml(t.due_date) : "—"}</td>
+            <td>${priorityBadge(t.priority)}</td>
+            <td>${statusBadge(t.status)}</td>
+            <td><span class="fw-semibold text-primary">${t.completed_minutes || 0}</span> phút</td>
+            <td class="text-end text-nowrap">
+              <button type="button" class="btn btn-outline-primary btn-sm me-1 btn-edit-task" data-id="${t.task_id}">Sửa</button>
+              <button type="button" class="btn btn-outline-danger btn-sm btn-del-task" data-id="${t.task_id}">Xóa</button>
+            </td>
+          </tr>
+        `;
+      })
+      .join("");
   }
 
   async function loadTasks() {
     try {
-      const response = await fetch("/api/tasks?user_id=" + USER_ID);
-      if (!response.ok) {
-        throw new Error("API trả về mã lỗi " + response.status);
-      }
-      const data = await response.json();
-      renderTasks(data.tasks);
-    } catch (error) {
-      console.error("Không tải được danh sách Task:", error);
-      showTaskMessage("Không tải được danh sách bài tập. Vui lòng thử lại sau.");
+      const res = await fetch("/api/tasks");
+      if (!res.ok) return;
+      const data = await res.json();
+      renderTasks(data.tasks || []);
+    } catch (err) {
+      console.error("Lỗi tải danh sách bài tập:", err);
     }
   }
 
-  // Vẽ thanh mục tiêu ngày từ dữ liệu của /api/daily-progress
-  function renderDailyProgress(data) {
-    const bar = document.getElementById("goal-bar");
-    const track = document.getElementById("goal-progress");
-    const text = document.getElementById("goal-text");
-    if (!bar || !track || !text) {
-      return;
-    }
-
-    bar.style.width = data.percent + "%";
-    track.setAttribute("aria-valuenow", String(data.percent));
-    text.textContent =
-      data.studied_minutes + " / " + data.goal_minutes +
-      " phút (" + data.percent + "%)";
-  }
-
-  async function loadDailyProgress() {
+  async function refreshStudyProgress() {
     try {
-      const response = await fetch("/api/daily-progress?user_id=" + USER_ID);
-      if (!response.ok) {
-        throw new Error("API trả về mã lỗi " + response.status);
-      }
-      const data = await response.json();
-      renderDailyProgress(data);
-    } catch (error) {
-      console.error("Không tải được tiến độ mục tiêu ngày:", error);
-      const text = document.getElementById("goal-text");
-      if (text) {
-        text.textContent = "Không tải được mục tiêu ngày";
-      }
+      const res = await fetch("/api/daily-progress");
+      if (!res.ok) return;
+      const data = await res.json();
+      currentGoalMinutes = data.goal_minutes || 180;
+      const studied = data.studied_minutes || 0;
+      const pct = data.percent || 0;
+
+      if (goalText) goalText.textContent = `${studied} / ${currentGoalMinutes} phút (${pct}%)`;
+      if (goalBar) goalBar.style.width = `${pct}%`;
+      if (goalProgress) goalProgress.setAttribute("aria-valuenow", String(pct));
+    } catch (err) {
+      console.error("Lỗi tải tiến độ ngày:", err);
     }
   }
 
-  // Làm mới cả bảng Task và thanh mục tiêu ngày
-  function refreshProgress() {
+  window.refreshStudyProgress = refreshStudyProgress;
+  document.addEventListener("session-completed", () => {
+    refreshStudyProgress();
     loadTasks();
-    loadDailyProgress();
+  });
+
+  if (btnOpenAddTask && taskModal) {
+    btnOpenAddTask.addEventListener("click", () => {
+      taskModalTitle.textContent = "Thêm bài tập mới";
+      taskIdInput.value = "";
+      taskTitleInput.value = "";
+      taskDescInput.value = "";
+      taskPriorityInput.value = "Medium";
+      taskDueInput.value = "";
+      taskModal.show();
+    });
   }
 
-  // Cách 1: phần Pomodoro (TV2) gọi hàm này sau khi lưu xong phiên học
-  window.refreshStudyProgress = refreshProgress;
+  if (taskForm && taskModal) {
+    taskForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = taskIdInput.value.trim();
+      const payload = {
+        title: taskTitleInput.value.trim(),
+        description: taskDescInput.value.trim(),
+        priority: taskPriorityInput.value,
+        due_date: taskDueInput.value || null,
+      };
+      if (!payload.title) return;
 
-  // Cách 2: phát sự kiện
-  //   document.dispatchEvent(new CustomEvent("session-completed"));
-  document.addEventListener("session-completed", refreshProgress);
+      const url = id ? `/api/tasks/${id}` : "/api/tasks";
+      const method = id ? "PUT" : "POST";
 
-  document.addEventListener("DOMContentLoaded", refreshProgress);
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        taskModal.hide();
+        await loadTasks();
+      } else {
+        alert("Không thể lưu bài tập. Vui lòng thử lại!");
+      }
+    });
+  }
+
+  if (taskBody) {
+    taskBody.addEventListener("change", async (e) => {
+      const checkbox = e.target.closest(".task-check");
+      if (!checkbox) return;
+      const id = checkbox.dataset.id;
+      const status = checkbox.checked ? "Done" : "Todo";
+      await fetch(`/api/tasks/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      await loadTasks();
+    });
+
+    taskBody.addEventListener("click", async (e) => {
+      const editBtn = e.target.closest(".btn-edit-task");
+      if (editBtn && taskModal) {
+        const id = Number(editBtn.dataset.id);
+        const task = cachedTasks.find((item) => item.task_id === id);
+        if (!task) return;
+        taskModalTitle.textContent = "Chỉnh sửa bài tập";
+        taskIdInput.value = String(task.task_id);
+        taskTitleInput.value = task.title || "";
+        taskDescInput.value = task.description || "";
+        taskPriorityInput.value = task.priority || "Medium";
+        taskDueInput.value = task.due_date || "";
+        taskModal.show();
+        return;
+      }
+
+      const delBtn = e.target.closest(".btn-del-task");
+      if (delBtn) {
+        const id = delBtn.dataset.id;
+        if (!confirm("Bạn có chắc muốn xóa bài tập này không?")) return;
+        const res = await fetch(`/api/tasks/${id}`, { method: "DELETE" });
+        if (res.ok) await loadTasks();
+      }
+    });
+  }
+
+  if (btnEditGoal) {
+    btnEditGoal.addEventListener("click", async () => {
+      const input = prompt("Nhập mục tiêu học hôm nay (phút, từ 1 đến 1440):", String(currentGoalMinutes));
+      if (input === null) return;
+      const mins = Number(input);
+      if (!Number.isInteger(mins) || mins <= 0 || mins > 1440) {
+        alert("Vui lòng nhập số nguyên từ 1 đến 1440 phút.");
+        return;
+      }
+      const res = await fetch("/api/daily-goal", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ goal_minutes: mins }),
+      });
+      if (res.ok) await refreshStudyProgress();
+    });
+  }
+
+  loadTasks();
+  refreshStudyProgress();
 })();

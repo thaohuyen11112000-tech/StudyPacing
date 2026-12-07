@@ -1,67 +1,79 @@
-#pomo-ui-section[data-pomo-theme="warm-desk-lamp"] {
-  --pomo-surface: rgba(41, 28, 18, 0.9);
-  --pomo-border: rgba(251, 191, 36, 0.24);
-  --pomo-chip: rgba(255, 247, 237, 0.06);
-  --pomo-chip-active: rgba(245, 158, 11, 0.24);
-  --pomo-text: #fef3c7;
-  --pomo-subtext: #d6b892;
-  --pomo-track: rgba(251, 191, 36, 0.18);
-  --pomo-accent-1: #fbbf24;
-  --pomo-accent-2: #ea580c;
-  --pomo-orb-1: rgba(254, 215, 170, 0.19);
-  --pomo-orb-2: rgba(253, 230, 138, 0.16);
-  --pomo-orb-3: rgba(254, 205, 211, 0.14);
-  --pomo-ring: rgba(253, 224, 71, 0.25);
-  --pomo-dot: rgba(254, 243, 199, 0.5);
-}
-
-#pomo-ui-section[data-pomo-theme="night-pine-forest"] {
-  --pomo-surface: rgba(14, 38, 32, 0.88);
-  --pomo-border: rgba(94, 234, 212, 0.22);
-  --pomo-chip: rgba(255, 255, 255, 0.06);
-  --pomo-chip-active: rgba(45, 212, 191, 0.22);
-  --pomo-text: #ecfdf5;
-  --pomo-subtext: #86b8a8;
-  --pomo-track: rgba(110, 231, 183, 0.18);
-  --pomo-accent-1: #34d399;
-  --pomo-accent-2: #14b8a6;
-  --pomo-orb-1: rgba(167, 243, 208, 0.18);
-  --pomo-orb-2: rgba(153, 246, 228, 0.18);
-  --pomo-orb-3: rgba(191, 219, 254, 0.14);
-  --pomo-ring: rgba(153, 246, 228, 0.26);
-  --pomo-dot: rgba(209, 250, 229, 0.48);
+#pomo-ui-section[data-pomo-theme="minimal-warm-cream"] {
+  --pomo-bg: radial-gradient(circle at 30% 10%, #fdf8f2 0%, #f7ede0 60%, #efe1ce 100%);
+  --pomo-surface: rgba(255, 251, 245, 0.94);
+  --pomo-border: rgba(194, 109, 58, 0.22);
+  --pomo-chip: rgba(194, 109, 58, 0.08);
+  --pomo-chip-active: #c26d3a;
+  --pomo-text: #2d1e14;
+  --pomo-subtext: #8c6b56;
+  --pomo-track: rgba(194, 109, 58, 0.18);
+  --pomo-accent-1: #c26d3a;
+  --pomo-accent-2: #d9824b;
+  --pomo-btn-text: #ffffff;
+  --pomo-glow: rgba(194, 109, 58, 0.22);
+  --pomo-orb-1: rgba(254, 215, 170, 0.35);
+  --pomo-orb-2: rgba(253, 230, 138, 0.25);
+  --pomo-orb-3: rgba(254, 205, 211, 0.2);
+  --pomo-ring: rgba(194, 109, 58, 0.18);
+  --pomo-dot: rgba(180, 110, 75, 0.35);
 }
 
 #pomo-ui-section[data-pomo-theme="twilight-rose-lilac"] {
+  --pomo-bg: radial-gradient(circle at 75% 15%, #36193f 0%, #210f29 58%, #15091b 100%);
   --pomo-surface: rgba(38, 20, 52, 0.88);
-  --pomo-border: rgba(244, 114, 182, 0.24);
-  --pomo-chip: rgba(255, 255, 255, 0.06);
-  --pomo-chip-active: rgba(232, 121, 249, 0.22);
+  --pomo-border: rgba(244, 114, 182, 0.26);
+  --pomo-chip: rgba(255, 255, 255, 0.07);
+  --pomo-chip-active: #f472b6;
   --pomo-text: #fdf4ff;
-  --pomo-subtext: #c9a7d6;
-  --pomo-track: rgba(232, 121, 249, 0.18);
+  --pomo-subtext: #d8b4e2;
+  --pomo-track: rgba(244, 114, 182, 0.2);
   --pomo-accent-1: #f472b6;
-  --pomo-accent-2: #a855f7;
-  --pomo-orb-1: rgba(251, 207, 232, 0.2);
-  --pomo-orb-2: rgba(233, 213, 255, 0.2);
-  --pomo-orb-3: rgba(254, 215, 170, 0.14);
-  --pomo-ring: rgba(245, 208, 254, 0.27);
-  --pomo-dot: rgba(253, 244, 255, 0.5);
+  --pomo-accent-2: #c084fc;
+  --pomo-btn-text: #1f0d26;
+  --pomo-glow: rgba(244, 114, 182, 0.35);
+  --pomo-orb-1: rgba(244, 114, 182, 0.18);
+  --pomo-orb-2: rgba(192, 132, 252, 0.18);
+  --pomo-orb-3: rgba(254, 215, 170, 0.12);
+  --pomo-ring: rgba(245, 208, 254, 0.2);
+  --pomo-dot: rgba(253, 244, 255, 0.45);
 }
 
-#pomo-ui-section[data-pomo-theme="minimal-warm-cream"] {
-  --pomo-surface: rgba(255, 251, 245, 0.94);
-  --pomo-border: rgba(146, 84, 52, 0.22);
-  --pomo-chip: rgba(146, 84, 52, 0.08);
-  --pomo-chip-active: rgba(194, 109, 74, 0.2);
-  --pomo-text: #3b261b;
-  --pomo-subtext: #7c5c4b;
-  --pomo-track: rgba(146, 84, 52, 0.16);
-  --pomo-accent-1: #c26d4a;
-  --pomo-accent-2: #df9b57;
-  --pomo-orb-1: rgba(254, 215, 170, 0.36);
-  --pomo-orb-2: rgba(254, 205, 211, 0.3);
-  --pomo-orb-3: rgba(221, 214, 254, 0.26);
-  --pomo-ring: rgba(194, 109, 74, 0.24);
-  --pomo-dot: rgba(180, 110, 75, 0.4);
+#pomo-ui-section[data-pomo-theme="night-pine-forest"] {
+  --pomo-bg: radial-gradient(circle at 25% 15%, #113328 0%, #0a211a 60%, #061410 100%);
+  --pomo-surface: rgba(14, 38, 32, 0.88);
+  --pomo-border: rgba(74, 222, 128, 0.24);
+  --pomo-chip: rgba(255, 255, 255, 0.07);
+  --pomo-chip-active: #4ade80;
+  --pomo-text: #ecfdf5;
+  --pomo-subtext: #86efac;
+  --pomo-track: rgba(74, 222, 128, 0.18);
+  --pomo-accent-1: #4ade80;
+  --pomo-accent-2: #2dd4bf;
+  --pomo-btn-text: #052e16;
+  --pomo-glow: rgba(74, 222, 128, 0.32);
+  --pomo-orb-1: rgba(74, 222, 128, 0.15);
+  --pomo-orb-2: rgba(45, 212, 191, 0.15);
+  --pomo-orb-3: rgba(191, 219, 254, 0.1);
+  --pomo-ring: rgba(153, 246, 228, 0.2);
+  --pomo-dot: rgba(209, 250, 229, 0.42);
+}
+
+#pomo-ui-section[data-pomo-theme="warm-desk-lamp"] {
+  --pomo-bg: radial-gradient(circle at 50% 10%, #2e2014 0%, #1d140c 60%, #130d08 100%);
+  --pomo-surface: rgba(41, 28, 18, 0.9);
+  --pomo-border: rgba(245, 166, 91, 0.26);
+  --pomo-chip: rgba(255, 247, 237, 0.07);
+  --pomo-chip-active: #f5a65b;
+  --pomo-text: #fef3c7;
+  --pomo-subtext: #d6b892;
+  --pomo-track: rgba(245, 166, 91, 0.2);
+  --pomo-accent-1: #f5a65b;
+  --pomo-accent-2: #ea8c3a;
+  --pomo-btn-text: #231409;
+  --pomo-glow: rgba(245, 166, 91, 0.32);
+  --pomo-orb-1: rgba(254, 215, 170, 0.16);
+  --pomo-orb-2: rgba(253, 230, 138, 0.14);
+  --pomo-orb-3: rgba(254, 205, 211, 0.1);
+  --pomo-ring: rgba(253, 224, 71, 0.2);
+  --pomo-dot: rgba(254, 243, 199, 0.42);
 }
