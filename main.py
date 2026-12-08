@@ -27,10 +27,22 @@ app.include_router(user_router)
 
 
 def _ensure_auth_schema():
-    """Đảm bảo bảng users có đủ cột auth và cấu hình âm thanh khi chạy SQLite local."""
+    """Đảm bảo các bảng users, tasks, study_sessions tồn tại đầy đủ khi chạy SQLite local."""
     if os.getenv("DATABASE_URL"):
-        return  # Bảng trên Neon PostgreSQL đã tạo sẵn đầy đủ cột
+        return  # Bảng trên Neon PostgreSQL đã tạo sẵn đầy đủ
     with get_db_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username VARCHAR(100) NOT NULL,
+                email VARCHAR(150) NOT NULL,
+                password_hash TEXT NOT NULL DEFAULT '',
+                daily_goal_minutes INTEGER DEFAULT 180,
+                sound_type VARCHAR(20) DEFAULT 'none',
+                sound_volume INTEGER DEFAULT 50,
+                bell_enabled BOOLEAN DEFAULT 1
+            )
+        """)
         cols = [row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()]
         if "password_hash" not in cols:
             conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''")
@@ -41,8 +53,32 @@ def _ensure_auth_schema():
         if "bell_enabled" not in cols:
             conn.execute("ALTER TABLE users ADD COLUMN bell_enabled BOOLEAN DEFAULT 1")
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email)")
-        conn.commit()
 
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS tasks (
+                task_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                title VARCHAR(255) NOT NULL,
+                description TEXT,
+                due_date VARCHAR(20),
+                priority VARCHAR(20) DEFAULT 'Medium',
+                status VARCHAR(20) DEFAULT 'Pending',
+                completed_minutes INTEGER DEFAULT 0
+            )
+        """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS study_sessions (
+                session_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                task_id INTEGER,
+                duration_minutes INTEGER NOT NULL,
+                energy_level INTEGER DEFAULT 3,
+                session_hour INTEGER,
+                record_date VARCHAR(20) NOT NULL
+            )
+        """)
+        conn.commit()
 
 @app.on_event("startup")
 def on_startup():
