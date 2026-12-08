@@ -192,6 +192,54 @@
     body.is-pomodoro-fs {
       overflow: hidden !important;
     }
+  <style>
+    /* Bung tràn toàn màn hình, che phủ cả thanh công cụ và toàn bộ trang */
+    .pomodoro-fullscreen-active {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+      z-index: 99999 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      align-items: center !important;
+      overflow-y: auto !important;
+    }
+
+    #btnExitPomodoroFS {
+      display: none;
+      position: fixed;
+      top: 18px;
+      right: 24px;
+      z-index: 100000;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(8px);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #btnExitPomodoroFS:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+    body.is-pomodoro-fs #btnExitPomodoroFS {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    body.is-pomodoro-fs {
+      overflow: hidden !important;
+    }
   </style>
 
   <button type="button" id="btnExitPomodoroFS" title="Nhấn Esc hoặc bấm để thu nhỏ">
@@ -200,17 +248,20 @@
 
   <script>
     document.addEventListener("DOMContentLoaded", () => {
-      // Tìm khung chứa đồng hồ Pomodoro (khối đầu tiên bên trong thẻ <main>)
-      const mainEl = document.querySelector("main.container");
-      const pomodoroBox = mainEl ? mainEl.firstElementChild : null;
-      const exitBtn = document.getElementById("btnExitPomodoroFS");
+      // Tìm chính xác khung giao diện đồng hồ Pomodoro (bỏ qua thẻ style/script)
+      const mainEl = document.querySelector("main");
+      const pomodoroBox = mainEl
+        ? Array.from(mainEl.children).find(
+            (el) => !["STYLE", "SCRIPT", "LINK"].includes(el.tagName) && el.id !== "daily-goal" && el.id !== "task-section"
+          )
+        : null;
 
+      const exitBtn = document.getElementById("btnExitPomodoroFS");
       if (!pomodoroBox) return;
 
       const enterFullscreen = () => {
         pomodoroBox.classList.add("pomodoro-fullscreen-active");
         document.body.classList.add("is-pomodoro-fs");
-        // Kích hoạt thêm Fullscreen trình duyệt (F11) nếu được phép
         if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
           document.documentElement.requestFullscreen().catch(() => {});
         }
@@ -224,30 +275,31 @@
         }
       };
 
-      // Lắng nghe cú click vào các nút Bắt đầu / Tạm dừng / Đặt lại
-      pomodoroBox.addEventListener("click", (e) => {
-        const btn = e.target.closest("button");
-        if (!btn) return;
-        const label = btn.textContent.trim().toLowerCase();
+      // Bắt sự kiện ở pha capture (true) để không bao giờ bị file JS khác chặn mất
+      document.addEventListener(
+        "click",
+        (e) => {
+          const btn = e.target.closest("button");
+          if (!btn || !pomodoroBox.contains(btn)) return;
+          const label = btn.textContent.trim().toLowerCase();
 
-        if (label.includes("bắt đầu")) {
-          enterFullscreen();
-        } else if (label.includes("tạm dừng") || label.includes("đặt lại")) {
-          exitFullscreen();
-        }
-      });
+          if (label.includes("bắt đầu")) {
+            enterFullscreen();
+          } else if (label.includes("tạm dừng") || label.includes("đặt lại")) {
+            exitFullscreen();
+          }
+        },
+        true
+      );
 
-      // Bấm nút Thu nhỏ ở góc trên bên phải
       exitBtn.addEventListener("click", exitFullscreen);
 
-      // Nhấn phím Esc để thoát chế độ tràn màn hình
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && pomodoroBox.classList.contains("pomodoro-fullscreen-active")) {
           exitFullscreen();
         }
       });
 
-      // Tự thoát khi phiên học kết thúc
       window.addEventListener("pomodoro:session-end", exitFullscreen);
     });
   </script>
