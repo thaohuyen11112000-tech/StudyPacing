@@ -264,5 +264,97 @@
       window.addEventListener("pomodoro:session-end", exitFullscreen);
     });
   </script>
+  <style>
+    /* Nút & Bảng Ghi chú nhanh "Bãi đỗ ý tưởng" (hiện cả khi bình thường lẫn tràn màn hình) */
+    #btnToggleScratchpad {
+      position: fixed;
+      bottom: 22px;
+      right: 24px;
+      z-index: 100001;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+      cursor: pointer;
+    }
+    #btnToggleScratchpad:hover {
+      filter: brightness(1.06);
+    }
+
+    #scratchpadPanel {
+      display: none;
+      position: fixed;
+      bottom: 70px;
+      right: 24px;
+      width: 300px;
+      background: #ffffff;
+      border: 1px solid #bbf7d0;
+      border-radius: 16px;
+      padding: 14px;
+      z-index: 100002;
+      color: #1e293b;
+    }
+
+    /* Thanh dán link nhạc nền YouTube gọn gàng trong khung Pomodoro */
+    #ytFocusMusicBar {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .yt-bar-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .yt-label {
+      font-size: 0.82rem;
+      color: rgba(255, 255, 255, 0.85);
+      font-weight: 500;
+    }
+    #ytLinkInput {
+      background: rgba(255, 255, 255, 0.92);
+      border: none;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.82rem;
+      width: 230px;
+      color: #0f172a;
+      outline: none;
+    }
+    #btnPlayYt, #btnStopYt {
+      border: none;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #btnPlayYt {
+      background: #6ee7b7;
+      color: #064e3b;
+    }
+    #btnStopYt {
+      background: #fda4af;
+      color: #881337;
+    }
+    #ytPlayerWrapper iframe {
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+  </style>
+
+  <script src="/static/js/study-enhancements.js"></script>
 </body>
 </html>
