@@ -9,25 +9,37 @@
   <link rel="stylesheet" href="/static/css/tasks.css">
 </head>
 <body>
-  <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: #3b6ea5;">
+  <nav class="navbar navbar-expand-lg shadow-sm py-2" style="background-color: #ffffff; border-bottom: 2px solid #e6f4f1;">
     <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none me-3" href="/">
-  <img src="/static/logo.png" alt="StudyPacing Logo" style="height: 38px; width: auto; background: rgba(255,255,255,0.92); padding: 3px 8px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
-  <span style="font-size: 1.35rem; font-weight: 800; letter-spacing: -0.4px; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; display: inline-flex; align-items: center;">
-    <span style="color: #ffffff;">Study</span><span style="color: #6ee7b7;">Pacing</span>
-  </span>
-</a>
+      <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none me-4" href="/">
+        <img src="/static/logo.png" alt="StudyPacing Logo" style="height: 38px; width: auto;">
+        <span style="font-size: 1.38rem; font-weight: 800; letter-spacing: -0.5px; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; display: inline-flex; align-items: center;">
+          <span style="color: #0f4c3a;">Study</span><span style="color: #10b981;">Pacing</span>
+        </span>
+      </a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="mainNav">
-        <ul class="navbar-nav me-auto">
-          <li class="nav-item"><a class="nav-link active" href="/">Không gian học</a></li>
-          <li class="nav-item"><a class="nav-link" href="/dashboard">Dashboard thống kê</a></li>
+        <ul class="navbar-nav me-auto gap-1">
+          <li class="nav-item">
+            <a class="nav-link active fw-semibold px-3 rounded-3" href="/" style="background: linear-gradient(135deg, #a0c4ff, #b8f2e6); color: #1d3b47;">
+              Không gian học
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link fw-medium px-3 rounded-3" href="/dashboard" style="color: #2b4c59;">
+              Dashboard thống kê
+            </a>
+          </li>
         </ul>
         <div class="d-flex align-items-center gap-3">
-          <span class="text-white small">Xin chào, <strong>{{ username }}</strong></span>
-          <a href="/logout" class="btn btn-outline-light btn-sm rounded-pill px-3">Đăng xuất</a>
+          <span class="small px-3 py-1 rounded-pill" style="background-color: #eaf2ff; color: #2a527a; border: 1px solid #a0c4ff;">
+            Xin chào, <strong>{{ username }}</strong>
+          </span>
+          <a href="/logout" class="btn btn-sm fw-semibold rounded-pill px-3" style="color: #dc2626; border: 1px solid #fecaca; background-color: #fef2f2;">
+            Đăng xuất
+          </a>
         </div>
       </div>
     </div>
