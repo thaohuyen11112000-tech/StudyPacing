@@ -8,9 +8,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 import uvicorn
-
 from config.database import get_db_connection
 from src.api.task_routes import router as task_router
+from src.api.user_routes import router as user_router
 from src.report_exporter import export_to_csv, export_to_pdf, validate_export_params
 from src.services.analytics import get_dashboard_chart_data
 from src.services.auth_service import login_user, register_user
@@ -23,16 +23,23 @@ app.add_middleware(SessionMiddleware, secret_key="studypacing-secret-key-sprint4
 app.mount("/static", StaticFiles(directory="src/ui/static"), name="static")
 templates = Jinja2Templates(directory="src/ui/templates")
 app.include_router(task_router)
+app.include_router(user_router)
 
 
 def _ensure_auth_schema():
-    """Đảm bảo bảng users có cột password_hash khi chạy SQLite local."""
+    """Đảm bảo bảng users có đủ cột auth và cấu hình âm thanh khi chạy SQLite local."""
     if os.getenv("DATABASE_URL"):
         return  # Bảng trên Neon PostgreSQL đã tạo sẵn đầy đủ cột
     with get_db_connection() as conn:
         cols = [row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()]
         if "password_hash" not in cols:
             conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''")
+        if "sound_type" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN sound_type VARCHAR(20) DEFAULT 'none'")
+        if "sound_volume" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN sound_volume INTEGER DEFAULT 50")
+        if "bell_enabled" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN bell_enabled BOOLEAN DEFAULT 1")
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email)")
         conn.commit()
 
@@ -46,10 +53,30 @@ def _get_logged_in_user(request: Request) -> Optional[dict]:
     uid = request.session.get("user_id")
     if not uid:
         return None
+    uid = int(uid)
+
+    # Lấy thêm cấu hình âm thanh hiện tại của user từ DB
+    sound_type, sound_volume, bell_enabled = "none", 50, True
+    try:
+        with get_db_connection() as conn:
+            row = conn.execute(
+                "SELECT sound_type, sound_volume, bell_enabled FROM users WHERE user_id = ?",
+                (uid,),
+            ).fetchone()
+            if row:
+                sound_type = row[0] or "none"
+                sound_volume = row[1] if row[1] is not None else 50
+                bell_enabled = bool(row[2]) if row[2] is not None else True
+    except Exception:
+        pass
+
     return {
-        "user_id": int(uid),
+        "user_id": uid,
         "username": request.session.get("username", f"User #{uid}"),
         "email": request.session.get("email", ""),
+        "sound_type": sound_type,
+        "sound_volume": sound_volume,
+        "bell_enabled": bell_enabled,
     }
 
 
