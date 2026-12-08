@@ -1,0 +1,10 @@
+[BUG-05] Không cập nhật được mục tiêu thời gian tự học trong ngày (404 Not Found)
+- User Story: US18 - Kiểm thử End-to-End (Sprint 3)
+- Người kiểm thử: TV6
+- Ngày kiểm thử: 07-08/12/2026
+- Môi trường: Render Cloud (https://studypacing-com.onrender.com)
+- Endpoint / Vị trí lỗi: PUT /api/daily-goal (frontend gọi tại tasks.js, dòng 220)
+- Mức độ: Major
+- Hiện tượng: Khi thay đổi mục tiêu tự học trong ngày trên Render, yêu cầu cập nhật thất bại và DevTools báo HTTP 404 Not Found.
+- Nguyên nhân gốc rễ: Endpoint PUT /api/daily-goal chưa tồn tại hoặc không khớp đường dẫn giữa frontend và backend trên Render.
+- Đề xuất khắc phục: Kiểm tra router xử lý mục tiêu ngày ở backend để đảm bảo có route PUT /api/daily-goal hoạt động đúng.
