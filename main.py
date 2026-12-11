@@ -3,7 +3,7 @@ import tempfile
 from typing import Optional
 
 from fastapi import FastAPI, Form, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
@@ -17,10 +17,26 @@ from src.services.auth_service import login_user, register_user
 
 app = FastAPI(title="StudyPacing System API & Web")
 
-# Middleware quản lý phiên đăng nhập thật qua Cookie Session
-app.add_middleware(SessionMiddleware, secret_key="studypacing-secret-key-sprint4")
+# 1. Bảo mật Session Cookie & đọc SECRET_KEY từ biến môi trường
+SECRET_KEY = os.getenv("SECRET_KEY", "studypacing-local-dev-secret-key")
+IS_PRODUCTION = bool(os.getenv("RENDER") or os.getenv("DATABASE_URL"))
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SECRET_KEY,
+    session_cookie="studypacing_session",
+    same_site="lax",
+    https_only=IS_PRODUCTION,
+    max_age=60 * 60 * 24 * 7,  # Giữ phiên đăng nhập 7 ngày
+)
 
 app.mount("/static", StaticFiles(directory="src/ui/static"), name="static")
+
+
+# 2. Endpoint kiểm tra sức khỏe server (dùng cho UptimeRobot giữ ấm Render)
+@app.api_route("/health", methods=["GET", "HEAD"])
+async def health_check():
+    return JSONResponse({"status": "ok", "service": "StudyPacing"})
 
 
 @app.get("/sw.js")
@@ -122,7 +138,6 @@ def _get_logged_in_user(request: Request) -> Optional[dict]:
         return None
     uid = int(uid)
 
-    # Lấy thêm cấu hình âm thanh hiện tại của user từ DB
     sound_type, sound_volume, bell_enabled = "none", 50, True
     try:
         with get_db_connection() as conn:
@@ -145,6 +160,14 @@ def _get_logged_in_user(request: Request) -> Optional[dict]:
         "sound_volume": sound_volume,
         "bell_enabled": bell_enabled,
     }
+
+
+def _require_api_user(request: Request) -> dict:
+    """Bắt buộc đăng nhập cho các API dữ liệu cá nhân, chặn truy cập trái phép."""
+    user = _get_logged_in_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Vui lòng đăng nhập để truy cập dữ liệu.")
+    return user
 
 
 # 1. Trang chủ: Không gian học Pomodoro & Quản lý Task (bắt buộc đăng nhập)
@@ -179,6 +202,7 @@ async def login_submit(request: Request, email: str = Form(...), password: str =
             status_code=400,
         )
     u = res["user"]
+    request.session.clear()
     request.session["user_id"] = u["user_id"]
     request.session["username"] = u["username"]
     request.session["email"] = u["email"]
@@ -201,6 +225,7 @@ async def register_submit(
             context={"error": res["message"], "success": None},
             status_code=400,
         )
+    request.session.clear()
     request.session["user_id"] = res["user_id"]
     request.session["username"] = username.strip()
     request.session["email"] = email.strip().lower()
@@ -239,11 +264,11 @@ async def dashboard(request: Request):
     )
 
 
-# 4. API JSON dữ liệu biểu đồ
+# 4. API JSON dữ liệu biểu đồ (bắt buộc đúng user đang đăng nhập)
 @app.get("/api/golden-hours")
-async def get_golden_hours_api(request: Request, user_id: Optional[int] = None):
-    user = _get_logged_in_user(request)
-    uid = user["user_id"] if user else (user_id or 1)
+async def get_golden_hours_api(request: Request):
+    user = _require_api_user(request)
+    uid = user["user_id"]
     with get_db_connection() as conn:
         chart_data = get_dashboard_chart_data(conn, uid)
     return {"user_id": uid, **chart_data}
@@ -265,9 +290,9 @@ def _fetch_export(uid: int):
 
 
 @app.get("/api/export/csv")
-async def exp_csv(request: Request, user_id: Optional[int] = None):
-    user = _get_logged_in_user(request)
-    uid = user["user_id"] if user else (user_id or 1)
+async def exp_csv(request: Request):
+    user = _require_api_user(request)
+    uid = user["user_id"]
     try:
         valid_uid, _ = validate_export_params(uid, "csv")
     except ValueError as exc:
@@ -280,9 +305,9 @@ async def exp_csv(request: Request, user_id: Optional[int] = None):
 
 
 @app.get("/api/export/pdf")
-async def exp_pdf(request: Request, user_id: Optional[int] = None):
-    user = _get_logged_in_user(request)
-    uid = user["user_id"] if user else (user_id or 1)
+async def exp_pdf(request: Request):
+    user = _require_api_user(request)
+    uid = user["user_id"]
     try:
         valid_uid, _ = validate_export_params(uid, "pdf")
     except ValueError as exc:
@@ -295,13 +320,14 @@ async def exp_pdf(request: Request, user_id: Optional[int] = None):
 
 
 @app.get("/reports", response_class=HTMLResponse)
-async def reports_page(request: Request, user_id: Optional[int] = None):
+async def reports_page(request: Request):
     user = _get_logged_in_user(request)
-    uid = user["user_id"] if user else (user_id or 1)
+    if not user:
+        return RedirectResponse(url="/login", status_code=302)
     return templates.TemplateResponse(
         request=request,
         name="export_report.html",
-        context={"user": user, "user_id": uid},
+        context={"user": user, "user_id": user["user_id"]},
     )
 
 
