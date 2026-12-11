@@ -4,11 +4,11 @@ task_routes.py - Đầy đủ API cho Không gian học Pomodoro & Quản lý Ta
   POST   /api/tasks              : Thêm bài tập mới (Vá BUG-04)
   PUT    /api/tasks/{task_id}    : Cập nhật / Đánh dấu hoàn thành bài tập
   DELETE /api/tasks/{task_id}    : Xóa bài tập
-  GET    /api/daily-progress     : Lấy tiến độ tự học hôm nay
+  GET    /api/daily-progress     : Lấy tiến độ tự học hôm nay & Study Streak
   PUT    /api/daily-goal         : Cập nhật mục tiêu ngày (Vá BUG-05)
   POST   /api/sessions           : Lưu phiên học Pomodoro (Vá BUG-06)
 """
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import os
 from typing import Optional
 
@@ -47,6 +47,79 @@ def _resolve_user_id(request: Request) -> int:
     if not session_uid:
         raise HTTPException(status_code=401, detail="Bạn chưa đăng nhập hoặc phiên đã hết hạn.")
     return int(session_uid)
+
+
+def _calculate_study_streak(conn, uid: int) -> dict:
+    """Tính chuỗi ngày học liên tiếp (current_streak, longest_streak) và huy hiệu động lực."""
+    rows = conn.execute(
+        "SELECT DISTINCT record_date FROM study_sessions WHERE user_id = ? ORDER BY record_date DESC",
+        (uid,),
+    ).fetchall()
+
+    study_dates = set()
+    for r in rows:
+        val = r[0]
+        if not val:
+            continue
+        if isinstance(val, date) and not isinstance(val, datetime):
+            study_dates.add(val)
+        else:
+            try:
+                study_dates.add(date.fromisoformat(str(val)[:10]))
+            except ValueError:
+                continue
+
+    if not study_dates:
+        return {
+            "current_streak": 0,
+            "longest_streak": 0,
+            "studied_today": False,
+            "badge_icon": "🌱",
+            "badge_title": "Khởi động hành trình",
+        }
+
+    today = date.today()
+    studied_today = today in study_dates
+
+    # Tính chuỗi hiện tại: bắt đầu từ hôm nay nếu đã học, ngược lại tính từ hôm qua
+    cursor_day = today if studied_today else (today - timedelta(days=1))
+    current_streak = 0
+    while cursor_day in study_dates:
+        current_streak += 1
+        cursor_day -= timedelta(days=1)
+
+    # Tính kỷ lục chuỗi dài nhất
+    sorted_days = sorted(study_dates)
+    longest_streak = 1
+    temp_streak = 1
+    for i in range(1, len(sorted_days)):
+        if (sorted_days[i] - sorted_days[i - 1]).days == 1:
+            temp_streak += 1
+            if temp_streak > longest_streak:
+                longest_streak = temp_streak
+        else:
+            temp_streak = 1
+
+    if current_streak >= 30:
+        badge_icon, badge_title = "👑", "Huyền thoại StudyPacing"
+    elif current_streak >= 14:
+        badge_icon, badge_title = "🏆", "Bậc thầy kỷ luật"
+    elif current_streak >= 7:
+        badge_icon, badge_title = "⚡", "Chiến binh 1 tuần"
+    elif current_streak >= 3:
+        badge_icon, badge_title = "🔥", "Giữ nhịp ổn định"
+    elif current_streak >= 1:
+        badge_icon, badge_title = "✨", "Người mới kiên trì"
+    else:
+        badge_icon, badge_title = "🌱", "Khởi động hành trình"
+
+    return {
+        "current_streak": current_streak,
+        "longest_streak": max(longest_streak, current_streak),
+        "studied_today": studied_today,
+        "badge_icon": badge_icon,
+        "badge_title": badge_title,
+    }
 
 
 class TaskCreate(BaseModel):
@@ -157,12 +230,13 @@ async def delete_task(request: Request, task_id: int):
 
 @router.get("/daily-progress")
 async def daily_progress(request: Request):
-    """Trả về số phút đã học hôm nay, mục tiêu ngày và phần trăm hoàn thành."""
+    """Trả về số phút đã học hôm nay, mục tiêu ngày, phần trăm hoàn thành và Study Streak."""
     uid = _resolve_user_id(request)
     today = date.today().isoformat()
     with get_db_connection() as conn:
         studied = conn.execute(STUDIED_TODAY_SQL, (uid, today)).fetchone()[0]
         row = conn.execute(DAILY_GOAL_SQL, (uid,)).fetchone()
+        streak_info = _calculate_study_streak(conn, uid)
 
     goal = row[0] if row and row[0] else DEFAULT_DAILY_GOAL_MINUTES
     percent = min(100, round(studied / goal * 100)) if goal > 0 else 0
@@ -172,6 +246,7 @@ async def daily_progress(request: Request):
         "studied_minutes": studied,
         "goal_minutes": goal,
         "percent": percent,
+        **streak_info,
     }
 
 

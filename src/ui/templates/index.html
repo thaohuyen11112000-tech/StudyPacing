@@ -60,14 +60,19 @@
     <!-- Đồng hồ Pomodoro -->
     {% include "pomodoro_ui.html" %}
 
-    <!-- Mục tiêu hôm nay -->
+    <!-- Mục tiêu hôm nay & Chuỗi ngày học liên tiếp -->
     <section id="daily-goal" class="app-card bg-white rounded-4 shadow-sm p-3 mb-4">
       <div class="goal-header d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
           <strong>Mục tiêu hôm nay</strong>
           <button type="button" id="btnEditGoal" class="btn btn-outline-secondary btn-sm py-0 px-2 rounded-pill" style="font-size: 12px;">
             Sửa mục tiêu
           </button>
+          <span id="streak-pill" class="badge rounded-pill px-3 py-1 fw-semibold"
+                style="background: linear-gradient(135deg, #fff7ed, #ffedd5); color: #c2410c; border: 1px solid #fdba74; font-size: 12px;"
+                title="Kỷ lục: 0 ngày">
+            🌱 Chuỗi 0 ngày • Khởi động hành trình
+          </span>
         </div>
         <span id="goal-text" class="text-muted small">0 / 180 phút (0%)</span>
       </div>
@@ -365,6 +370,27 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }
   </style>
+
+  <script>
+    async function refreshStudyStreakBadge() {
+      try {
+        const res = await fetch("/api/daily-progress");
+        if (!res.ok) return;
+        const data = await res.json();
+        const pill = document.getElementById("streak-pill");
+        if (!pill) return;
+        const days = data.current_streak || 0;
+        const longest = data.longest_streak || 0;
+        const icon = data.badge_icon || "🌱";
+        const title = data.badge_title || "Khởi động hành trình";
+        const reminder = !data.studied_today && days > 0 ? " (Học 1 phiên hôm nay để giữ chuỗi!)" : "";
+        pill.textContent = `${icon} Chuỗi ${days} ngày • ${title}${reminder}`;
+        pill.title = `Kỷ lục chuỗi dài nhất: ${longest} ngày liên tiếp`;
+      } catch (e) {}
+    }
+    document.addEventListener("DOMContentLoaded", refreshStudyStreakBadge);
+    window.addEventListener("pomodoro:session-end", () => setTimeout(refreshStudyStreakBadge, 600));
+  </script>
 
   <script src="/static/js/study-enhancements.js"></script>
   <script src="/static/js/pwa-install.js"></script>
