@@ -3,42 +3,139 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>StudyPacing - Xuất báo cáo học tập (US05)</title>
+  <title>Xuất Báo Cáo Học Tập - StudyPacing</title>
+  <link rel="icon" type="image/png" href="/static/logo.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#10b981">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="/static/logo.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #F4F8FB;
+      color: #2B4C59;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    .nav-link-sp {
+      color: #2B4C59 !important;
+      font-weight: 500;
+      border-radius: 999px;
+      padding: 8px 16px !important;
+      transition: all 0.2s;
+    }
+    .nav-link-sp:hover {
+      background-color: #E8FBF7;
+    }
+    .nav-link-sp.active {
+      background: linear-gradient(135deg, #A0C4FF, #B8F2E6) !important;
+      color: #1D3B47 !important;
+      font-weight: 600;
+    }
+    .card-sp {
+      background-color: #FFFFFF;
+      border: 1px solid #E3EEF5;
+      border-radius: 18px;
+      box-shadow: 0 6px 18px rgba(160, 196, 255, 0.16);
+    }
+  </style>
 </head>
 <body>
-  <main>
-    <h1>Xuất báo cáo học tập (US05)</h1>
-    <p>Chọn mã người dùng và định dạng báo cáo cần tải xuống.</p>
+  <nav class="navbar navbar-expand-lg shadow-sm py-2 sticky-top" style="background-color: #ffffff; border-bottom: 2px solid #e6f4f1;">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none me-4" href="/">
+        <img src="/static/logo.png" alt="StudyPacing Logo" style="height: 38px; width: auto;">
+        <span style="font-size: 1.38rem; font-weight: 800; letter-spacing: -0.5px; display: inline-flex; align-items: center;">
+          <span style="color: #0f4c3a;">Study</span><span style="color: #10b981;">Pacing</span>
+        </span>
+      </a>
+      <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto gap-1 my-2 my-lg-0">
+          <li class="nav-item">
+            <a class="nav-link nav-link-sp" href="/">Không gian học</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link nav-link-sp" href="/dashboard">Dashboard thống kê</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link nav-link-sp active" href="/reports">Xuất báo cáo</a>
+          </li>
+        </ul>
 
-    <form id="export-form" action="/api/export/csv" method="get">
-      <div>
-        <label for="user_id">Mã người dùng (User ID):</label>
-        <input type="number" id="user_id" name="user_id" value="1" min="1" required>
+        <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+          <button type="button" data-pwa-install-btn class="btn btn-sm fw-semibold rounded-pill px-3"
+                  style="background-color: #ecfdf5; color: #047857; border: 1px solid #6ee7b7;">
+            📲 Cài đặt App
+          </button>
+
+          <div class="dropdown">
+            <button class="btn btn-sm rounded-pill px-3 py-1 dropdown-toggle d-flex align-items-center gap-2 fw-semibold"
+                    type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                    style="background-color: #eaf2ff; color: #2a527a; border: 1px solid #a0c4ff;">
+              <span class="badge rounded-circle text-white d-inline-flex align-items-center justify-content-center"
+                    style="width: 22px; height: 22px; background-color: #10b981; font-size: 11px;">
+                {{ (user.username if user else 'U')[0]|upper }}
+              </span>
+              <span>{{ user.username if user else 'Học viên' }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4 mt-2 p-2" style="min-width: 205px;">
+              <li>
+                <a class="dropdown-item rounded-3 py-2 small fw-medium" href="/">
+                  ⏱️ Không gian học Pomodoro
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item rounded-3 py-2 small fw-medium" href="/dashboard">
+                  📊 Xem Khung giờ vàng
+                </a>
+              </li>
+              <li><hr class="dropdown-divider my-1"></li>
+              <li>
+                <a class="dropdown-item rounded-3 py-2 small text-danger fw-semibold" href="/logout">
+                  🚪 Đăng xuất
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
       </div>
+    </div>
+  </nav>
 
-      <div>
-        <label for="fmt">Định dạng báo cáo:</label>
-        <select id="fmt" name="fmt">
-          <option value="csv" selected>CSV (UTF-8 cho Excel)</option>
-          <option value="pdf">PDF</option>
-        </select>
+  <main class="container my-5" style="max-width: 640px;">
+    <div class="card card-sp p-4 p-md-5">
+      <h1 class="h4 fw-bold mb-1" style="color: #0f4c3a;">Xuất Báo Cáo Học Tập</h1>
+      <p class="text-muted small mb-4">Tải xuống toàn bộ lịch sử bài tập và thời gian tự học của tài khoản đang đăng nhập.</p>
+
+      <form id="export-form" action="/api/export/csv" method="get">
+        <div class="mb-4">
+          <label for="fmt" class="form-label fw-semibold">Chọn định dạng tệp tải xuống:</label>
+          <select id="fmt" class="form-select rounded-3 py-2">
+            <option value="csv" selected>CSV (Chuẩn UTF-8 mở trực tiếp trên Excel)</option>
+            <option value="pdf">PDF (Báo cáo tổng hợp sẵn sàng in ấn)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-success w-100 rounded-pill py-2 fw-semibold">
+          ⬇️ Tải báo cáo ngay
+        </button>
+      </form>
+
+      <div class="mt-4 p-3 rounded-4 small" style="background-color: #F4F8FB; border: 1px solid #E3EEF5;">
+        <strong class="d-block mb-1" style="color: #0f4c3a;">Lưu ý định dạng file:</strong>
+        <ul class="mb-0 ps-3 text-muted" style="line-height: 1.7;">
+          <li>File <strong>CSV</strong> được mã hóa UTF-8 BOM để hiển thị tiếng Việt có dấu trên Excel.</li>
+          <li>File <strong>PDF</strong> tổng hợp danh sách bài tập, trạng thái hoàn thành và tổng số giờ học.</li>
+        </ul>
       </div>
-
-      <button type="submit">Tải báo cáo</button>
-    </form>
-
-    <div id="errorBox" style="display:none; color:#b91c1c; background:#fef2f2; border:1px solid #fca5a5; padding:10px; border-radius:6px; margin-top:12px;"></div>
-
-    <div id="downloadGuide" style="margin-top:16px; padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px;">
-      <strong>Hướng dẫn tải và mở file báo cáo:</strong>
-      <ul>
-        <li>Chọn <code>user_id</code> (số nguyên dương) và định dạng <strong>CSV</strong> hoặc <strong>PDF</strong> rồi bấm xuất.</li>
-        <li>File <strong>CSV</strong> được xuất chuẩn UTF-8 BOM để mở trực tiếp trên Excel không lỗi dấu tiếng Việt.</li>
-        <li>Nếu tham số không hợp lệ, hệ thống sẽ báo lỗi để bạn kiểm tra lại trước khi tải.</li>
-      </ul>
     </div>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/pwa-install.js"></script>
   <script>
     const form = document.getElementById("export-form");
     const fmtSelect = document.getElementById("fmt");
@@ -46,6 +143,12 @@
     form.addEventListener("submit", function () {
       form.action = fmtSelect.value === "pdf" ? "/api/export/pdf" : "/api/export/csv";
     });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
