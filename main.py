@@ -38,6 +38,15 @@ async def android_asset_links():
     return FileResponse("src/ui/static/assetlinks.json", media_type="application/json")
 
 
+@app.get("/download/StudyPacing.apk")
+async def download_android_apk():
+    return FileResponse(
+        "src/ui/static/StudyPacing.apk",
+        media_type="application/vnd.android.package-archive",
+        filename="StudyPacing.apk",
+    )
+
+
 templates = Jinja2Templates(directory="src/ui/templates")
 app.include_router(task_router)
 app.include_router(user_router)
