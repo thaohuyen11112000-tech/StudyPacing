@@ -21,6 +21,18 @@ app = FastAPI(title="StudyPacing System API & Web")
 app.add_middleware(SessionMiddleware, secret_key="studypacing-secret-key-sprint4")
 
 app.mount("/static", StaticFiles(directory="src/ui/static"), name="static")
+
+
+@app.get("/sw.js")
+async def service_worker():
+    return FileResponse("src/ui/static/sw.js", media_type="application/javascript")
+
+
+@app.get("/manifest.json")
+async def pwa_manifest():
+    return FileResponse("src/ui/static/manifest.json", media_type="application/manifest+json")
+
+
 templates = Jinja2Templates(directory="src/ui/templates")
 app.include_router(task_router)
 app.include_router(user_router)
@@ -74,11 +86,16 @@ def _ensure_auth_schema():
                 task_id INTEGER,
                 duration_minutes INTEGER NOT NULL,
                 energy_level INTEGER DEFAULT 3,
+                start_time VARCHAR(10),
                 session_hour INTEGER,
                 record_date VARCHAR(20) NOT NULL
             )
         """)
+        session_cols = [row[1] for row in conn.execute("PRAGMA table_info(study_sessions)").fetchall()]
+        if "start_time" not in session_cols:
+            conn.execute("ALTER TABLE study_sessions ADD COLUMN start_time VARCHAR(10)")
         conn.commit()
+
 
 @app.on_event("startup")
 def on_startup():
