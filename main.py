@@ -33,6 +33,11 @@ async def pwa_manifest():
     return FileResponse("src/ui/static/manifest.json", media_type="application/manifest+json")
 
 
+@app.get("/.well-known/assetlinks.json")
+async def android_asset_links():
+    return FileResponse("src/ui/static/assetlinks.json", media_type="application/json")
+
+
 templates = Jinja2Templates(directory="src/ui/templates")
 app.include_router(task_router)
 app.include_router(user_router)
