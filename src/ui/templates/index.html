@@ -40,36 +40,17 @@
           </li>
         </ul>
 
-        <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+        <div class="d-flex align-items-center gap-2 flex-wrap mt-2 mt-lg-0">
           <button type="button" data-pwa-install-btn class="btn btn-sm fw-semibold rounded-pill px-3"
                   style="background-color: #ecfdf5; color: #047857; border: 1px solid #6ee7b7;">
             📲 Cài đặt App
           </button>
-
-          <div class="dropdown">
-            <button class="btn btn-sm rounded-pill px-3 py-1 dropdown-toggle d-flex align-items-center gap-2 fw-semibold"
-                    type="button" data-bs-toggle="dropdown" aria-expanded="false"
-                    style="background-color: #eaf2ff; color: #2a527a; border: 1px solid #a0c4ff;">
-              <span class="badge rounded-circle text-white d-inline-flex align-items-center justify-content-center"
-                    style="width: 22px; height: 22px; background-color: #10b981; font-size: 11px;">
-                {{ (username or 'U')[0]|upper }}
-              </span>
-              <span>{{ username }}</span>
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4 mt-2 p-2" style="min-width: 195px;">
-              <li>
-                <a class="dropdown-item rounded-3 py-2 small fw-medium" href="/dashboard">
-                  📊 Xem Khung giờ vàng
-                </a>
-              </li>
-              <li><hr class="dropdown-divider my-1"></li>
-              <li>
-                <a class="dropdown-item rounded-3 py-2 small text-danger fw-semibold" href="/logout">
-                  🚪 Đăng xuất
-                </a>
-              </li>
-            </ul>
-          </div>
+          <span class="small px-3 py-1 rounded-pill" style="background-color: #eaf2ff; color: #2a527a; border: 1px solid #a0c4ff;">
+            Xin chào, <strong>{{ username }}</strong>
+          </span>
+          <a href="/logout" class="btn btn-sm fw-semibold rounded-pill px-3" style="color: #dc2626; border: 1px solid #fecaca; background-color: #fef2f2;">
+            Đăng xuất
+          </a>
         </div>
       </div>
     </div>
