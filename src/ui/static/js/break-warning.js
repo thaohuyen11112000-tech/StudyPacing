@@ -1,153 +1,163 @@
 (() => {
-  const WARNING_THRESHOLD_SEC = 30; // Cảnh báo khi còn 30 giây cuối của giờ nghỉ
-  let lastWarnedSignature = null;
+  const WARN_AT_SECONDS = 5; // Cảnh báo khi còn đúng 5 giây cuối
+  let warnedKey = null;
   let bannerEl = null;
 
-  // Xin quyền thông báo đẩy khi người dùng bắt đầu tương tác
-  document.addEventListener(
-    "click",
-    () => {
-      if ("Notification" in window && Notification.permission === "default") {
-        Notification.requestPermission().catch(() => {});
-      }
-    },
-    { once: true }
-  );
+  // 1. Xin quyền thông báo đẩy ngay khi người dùng bấm nút bất kỳ trên trang
+  function ensureNotificationPermission() {
+    if (!("Notification" in window)) return;
+    if (Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
+  }
+  document.addEventListener("click", ensureNotificationPermission, true);
 
-  // Phát tiếng chuông nhắc nhẹ 2 nhịp bằng Web Audio API
-  function playGentleBreakChime() {
+  // 2. Phát âm thanh nhắc nhẹ 2 nhịp bằng Web Audio API
+  function playWarningBeep() {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
-      const notes = [587.33, 880]; // Nốt D5 -> A5 thanh thoát
-      notes.forEach((freq, idx) => {
+      [659.25, 880].forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.18);
-        gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.18);
-        gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + idx * 0.18 + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.18 + 0.45);
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.16);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + idx * 0.16 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.16 + 0.35);
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + idx * 0.18);
-        osc.stop(ctx.currentTime + idx * 0.18 + 0.46);
+        osc.start(ctx.currentTime + idx * 0.16);
+        osc.stop(ctx.currentTime + idx * 0.16 + 0.36);
       });
     } catch (e) {}
   }
 
-  // Hiển thị thông báo hệ điều hành nếu đang chuyển sang tab khác
-  function triggerSystemNotification(secondsLeft) {
-    if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
+  // 3. Bật Popup thông báo nổi đè lên MỌI tab / cửa sổ khác (Windows/Android/Mac)
+  function showCrossTabPopup(secondsLeft, isBreak) {
+    const title = isBreak
+      ? `⏰ Còn ${secondsLeft} giây nữa là hết giờ nghỉ!`
+      : `⏰ Còn ${secondsLeft} giây nữa là hoàn thành phiên học!`;
+    const body = isBreak
+      ? "Chuẩn bị quay lại không gian tập trung StudyPacing nhé!"
+      : "Sắp xong rồi, giữ nhịp tập trung thêm vài giây cuối!";
+
+    if ("Notification" in window && Notification.permission === "granted") {
       try {
-        new Notification("⏰ Sắp hết giờ nghỉ rồi!", {
-          body: `Chỉ còn ${secondsLeft} giây nữa là quay lại phiên tập trung StudyPacing nhé.`,
+        const notif = new Notification(title, {
+          body,
           icon: "/static/logo.png",
-          tag: "studypacing-break-warning",
+          badge: "/static/logo.png",
+          tag: "studypacing-5s-popup",
+          renotify: true,
+          requireInteraction: true, // Giữ popup nổi trên màn hình mọi tab cho tới khi bấm
         });
+        notif.onclick = () => {
+          window.focus();
+          notif.close();
+        };
       } catch (e) {}
     }
+
+    // Kèm hiệu ứng nhấp nháy tiêu đề tab trình duyệt để dễ nhìn thấy ngay
+    const originalTitle = document.title;
+    document.title = `⚠️ (${secondsLeft}s) Sắp hết giờ!`;
+    setTimeout(() => {
+      document.title = originalTitle;
+    }, 6000);
   }
 
-  // Tạo & hiển thị Banner cảnh báo ngay trên giao diện
-  function showBreakWarningBanner(secondsLeft) {
+  // 4. Banner cảnh báo nổi ngay trong giao diện StudyPacing
+  function showInAppBanner(secondsLeft, isBreak) {
     if (!bannerEl) {
       bannerEl = document.createElement("div");
-      bannerEl.id = "breakEndingToast";
+      bannerEl.id = "fiveSecWarningBanner";
       bannerEl.style.cssText = `
         position: fixed;
-        top: 76px;
+        top: 20px;
         left: 50%;
         transform: translateX(-50%);
-        z-index: 100005;
-        background: linear-gradient(135deg, #fffbeb, #fef3c7);
-        color: #92400e;
-        border: 1.5px solid #f59e0b;
+        z-index: 100010;
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
+        color: #78350f;
+        border: 2px solid #f59e0b;
         border-radius: 999px;
-        padding: 10px 18px;
-        box-shadow: 0 10px 25px rgba(245, 158, 11, 0.25);
+        padding: 10px 20px;
+        box-shadow: 0 12px 28px rgba(245, 158, 11, 0.35);
         display: flex;
         align-items: center;
         gap: 12px;
-        font-size: 0.9rem;
-        font-weight: 600;
+        font-size: 0.92rem;
+        font-weight: 700;
         max-width: 92vw;
       `;
       document.body.appendChild(bannerEl);
     }
 
+    const msg = isBreak
+      ? `⏰ Còn <span id="warnSecNum">${secondsLeft}</span>s nữa là hết giờ nghỉ!`
+      : `⏰ Còn <span id="warnSecNum">${secondsLeft}</span>s nữa là hết giờ học!`;
+
     bannerEl.innerHTML = `
-      <span>⏰ Sắp hết giờ nghỉ! Còn <strong id="breakWarnSec">${secondsLeft}s</strong> nữa là vào phiên học tiếp theo.</span>
-      <button type="button" id="btnCloseBreakWarn"
-              style="border:none; background:#f59e0b; color:#fff; border-radius:999px; padding:3px 11px; font-size:0.78rem; font-weight:700; cursor:pointer;">
-        Đã rõ
+      <span>${msg}</span>
+      <button type="button" id="btnDismiss5sWarn"
+              style="border:none; background:#d97706; color:#fff; border-radius:999px; padding:3px 12px; font-size:0.78rem; font-weight:700; cursor:pointer;">
+        OK
       </button>
     `;
     bannerEl.style.display = "flex";
 
-    const closeBtn = document.getElementById("btnCloseBreakWarn");
-    if (closeBtn) {
-      closeBtn.onclick = () => {
-        bannerEl.style.display = "none";
-      };
-    }
+    const btn = document.getElementById("btnDismiss5sWarn");
+    if (btn) btn.onclick = () => (bannerEl.style.display = "none");
   }
 
-  function hideBreakWarningBanner() {
-    if (bannerEl) {
-      bannerEl.style.display = "none";
-    }
+  function hideInAppBanner() {
+    if (bannerEl) bannerEl.style.display = "none";
   }
 
-  // Nhận diện trạng thái đồng hồ đang đếm ngược giờ nghỉ
-  function inspectTimerState() {
+  // 5. Quét đồng hồ mỗi 400ms để bắt chính xác khoảnh khắc <= 5 giây cuối
+  function checkCountdown() {
     const mainEl = document.querySelector("main");
     if (!mainEl) return;
 
-    const fullText = (mainEl.innerText || "").toLowerCase();
-    // Kiểm tra xem đồng hồ có đang chạy (có nút Tạm dừng) và đang ở chế độ Nghỉ không
-    const isRunning = Array.from(mainEl.querySelectorAll("button")).some((b) =>
+    const buttons = Array.from(mainEl.querySelectorAll("button"));
+    const isRunning = buttons.some((b) =>
       b.textContent.trim().toLowerCase().includes("tạm dừng")
     );
-    const isBreakMode =
-      fullText.includes("nghỉ ngắn") ||
-      fullText.includes("nghỉ dài") ||
-      fullText.includes("giờ nghỉ") ||
-      fullText.includes("short break") ||
-      fullText.includes("long break");
 
-    if (!isRunning || !isBreakMode) {
-      hideBreakWarningBanner();
-      if (!isRunning) lastWarnedSignature = null;
+    if (!isRunning) {
+      hideInAppBanner();
+      warnedKey = null;
       return;
     }
 
-    // Tìm chuỗi thời gian MM:SS đang hiển thị trên màn hình
-    const timeMatch = (mainEl.innerText || "").match(/\b(\d{1,2}):(\d{2})\b/);
-    if (!timeMatch) return;
+    const fullText = (mainEl.innerText || "").toLowerCase();
+    const isBreak =
+      fullText.includes("nghỉ") ||
+      fullText.includes("break") ||
+      fullText.includes("thư giãn");
 
-    const minutes = parseInt(timeMatch[1], 10);
-    const seconds = parseInt(timeMatch[2], 10);
-    const totalSecondsLeft = minutes * 60 + seconds;
+    const match = (mainEl.innerText || "").match(/\b(\d{1,2}):(\d{2})\b/);
+    if (!match) return;
 
-    if (totalSecondsLeft > 0 && totalSecondsLeft <= WARNING_THRESHOLD_SEC) {
-      // Cập nhật số giây đếm ngược trực tiếp nếu banner đang mở
-      const secSpan = document.getElementById("breakWarnSec");
-      if (secSpan) secSpan.textContent = `${totalSecondsLeft}s`;
+    const totalSec = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
 
-      // Chỉ phát chuông & bật thông báo 1 lần duy nhất cho mỗi lượt nghỉ
-      const sessionSignature = `break-${Math.floor(Date.now() / 60000)}`;
-      if (lastWarnedSignature !== sessionSignature) {
-        lastWarnedSignature = sessionSignature;
-        playGentleBreakChime();
-        showBreakWarningBanner(totalSecondsLeft);
-        triggerSystemNotification(totalSecondsLeft);
+    if (totalSec > 0 && totalSec <= WARN_AT_SECONDS) {
+      const numEl = document.getElementById("warnSecNum");
+      if (numEl) numEl.textContent = totalSec;
+
+      const currentRunKey = `${isBreak ? "break" : "focus"}-${Math.floor(Date.now() / 15000)}`;
+      if (warnedKey !== currentRunKey) {
+        warnedKey = currentRunKey;
+        playWarningBeep();
+        showInAppBanner(totalSec, isBreak);
+        showCrossTabPopup(totalSec, isBreak);
       }
-    } else if (totalSecondsLeft === 0 || totalSecondsLeft > WARNING_THRESHOLD_SEC) {
-      hideBreakWarningBanner();
+    } else if (totalSec === 0 || totalSec > WARN_AT_SECONDS) {
+      hideInAppBanner();
     }
   }
 
-  setInterval(inspectTimerState, 1000);
+  setInterval(checkCountdown, 400);
 })();
