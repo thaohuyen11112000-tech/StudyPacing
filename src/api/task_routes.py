@@ -9,10 +9,11 @@ task_routes.py - Đầy đủ API cho Không gian học Pomodoro & Quản lý Ta
   POST   /api/sessions           : Lưu phiên học Pomodoro (Vá BUG-06)
 """
 from datetime import date, datetime
+import os
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from config.database import get_db_connection
 
@@ -40,11 +41,12 @@ STUDIED_TODAY_SQL = """
 DAILY_GOAL_SQL = "SELECT daily_goal_minutes FROM users WHERE user_id = ?"
 
 
-def _resolve_user_id(request: Request, fallback_uid: Optional[int] = None) -> int:
+def _resolve_user_id(request: Request) -> int:
+    """Bắt buộc lấy user_id từ phiên đăng nhập thực tế, chặn truy cập trái phép."""
     session_uid = request.session.get("user_id") if hasattr(request, "session") else None
-    if session_uid:
-        return int(session_uid)
-    return int(fallback_uid) if fallback_uid else 1
+    if not session_uid:
+        raise HTTPException(status_code=401, detail="Bạn chưa đăng nhập hoặc phiên đã hết hạn.")
+    return int(session_uid)
 
 
 class TaskCreate(BaseModel):
@@ -65,22 +67,22 @@ class TaskUpdate(BaseModel):
 
 class DailyGoalUpdate(BaseModel):
     user_id: Optional[int] = None
-    daily_goal_minutes: int
+    daily_goal_minutes: int = Field(..., gt=0, le=1440)
 
 
 class SessionCreate(BaseModel):
     user_id: Optional[int] = None
     task_id: Optional[int] = None
-    duration_minutes: int
-    energy_level: Optional[int] = 3
-    break_minutes: Optional[int] = 5
+    duration_minutes: int = Field(..., gt=0, le=600)
+    energy_level: Optional[int] = Field(default=3, ge=1, le=5)
+    break_minutes: Optional[int] = Field(default=5, ge=0, le=120)
     session_type: Optional[str] = "focus"
 
 
 @router.get("/tasks")
-async def list_tasks(request: Request, user_id: Optional[int] = None):
+async def list_tasks(request: Request):
     """Trả về danh sách Task của người học hiện tại."""
-    uid = _resolve_user_id(request, user_id)
+    uid = _resolve_user_id(request)
     with get_db_connection() as conn:
         cursor = conn.execute(LIST_TASKS_SQL, (uid,))
         columns = [col[0] for col in cursor.description]
@@ -91,7 +93,7 @@ async def list_tasks(request: Request, user_id: Optional[int] = None):
 @router.post("/tasks", status_code=201)
 async def create_task(request: Request, payload: TaskCreate):
     """Tạo bài tập mới (Vá BUG-04: 405 Method Not Allowed)."""
-    uid = _resolve_user_id(request, payload.user_id)
+    uid = _resolve_user_id(request)
     title = (payload.title or "").strip()
     if not title:
         raise HTTPException(status_code=400, detail="Tiêu đề bài tập không được để trống.")
@@ -124,10 +126,12 @@ async def update_task(request: Request, task_id: int, payload: TaskUpdate):
             raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
 
         new_title = payload.title.strip() if payload.title is not None else row[0]
+        if not new_title:
+            raise HTTPException(status_code=400, detail="Tiêu đề bài tập không được để trống.")
         new_desc = payload.description if payload.description is not None else row[1]
         new_due = payload.due_date if payload.due_date is not None else row[2]
-        new_prio = payload.priority if payload.priority is not None else row[3]
-        new_status = payload.status if payload.status is not None else row[4]
+        new_prio = payload.priority if payload.priority in ("High", "Medium", "Low") else row[3]
+        new_status = payload.status if payload.status in ("Pending", "In Progress", "Completed") else row[4]
 
         conn.execute(
             """
@@ -152,9 +156,9 @@ async def delete_task(request: Request, task_id: int):
 
 
 @router.get("/daily-progress")
-async def daily_progress(request: Request, user_id: Optional[int] = None):
+async def daily_progress(request: Request):
     """Trả về số phút đã học hôm nay, mục tiêu ngày và phần trăm hoàn thành."""
-    uid = _resolve_user_id(request, user_id)
+    uid = _resolve_user_id(request)
     today = date.today().isoformat()
     with get_db_connection() as conn:
         studied = conn.execute(STUDIED_TODAY_SQL, (uid, today)).fetchone()[0]
@@ -174,7 +178,7 @@ async def daily_progress(request: Request, user_id: Optional[int] = None):
 @router.put("/daily-goal")
 async def update_daily_goal(request: Request, payload: DailyGoalUpdate):
     """Cập nhật mục tiêu thời gian tự học trong ngày (Vá BUG-05: 404 Not Found)."""
-    uid = _resolve_user_id(request, payload.user_id)
+    uid = _resolve_user_id(request)
     if payload.daily_goal_minutes <= 0:
         raise HTTPException(status_code=400, detail="Mục tiêu phải lớn hơn 0 phút.")
 
@@ -187,38 +191,45 @@ async def update_daily_goal(request: Request, payload: DailyGoalUpdate):
     return {"message": "Đã cập nhật mục tiêu ngày", "daily_goal_minutes": payload.daily_goal_minutes}
 
 
-import os
-
 @router.post("/sessions", status_code=201)
 async def create_study_session(request: Request, payload: SessionCreate):
     """Lưu lại phiên học Pomodoro, tương thích sạch sẽ cả SQLite local lẫn Neon PostgreSQL."""
-    uid = _resolve_user_id(request, payload.user_id)
+    uid = _resolve_user_id(request)
     now = datetime.now()
     today_str = now.date().isoformat()
     start_time_str = now.strftime("%H:%M")
     end_time_str = now.strftime("%H:%M")
 
-    candidate_data = {
-        "user_id": uid,
-        "task_id": payload.task_id,
-        "duration_minutes": payload.duration_minutes,
-        "break_minutes": payload.break_minutes if payload.break_minutes is not None else 5,
-        "energy_level": payload.energy_level or 3,
-        "start_time": start_time_str,
-        "end_time": end_time_str,
-        "record_date": today_str,
-    }
-
     try:
         with get_db_connection() as conn:
+            # Kiểm tra task_id có thuộc về user đang đăng nhập hay không
+            valid_task_id = None
+            if payload.task_id:
+                task_owner = conn.execute(
+                    "SELECT task_id FROM tasks WHERE task_id = ? AND user_id = ?",
+                    (payload.task_id, uid),
+                ).fetchone()
+                if not task_owner:
+                    raise HTTPException(status_code=404, detail="Bài tập gắn với phiên học không hợp lệ.")
+                valid_task_id = payload.task_id
+
+            candidate_data = {
+                "user_id": uid,
+                "task_id": valid_task_id,
+                "duration_minutes": payload.duration_minutes,
+                "break_minutes": payload.break_minutes if payload.break_minutes is not None else 5,
+                "energy_level": payload.energy_level or 3,
+                "start_time": start_time_str,
+                "end_time": end_time_str,
+                "record_date": today_str,
+            }
+
             if os.getenv("DATABASE_URL"):
-                # Chạy trên Neon PostgreSQL: truy vấn information_schema (không dùng PRAGMA gây lỗi transaction)
                 cur = conn.execute(
                     "SELECT column_name FROM information_schema.columns WHERE table_name = 'study_sessions'"
                 )
                 existing_cols = {r[0] for r in cur.fetchall()}
             else:
-                # Chạy trên SQLite Local: dùng PRAGMA
                 cur = conn.execute("PRAGMA table_info(study_sessions)")
                 existing_cols = {r[1] for r in cur.fetchall()}
 
@@ -235,12 +246,14 @@ async def create_study_session(request: Request, payload: SessionCreate):
                 values,
             )
 
-            if payload.task_id:
+            if valid_task_id:
                 conn.execute(
                     "UPDATE tasks SET completed_minutes = COALESCE(completed_minutes, 0) + ? WHERE task_id = ? AND user_id = ?",
-                    (payload.duration_minutes, payload.task_id, uid),
+                    (payload.duration_minutes, valid_task_id, uid),
                 )
             conn.commit()
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"DB Error: {exc}") from exc
 
