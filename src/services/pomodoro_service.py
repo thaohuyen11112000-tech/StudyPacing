@@ -13,6 +13,7 @@ from typing import Optional
 
 from src.models.study_session import StudySession
 from src.repositories import session_repo, task_repo
+from src.repositories import pacing_repo
 from src.repositories.db_helper import STATUS_IN_PROGRESS, STATUS_TODO, transaction
 from src.repositories.errors import ValidationError
 
@@ -48,17 +49,13 @@ def complete_pomodoro(user_id: int, task_id: Optional[int], duration_minutes: in
             if task.status == STATUS_TODO:  # có học thì chuyển sang đang làm
                 task_repo.update_task(task_id, conn, status=STATUS_IN_PROGRESS)
         if energy_level is not None:
-            conn.execute(
-                "INSERT INTO pacing_logs "
-                "(user_id, session_id, record_date, energy_level, work_minutes, break_minutes) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (
-                    user_id,
-                    session.session_id,
-                    start_time.strftime("%Y-%m-%d"),
-                    energy_level,
-                    duration_minutes,
-                    break_minutes,
-                ),
+            pacing_repo.create_pacing_log(
+                user_id=user_id,
+                session_id=session.session_id,
+                record_date=start_time.strftime("%Y-%m-%d"),
+                energy_level=energy_level,
+                work_minutes=duration_minutes,
+                break_minutes=break_minutes,
+                conn=conn,
             )
         return session
