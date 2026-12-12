@@ -98,4 +98,50 @@
     <button type="button" id="pomoBtnPause" class="btn pomo-btn-sub px-4 py-2">⏸ Tạm dừng</button>
     <button type="button" id="pomoBtnReset" class="btn pomo-btn-sub px-4 py-2">↺ Đặt lại</button>
   </div>
+  <!-- Thanh điều khiển âm thanh Pomodoro (US19 + US22) -->
+  <div id="sound-control-panel" class="sound-panel mt-4 mx-auto p-3 rounded-3 text-start position-relative" style="max-width: 560px; z-index: 2;">
+    <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
+      <span class="fw-semibold small">Âm thanh tập trung &amp; Chuông báo</span>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" id="btn-test-bell" class="btn btn-sm btn-outline-secondary py-1 px-2">
+          Nghe thử chuông
+        </button>
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" id="toggle-bell-sound" checked />
+          <label class="form-check-label small" for="toggle-bell-sound">Chuông</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Khung gợi ý Pacing thông minh (US20 + US22) -->
+  <div id="pacing-suggestion-box" class="pacing-box mt-3 mx-auto p-3 rounded-3 text-start position-relative" style="max-width: 560px; z-index: 2;">
+    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+      <div>
+        <span class="badge pacing-badge mb-1">Gợi ý Pacing</span>
+        <p id="pacing-suggestion-text" class="mb-0 small fw-medium">
+          Mức năng lượng hiện tại: gợi ý nghỉ 5 phút để phục hồi tập trung.
+        </p>
+      </div>
+      <button type="button" id="btn-apply-pacing-break" class="btn btn-sm pacing-apply-btn">
+        Áp dụng giờ nghỉ gợi ý
+      </button>
+    </div>
+  </div>
+  
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-sm-6">
+        <label for="ambient-sound-select" class="visually-hidden">Chọn âm thanh nền</label>
+        <select id="ambient-sound-select" class="form-select form-select-sm">
+          <option value="none" selected>Tắt nhạc nền</option>
+          <option value="rain">Tiếng mưa rơi</option>
+          <option value="brown-noise">Tiếng ồn nâu (Brown Noise)</option>
+        </select>
+      </div>
+      <div class="col-12 col-sm-6 d-flex align-items-center gap-2">
+        <label for="sound-volume-slider" class="small mb-0 text-nowrap">Âm lượng</label>
+        <input type="range" class="form-range" id="sound-volume-slider" min="0" max="100" value="60" />
+        <span id="sound-volume-value" class="small fw-semibold text-nowrap" style="min-width: 38px;">60%</span>
+      </div>
+    </div>
+  </div>
 </section>

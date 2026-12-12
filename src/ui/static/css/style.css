@@ -84,3 +84,81 @@ body {
   width: 100%;
   margin: auto;
 }
+
+/* ===== US22: Đồng bộ Sound Panel & Pacing Box với theme đồng hồ ===== */
+.sound-panel,
+.pacing-box {
+  background-color: var(--pomo-surface, rgba(255, 255, 255, 0.92));
+  border: 1px solid var(--pomo-accent-1, #A0C4FF);
+  color: var(--pomo-text, #0f172a);
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+}
+
+.sound-panel.is-playing {
+  border-color: var(--pomo-accent-2, #A8E6CF);
+  box-shadow: 0 0 0 3px rgba(168, 230, 207, 0.4);
+}
+
+.pacing-badge {
+  background-color: var(--pomo-accent-2, #B8F2E6);
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.pacing-apply-btn {
+  background-color: var(--pomo-accent-1, #A0C4FF);
+  color: #0f172a;
+  font-weight: 600;
+  border: none;
+  transition: filter 0.2s ease, transform 0.15s ease;
+}
+
+.pacing-apply-btn:hover {
+  filter: brightness(0.95);
+  transform: translateY(-1px);
+}
+/* ===== US22: Responsive Mobile (375px - 430px) ===== */
+@media (max-width: 576px) {
+  html,
+  body:not(.is-pomodoro-fs) {
+    overflow-x: hidden;
+  }
+
+  .container {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .app-card,
+  .sound-panel,
+  .pacing-box {
+    padding: 0.95rem !important;
+  }
+
+  .pomo-clock {
+    font-size: 2.35rem;
+  }
+
+  .btn,
+  .form-control,
+  .form-select {
+    min-height: 44px;
+    font-size: 0.95rem;
+  }
+
+  .btn-sm {
+    min-height: 38px;
+  }
+
+  .pacing-apply-btn {
+    width: 100%;
+  }
+
+  .chart-container {
+    min-height: 240px;
+  }
+
+  .login-wrapper {
+    max-width: 100%;
+  }
+}
