@@ -60,58 +60,6 @@ from datetime import datetime, date, timedelta
 from typing import List, Dict, Any
 from config.database import get_db_connection
 
-
-def _is_postgres(conn) -> bool:
-    """Kiểm tra connection hiện tại là PostgreSQL hay SQLite."""
-    module_name = type(conn).__module__.lower()
-    return "psycopg" in module_name or "postgres" in module_name
-
-
-def calculate_study_streak(user_id: int) -> Dict[str, int]:
-    """Lấy danh sách ngày học hợp lệ từ study_sessions (SQLite & PostgreSQL)."""
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    placeholder = "%s" if _is_postgres(conn) else "?"
-
-    try:
-        query = f"""
-            SELECT DISTINCT DATE(start_time) AS study_date
-            FROM study_sessions
-            WHERE user_id = {placeholder}
-              AND duration_minutes > 0
-            ORDER BY study_date DESC
-        """
-        cursor.execute(query, (user_id,))
-        rows = cursor.fetchall()
-
-        if not rows:
-            return {"current_streak": 0, "longest_streak": 0}
-
-        study_dates: List[date] = []
-        for row in rows:
-            raw_val = row[0] if isinstance(row, tuple) else row["study_date"]
-            if isinstance(raw_val, datetime):
-                study_dates.append(raw_val.date())
-            elif isinstance(raw_val, date):
-                study_dates.append(raw_val)
-            else:
-                study_dates.append(datetime.strptime(str(raw_val)[:10], "%Y-%m-%d").date())
-
-        return {"current_streak": 0, "longest_streak": 0, "_dates": study_dates}
-    finally:
-        cursor.close()
-        conn.close()
-from datetime import datetime, date, timedelta
-from typing import List, Dict, Any
-from config.database import get_db_connection
-
-
-def _is_postgres(conn) -> bool:
-    """Kiểm tra connection hiện tại là PostgreSQL hay SQLite."""
-    module_name = type(conn).__module__.lower()
-    return "psycopg" in module_name or "postgres" in module_name
-
-
 def calculate_study_streak(user_id: int) -> Dict[str, int]:
     """
     Tính chuỗi ngày học liên tiếp (current_streak & longest_streak)
@@ -123,11 +71,9 @@ def calculate_study_streak(user_id: int) -> Dict[str, int]:
 
     try:
         query = f"""
-            SELECT DISTINCT DATE(start_time) AS study_date
-            FROM study_sessions
-            WHERE user_id = {placeholder}
-              AND duration_minutes > 0
-            ORDER BY study_date DESC
+            SELECT DISTINCT record_date AS study_date FROM study_sessions
+            WHERE user_id = ? AND duration_minutes > 0
+            ORDER BY study_date DESC.
         """
         cursor.execute(query, (user_id,))
         rows = cursor.fetchall()
