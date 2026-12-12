@@ -136,3 +136,28 @@ def _format_top_task_row(row) -> dict:
         "completed_minutes": minutes_int,
         "completed_hours": round(minutes_int / 60.0, 2),
     }
+def _query_top_tasks_rows(user_id: int, limit: int = 5):
+    """Truy vấn các bài tập theo completed_minutes giảm dần (SQLite & PostgreSQL)."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    placeholder = "%s" if _is_postgres(conn) else "?"
+
+    try:
+        query = f"""
+            SELECT
+                id,
+                title,
+                priority,
+                status,
+                COALESCE(completed_minutes, 0) AS completed_minutes
+            FROM tasks
+            WHERE user_id = {placeholder}
+              AND COALESCE(completed_minutes, 0) > 0
+            ORDER BY completed_minutes DESC, id ASC
+            LIMIT {placeholder}
+        """
+        cursor.execute(query, (user_id, limit))
+        return cursor.fetchall()
+    finally:
+        cursor.close()
+        conn.close()
