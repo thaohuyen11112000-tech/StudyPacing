@@ -265,3 +265,10 @@ def report_exporter(
     if fmt == "pdf":
         return export_to_pdf(records, output_path, username=owner, font_path=font_path)
     raise ValueError(f"Định dạng không được hỗ trợ: {export_format}")
+def _normalize_streak_info(streak_data: dict | None = None) -> tuple[int, int]:
+    """Trích xuất (current_streak, longest_streak) an toàn với giá trị mặc định 0."""
+    if not streak_data:
+        return 0, 0
+    current_streak = int(streak_data.get("current_streak", 0) or 0)
+    longest_streak = int(streak_data.get("longest_streak", 0) or 0)
+    return current_streak, max(longest_streak, current_streak)
