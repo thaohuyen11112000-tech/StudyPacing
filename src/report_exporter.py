@@ -272,3 +272,8 @@ def _normalize_streak_info(streak_data: dict | None = None) -> tuple[int, int]:
     current_streak = int(streak_data.get("current_streak", 0) or 0)
     longest_streak = int(streak_data.get("longest_streak", 0) or 0)
     return current_streak, max(longest_streak, current_streak)
+def _append_csv_streak_summary(writer, streak_data: dict | None = None) -> None:
+    """Ghi dòng thông tin Study Streak vào đầu file CSV."""
+    current_streak, longest_streak = _normalize_streak_info(streak_data)
+    writer.writerow(["Chuoi ngay hoc lien tiep (Study Streak)", f"{current_streak} ngay"])
+    writer.writerow(["Ky luc chuoi ngay hoc dai nhat", f"{longest_streak} ngay"])
