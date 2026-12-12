@@ -4,32 +4,53 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>StudyPacing - Không gian học</title>
+  <link rel="icon" type="image/png" href="/static/logo.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#10b981">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="/static/logo.png">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/tasks.css">
 </head>
 <body>
-  <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: #3b6ea5;">
+  <nav class="navbar navbar-expand-lg shadow-sm py-2 sticky-top" style="background-color: #ffffff; border-bottom: 2px solid #e6f4f1;">
     <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="/">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#A8E6CF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="13" r="8"></circle>
-          <path d="M12 9v4l2.5 2.5"></path>
-          <path d="M9 2h6"></path>
-        </svg>
-        <span>StudyPacing</span>
+      <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none me-4" href="/">
+        <img src="/static/logo.png" alt="StudyPacing Logo" style="height: 38px; width: auto;">
+        <span style="font-size: 1.38rem; font-weight: 800; letter-spacing: -0.5px; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; display: inline-flex; align-items: center;">
+          <span style="color: #0f4c3a;">Study</span><span style="color: #10b981;">Pacing</span>
+        </span>
       </a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+      <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu">
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="mainNav">
-        <ul class="navbar-nav me-auto">
-          <li class="nav-item"><a class="nav-link active" href="/">Không gian học</a></li>
-          <li class="nav-item"><a class="nav-link" href="/dashboard">Dashboard thống kê</a></li>
+        <ul class="navbar-nav me-auto gap-1 my-2 my-lg-0">
+          <li class="nav-item">
+            <a class="nav-link active fw-semibold px-3 rounded-pill" href="/" style="background: linear-gradient(135deg, #a0c4ff, #b8f2e6); color: #1d3b47;">
+              Không gian học
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link fw-medium px-3 rounded-pill" href="/dashboard" style="color: #2b4c59;">
+              Dashboard thống kê
+            </a>
+          </li>
         </ul>
-        <div class="d-flex align-items-center gap-3">
-          <span class="text-white small">Xin chào, <strong>{{ username }}</strong></span>
-          <a href="/logout" class="btn btn-outline-light btn-sm rounded-pill px-3">Đăng xuất</a>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap mt-2 mt-lg-0">
+          <button type="button" data-pwa-install-btn class="btn btn-sm fw-semibold rounded-pill px-3"
+                  style="background-color: #ecfdf5; color: #047857; border: 1px solid #6ee7b7;">
+            📲 Cài đặt App
+          </button>
+          <span class="small px-3 py-1 rounded-pill" style="background-color: #eaf2ff; color: #2a527a; border: 1px solid #a0c4ff;">
+            Xin chào, <strong>{{ username }}</strong>
+          </span>
+          <a href="/logout" class="btn btn-sm fw-semibold rounded-pill px-3" style="color: #dc2626; border: 1px solid #fecaca; background-color: #fef2f2;">
+            Đăng xuất
+          </a>
         </div>
       </div>
     </div>
@@ -39,14 +60,19 @@
     <!-- Đồng hồ Pomodoro -->
     {% include "pomodoro_ui.html" %}
 
-    <!-- Mục tiêu hôm nay -->
+    <!-- Mục tiêu hôm nay & Chuỗi ngày học liên tiếp -->
     <section id="daily-goal" class="app-card bg-white rounded-4 shadow-sm p-3 mb-4">
       <div class="goal-header d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
           <strong>Mục tiêu hôm nay</strong>
           <button type="button" id="btnEditGoal" class="btn btn-outline-secondary btn-sm py-0 px-2 rounded-pill" style="font-size: 12px;">
             Sửa mục tiêu
           </button>
+          <span id="streak-pill" class="badge rounded-pill px-3 py-1 fw-semibold"
+                style="background: linear-gradient(135deg, #fff7ed, #ffedd5); color: #c2410c; border: 1px solid #fdba74; font-size: 12px;"
+                title="Kỷ lục: 0 ngày">
+            🌱 Chuỗi 0 ngày • Khởi động hành trình
+          </span>
         </div>
         <span id="goal-text" class="text-muted small">0 / 180 phút (0%)</span>
       </div>
@@ -135,5 +161,246 @@
   <script src="/static/js/pomodoro-chime.js"></script>
   <script src="/static/js/pomodoro-sound-events.js"></script>
   <script src="/static/js/pomodoro-timer.js"></script>
+  <style>
+    /* Bung tràn toàn màn hình, ẩn hoàn toàn thanh cuộn dọc */
+    .pomodoro-fullscreen-active {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 16px !important;
+      border-radius: 0 !important;
+      z-index: 99999 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      align-items: center !important;
+      overflow: hidden !important;
+    }
+
+    .pomodoro-fullscreen-active::-webkit-scrollbar,
+    body.is-pomodoro-fs::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+    }
+
+    #btnExitPomodoroFS {
+      display: none;
+      position: fixed;
+      top: 18px;
+      right: 24px;
+      z-index: 100000;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(8px);
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #btnExitPomodoroFS:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+    body.is-pomodoro-fs #btnExitPomodoroFS {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    html:has(body.is-pomodoro-fs),
+    body.is-pomodoro-fs {
+      overflow: hidden !important;
+      height: 100vh !important;
+    }
+  </style>
+
+  <button type="button" id="btnExitPomodoroFS" title="Nhấn Esc hoặc bấm để thu nhỏ">
+    ✕ Thu nhỏ (Esc)
+  </button>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const mainEl = document.querySelector("main");
+      const pomodoroBox = mainEl
+        ? Array.from(mainEl.children).find(
+            (el) => !["STYLE", "SCRIPT", "LINK"].includes(el.tagName) && el.id !== "daily-goal" && el.id !== "task-section"
+          )
+        : null;
+
+      const exitBtn = document.getElementById("btnExitPomodoroFS");
+      if (!pomodoroBox) return;
+
+      const enterFullscreen = () => {
+        pomodoroBox.classList.add("pomodoro-fullscreen-active");
+        document.body.classList.add("is-pomodoro-fs");
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      };
+
+      const exitFullscreen = () => {
+        pomodoroBox.classList.remove("pomodoro-fullscreen-active");
+        document.body.classList.remove("is-pomodoro-fs");
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      };
+
+      document.addEventListener(
+        "click",
+        (e) => {
+          const btn = e.target.closest("button");
+          if (!btn || !pomodoroBox.contains(btn)) return;
+          const label = btn.textContent.trim().toLowerCase();
+
+          if (label.includes("bắt đầu")) {
+            enterFullscreen();
+          } else if (label.includes("tạm dừng") || label.includes("đặt lại")) {
+            exitFullscreen();
+          }
+        },
+        true
+      );
+
+      exitBtn.addEventListener("click", exitFullscreen);
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && pomodoroBox.classList.contains("pomodoro-fullscreen-active")) {
+          exitFullscreen();
+        }
+      });
+
+      window.addEventListener("pomodoro:session-end", exitFullscreen);
+    });
+  </script>
+  <style>
+    /* Nút & Bảng Ghi chú nhanh "Bãi đỗ ý tưởng" (hiện cả khi bình thường lẫn tràn màn hình) */
+    #btnToggleScratchpad {
+      position: fixed;
+      bottom: 22px;
+      right: 24px;
+      z-index: 100001;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+      cursor: pointer;
+    }
+    #btnToggleScratchpad:hover {
+      filter: brightness(1.06);
+    }
+
+    #scratchpadPanel {
+      display: none;
+      position: fixed;
+      bottom: 70px;
+      right: 24px;
+      width: 300px;
+      background: #ffffff;
+      border: 1px solid #bbf7d0;
+      border-radius: 16px;
+      padding: 14px;
+      z-index: 100002;
+      color: #1e293b;
+    }
+
+    /* Thanh dán link nhạc nền YouTube gọn gàng trong khung Pomodoro */
+    #ytFocusMusicBar {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .yt-bar-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .yt-label {
+      font-size: 0.82rem;
+      color: rgba(255, 255, 255, 0.85);
+      font-weight: 500;
+    }
+    #ytLinkInput {
+      background: rgba(255, 255, 255, 0.92);
+      border: none;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.82rem;
+      width: 230px;
+      color: #0f172a;
+      outline: none;
+    }
+    #btnPlayYt, #btnStopYt {
+      border: none;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #btnPlayYt {
+      background: #6ee7b7;
+      color: #064e3b;
+    }
+    #btnStopYt {
+      background: #fda4af;
+      color: #881337;
+    }
+    #ytPlayerWrapper iframe {
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+  </style>
+
+  <script>
+    async function refreshStudyStreakBadge() {
+      try {
+        const res = await fetch("/api/daily-progress");
+        if (!res.ok) return;
+        const data = await res.json();
+        const pill = document.getElementById("streak-pill");
+        if (!pill) return;
+        const days = data.current_streak || 0;
+        const longest = data.longest_streak || 0;
+        const icon = data.badge_icon || "🌱";
+        const title = data.badge_title || "Khởi động hành trình";
+        const reminder = !data.studied_today && days > 0 ? " (Học 1 phiên hôm nay để giữ chuỗi!)" : "";
+        pill.textContent = `${icon} Chuỗi ${days} ngày • ${title}${reminder}`;
+        pill.title = `Kỷ lục chuỗi dài nhất: ${longest} ngày liên tiếp`;
+      } catch (e) {}
+    }
+    document.addEventListener("DOMContentLoaded", refreshStudyStreakBadge);
+    window.addEventListener("pomodoro:session-end", () => setTimeout(refreshStudyStreakBadge, 600));
+  </script>
+
+  <script src="/static/js/study-enhancements.js"></script>
+  <script src="/static/js/break-warning.js"></script>
+  <script src="/static/js/pwa-install.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
