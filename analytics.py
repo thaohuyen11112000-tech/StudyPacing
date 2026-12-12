@@ -161,3 +161,7 @@ def _query_top_tasks_rows(user_id: int, limit: int = 5):
     finally:
         cursor.close()
         conn.close()
+def get_top_tasks(user_id: int, limit: int = 5) -> list[dict]:
+    """Lấy danh sách Top 5 bài tập có tổng thời gian hoàn thành cao nhất."""
+    rows = _query_top_tasks_rows(user_id=user_id, limit=limit)
+    return [_format_top_task_row(row) for row in rows]
