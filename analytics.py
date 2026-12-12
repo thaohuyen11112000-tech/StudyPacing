@@ -1,6 +1,10 @@
 from datetime import datetime, date, timedelta
 from typing import List, Dict
 from config.database import get_db_connection
+def _is_postgres(conn) -> bool:
+    """Kiểm tra connection là PostgreSQL hay SQLite."""
+    module_name = type(conn).__module__.lower()
+    return "psycopg" in module_name or "postgres" in module_name
 
 
 def get_validated_daily_goal(goal_minutes) -> int:
