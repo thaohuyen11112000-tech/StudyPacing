@@ -145,7 +145,22 @@
                 </div>
             </div>
         </div>
-
+<div class="row g-3 mb-4">
+  <div class="col-md-4 mb-3">
+    <div class="card border-0 shadow-sm h-100 bg-warning bg-opacity-10">
+      <div class="card-body text-center p-4">
+        <div class="fs-2 mb-1">🔥</div>
+        <h6 class="text-uppercase fw-bold text-secondary mb-1">Study Streak</h6>
+        <div class="display-6 fw-bold text-warning">
+          {{ streak_data.current_streak if streak_data else 0 }} ngày
+        </div>
+        <small class="text-muted">
+          Kỷ lục: {{ streak_data.longest_streak if streak_data else 0 }} ngày
+        </small>
+      </div>
+    </div>
+  </div>
+</div>
         {% if hour_labels | length == 0 %}
             <div class="card card-sp p-5 text-center">
                 <h5 style="color: #2B4C59;">Chưa có dữ liệu phiên học nào</h5>
