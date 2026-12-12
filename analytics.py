@@ -139,3 +139,7 @@ def _compute_streaks(study_dates: List[date]) -> Dict[str, int]:
         "current_streak": current_streak,
         "longest_streak": max(longest_streak, current_streak),
     }
+def calculate_study_streak(user_id: int) -> Dict[str, int]:
+    """Tính chuỗi ngày học liên tiếp từ bảng study_sessions."""
+    dates = _fetch_study_dates(user_id)
+    return _compute_streaks(dates)
