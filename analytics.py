@@ -116,3 +116,23 @@ def calculate_study_streak(user_id: int) -> Dict[str, int]:
     """Tính chuỗi ngày học liên tiếp từ bảng study_sessions."""
     dates = _fetch_study_dates(user_id)
     return _compute_streaks(dates)
+def _format_top_task_row(row) -> dict:
+    """Chuẩn hóa một bản ghi task (tuple hoặc dict/Row) thành dict đồng nhất."""
+    if isinstance(row, (tuple, list)):
+        task_id, title, priority, status, mins = row
+    else:
+        task_id = row["id"]
+        title = row["title"]
+        priority = row["priority"]
+        status = row["status"]
+        mins = row["completed_minutes"]
+
+    minutes_int = int(mins or 0)
+    return {
+        "id": task_id,
+        "title": title,
+        "priority": priority,
+        "status": status,
+        "completed_minutes": minutes_int,
+        "completed_hours": round(minutes_int / 60.0, 2),
+    }
