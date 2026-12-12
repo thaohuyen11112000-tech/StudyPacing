@@ -2,9 +2,10 @@ import asyncio
 import sqlite3
 from pathlib import Path
 
+from fastapi import Request
+
 from config import database
-from src.api.session_routes import StudySessionRequest, create_study_session
-from src.api.task_routes import daily_progress
+from src.api.task_routes import SessionCreate, create_study_session, daily_progress
 
 
 def test_completed_focus_session_is_saved_and_updates_daily_progress(tmp_path, monkeypatch):
@@ -12,6 +13,24 @@ def test_completed_focus_session_is_saved_and_updates_daily_progress(tmp_path, m
     schema_path = Path(__file__).resolve().parents[1] / "sql" / "schema.sql"
     with sqlite3.connect(db_path) as conn:
         conn.executescript(schema_path.read_text(encoding="utf-8"))
+        conn.execute("DROP TABLE tasks")
+        conn.execute(
+            """
+            CREATE TABLE tasks (
+                task_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT,
+                due_date TEXT,
+                priority TEXT NOT NULL DEFAULT 'Medium'
+                    CHECK (priority IN ('High', 'Medium', 'Low')),
+                status TEXT NOT NULL DEFAULT 'Pending'
+                    CHECK (status IN ('Pending', 'In Progress', 'Completed')),
+                completed_minutes INTEGER NOT NULL DEFAULT 0
+                    CHECK (completed_minutes >= 0)
+            )
+            """
+        )
         conn.execute(
             "INSERT INTO users (user_id, username, daily_goal_minutes) VALUES (1, 'learner', 60)"
         )
@@ -20,18 +39,23 @@ def test_completed_focus_session_is_saved_and_updates_daily_progress(tmp_path, m
         )
     monkeypatch.setattr(database, "DB_PATH", str(db_path))
 
+    request = Request({
+        "type": "http",
+        "session": {"user_id": 1, "username": "learner"},
+    })
+
     result = asyncio.run(
         create_study_session(
-            StudySessionRequest(
+            request,
+            SessionCreate(
                 task_id=1,
                 duration_minutes=25,
                 energy_level=4,
                 break_minutes=5,
             ),
-            user_id=1,
         )
     )
-    progress = asyncio.run(daily_progress(user_id=1))
+    progress = asyncio.run(daily_progress(request))
 
     assert result["duration_minutes"] == 25
     assert progress["studied_minutes"] == 25
@@ -39,7 +63,7 @@ def test_completed_focus_session_is_saved_and_updates_daily_progress(tmp_path, m
     with sqlite3.connect(db_path) as conn:
         assert conn.execute(
             "SELECT completed_minutes, status FROM tasks WHERE task_id = 1"
-        ).fetchone() == (25, "Doing")
+        ).fetchone() == (25, "In Progress")
         assert conn.execute(
             "SELECT energy_level, work_minutes, break_minutes FROM pacing_logs"
         ).fetchone() == (4, 25, 5)

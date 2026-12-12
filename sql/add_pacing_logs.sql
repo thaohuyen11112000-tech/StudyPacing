@@ -1,5 +1,5 @@
--- Migration độc lập cho bảng pacing_logs.
--- Chạy một lần bằng SQLite; script không ghi đè dữ liệu hiện có.
+-- Migration độc lập SQLite cho bảng pacing_logs.
+-- Khi deploy PostgreSQL/Neon, main.py._ensure_auth_schema() tạo bảng bằng SERIAL PRIMARY KEY.
 
 CREATE TABLE IF NOT EXISTS pacing_logs (
     log_id        INTEGER PRIMARY KEY AUTOINCREMENT,

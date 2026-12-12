@@ -16,6 +16,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from config.database import get_db_connection
+from src.repositories import pacing_repo
 
 router = APIRouter(prefix="/api", tags=["tasks"])
 
@@ -323,8 +324,26 @@ async def create_study_session(request: Request, payload: SessionCreate):
 
             if valid_task_id:
                 conn.execute(
-                    "UPDATE tasks SET completed_minutes = COALESCE(completed_minutes, 0) + ? WHERE task_id = ? AND user_id = ?",
+                    "UPDATE tasks SET completed_minutes = COALESCE(completed_minutes, 0) + ?, status = 'In Progress' WHERE task_id = ? AND user_id = ?",
                     (payload.duration_minutes, valid_task_id, uid),
+                )
+
+            session_cur = conn.execute(
+                "SELECT session_id FROM study_sessions WHERE user_id = ? AND record_date = ? AND duration_minutes = ?"
+                " ORDER BY session_id DESC",
+                (uid, today_str, payload.duration_minutes),
+            )
+            session_row = session_cur.fetchone()
+            if session_row:
+                session_id = session_row[0] if not hasattr(session_row, "keys") else session_row["session_id"]
+                pacing_repo.create_pacing_log(
+                    user_id=uid,
+                    session_id=int(session_id),
+                    record_date=today_str,
+                    energy_level=payload.energy_level or 3,
+                    work_minutes=payload.duration_minutes,
+                    break_minutes=payload.break_minutes if payload.break_minutes is not None else 5,
+                    conn=conn,
                 )
             conn.commit()
     except HTTPException:

@@ -71,9 +71,21 @@ app.include_router(pacing_router)
 
 
 def _ensure_auth_schema():
-    """Đảm bảo các bảng users, tasks, study_sessions tồn tại đầy đủ khi chạy SQLite local."""
+    """Bảo đảm schema cần thiết tồn tại trên SQLite local và Neon PostgreSQL."""
     if os.getenv("DATABASE_URL"):
-        return  # Bảng trên Neon PostgreSQL đã tạo sẵn đầy đủ
+        with get_db_connection() as conn:
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS pacing_logs (
+                    log_id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL,
+                    session_id INTEGER,
+                    record_date VARCHAR(20) NOT NULL,
+                    energy_level INTEGER NOT NULL CHECK (energy_level BETWEEN 1 AND 5),
+                    work_minutes INTEGER NOT NULL CHECK (work_minutes > 0),
+                    break_minutes INTEGER NOT NULL CHECK (break_minutes >= 0)
+                )
+            """)
+        return
     with get_db_connection() as conn:
         conn.execute("""
             CREATE TABLE IF NOT EXISTS users (
@@ -121,6 +133,19 @@ def _ensure_auth_schema():
                 start_time VARCHAR(10),
                 session_hour INTEGER,
                 record_date VARCHAR(20) NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS pacing_logs (
+                log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                session_id INTEGER,
+                record_date VARCHAR(20) NOT NULL,
+                energy_level INTEGER NOT NULL CHECK (energy_level BETWEEN 1 AND 5),
+                work_minutes INTEGER NOT NULL CHECK (work_minutes > 0),
+                break_minutes INTEGER NOT NULL CHECK (break_minutes >= 0),
+                FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+                FOREIGN KEY (session_id) REFERENCES study_sessions(session_id) ON DELETE SET NULL
             )
         """)
         session_cols = [row[1] for row in conn.execute("PRAGMA table_info(study_sessions)").fetchall()]
