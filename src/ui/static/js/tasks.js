@@ -247,6 +247,39 @@
     });
   }
 
+   // ----- Tìm kiếm & bộ lọc (US21) -----
+  function debounce(fn, delayMs) {
+    let timerId = null;
+    return function (...args) {
+      clearTimeout(timerId);
+      timerId = setTimeout(() => fn.apply(this, args), delayMs);
+    };
+  }
+
+  if (taskSearchInput) {
+    // Gõ xong 300ms mới tìm, tránh gọi API sau mỗi phím
+    taskSearchInput.addEventListener("input", debounce(loadTasks, 300));
+    taskSearchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        loadTasks();
+      }
+    });
+  }
+
+  [taskStatusFilter, taskPriorityFilter].forEach((el) => {
+    if (el) el.addEventListener("change", loadTasks);
+  });
+
+  const btnResetFilters = document.getElementById("task-filter-reset");
+  if (btnResetFilters) {
+    btnResetFilters.addEventListener("click", () => {
+      if (taskSearchInput) taskSearchInput.value = "";
+      if (taskStatusFilter) taskStatusFilter.value = "";
+      if (taskPriorityFilter) taskPriorityFilter.value = "";
+      loadTasks();
+    });
+  }
   loadTasks();
   refreshStudyProgress();
 })();
