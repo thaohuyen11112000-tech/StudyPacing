@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 import uvicorn
-from config.database import get_db_connection
+from config.database import get_db_connection, is_postgres
 from src.api.task_routes import router as task_router
 from src.api.user_routes import router as user_router
 from src.report_exporter import export_to_csv, export_to_pdf, validate_export_params
@@ -17,7 +17,6 @@ from src.services.auth_service import login_user, register_user
 
 app = FastAPI(title="StudyPacing System API & Web")
 
-# 1. Bảo mật Session Cookie & đọc SECRET_KEY từ biến môi trường
 SECRET_KEY = os.getenv("SECRET_KEY", "studypacing-local-dev-secret-key")
 IS_PRODUCTION = bool(os.getenv("RENDER") or os.getenv("DATABASE_URL"))
 
@@ -27,13 +26,12 @@ app.add_middleware(
     session_cookie="studypacing_session",
     same_site="lax",
     https_only=IS_PRODUCTION,
-    max_age=60 * 60 * 24 * 7,  # Giữ phiên đăng nhập 7 ngày
+    max_age=60 * 60 * 24 * 7,
 )
 
 app.mount("/static", StaticFiles(directory="src/ui/static"), name="static")
 
 
-# 2. Endpoint kiểm tra sức khỏe server (dùng cho UptimeRobot giữ ấm Render)
 @app.api_route("/health", methods=["GET", "HEAD"])
 async def health_check():
     return JSONResponse({"status": "ok", "service": "StudyPacing"})
@@ -69,62 +67,69 @@ app.include_router(user_router)
 
 
 def _ensure_auth_schema():
-    """Đảm bảo các bảng users, tasks, study_sessions tồn tại đầy đủ khi chạy SQLite local."""
-    if os.getenv("DATABASE_URL"):
-        return  # Bảng trên Neon PostgreSQL đã tạo sẵn đầy đủ
-    with get_db_connection() as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS users (
-                user_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username VARCHAR(100) NOT NULL,
-                email VARCHAR(150) NOT NULL,
-                password_hash TEXT NOT NULL DEFAULT '',
-                daily_goal_minutes INTEGER DEFAULT 180,
-                sound_type VARCHAR(20) DEFAULT 'none',
-                sound_volume INTEGER DEFAULT 50,
-                bell_enabled BOOLEAN DEFAULT 1
-            )
-        """)
-        cols = [row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()]
-        if "password_hash" not in cols:
-            conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''")
-        if "sound_type" not in cols:
-            conn.execute("ALTER TABLE users ADD COLUMN sound_type VARCHAR(20) DEFAULT 'none'")
-        if "sound_volume" not in cols:
-            conn.execute("ALTER TABLE users ADD COLUMN sound_volume INTEGER DEFAULT 50")
-        if "bell_enabled" not in cols:
-            conn.execute("ALTER TABLE users ADD COLUMN bell_enabled BOOLEAN DEFAULT 1")
-        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email)")
+    """Đảm bảo các bảng và cột âm thanh tồn tại trên cả SQLite và PostgreSQL."""
+    try:
+        with get_db_connection() as conn:
+            if is_postgres():
+                conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS sound_type VARCHAR(20) DEFAULT 'none'")
+                conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS sound_volume INTEGER DEFAULT 50")
+                conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS bell_enabled BOOLEAN DEFAULT TRUE")
+                conn.execute("ALTER TABLE study_sessions ADD COLUMN IF NOT EXISTS start_time VARCHAR(10)")
+            else:
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS users (
+                        user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        username VARCHAR(100) NOT NULL,
+                        email VARCHAR(150) NOT NULL,
+                        password_hash TEXT NOT NULL DEFAULT '',
+                        daily_goal_minutes INTEGER DEFAULT 180,
+                        sound_type VARCHAR(20) DEFAULT 'none',
+                        sound_volume INTEGER DEFAULT 50,
+                        bell_enabled BOOLEAN DEFAULT 1
+                    )
+                """)
+                cols = [row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()]
+                if "password_hash" not in cols:
+                    conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''")
+                if "sound_type" not in cols:
+                    conn.execute("ALTER TABLE users ADD COLUMN sound_type VARCHAR(20) DEFAULT 'none'")
+                if "sound_volume" not in cols:
+                    conn.execute("ALTER TABLE users ADD COLUMN sound_volume INTEGER DEFAULT 50")
+                if "bell_enabled" not in cols:
+                    conn.execute("ALTER TABLE users ADD COLUMN bell_enabled BOOLEAN DEFAULT 1")
+                conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email)")
 
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS tasks (
-                task_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                title VARCHAR(255) NOT NULL,
-                description TEXT,
-                due_date VARCHAR(20),
-                priority VARCHAR(20) DEFAULT 'Medium',
-                status VARCHAR(20) DEFAULT 'Pending',
-                completed_minutes INTEGER DEFAULT 0
-            )
-        """)
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS tasks (
+                        task_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        title VARCHAR(255) NOT NULL,
+                        description TEXT,
+                        due_date VARCHAR(20),
+                        priority VARCHAR(20) DEFAULT 'Medium',
+                        status VARCHAR(20) DEFAULT 'Pending',
+                        completed_minutes INTEGER DEFAULT 0
+                    )
+                """)
 
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS study_sessions (
-                session_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                task_id INTEGER,
-                duration_minutes INTEGER NOT NULL,
-                energy_level INTEGER DEFAULT 3,
-                start_time VARCHAR(10),
-                session_hour INTEGER,
-                record_date VARCHAR(20) NOT NULL
-            )
-        """)
-        session_cols = [row[1] for row in conn.execute("PRAGMA table_info(study_sessions)").fetchall()]
-        if "start_time" not in session_cols:
-            conn.execute("ALTER TABLE study_sessions ADD COLUMN start_time VARCHAR(10)")
-        conn.commit()
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS study_sessions (
+                        session_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        task_id INTEGER,
+                        duration_minutes INTEGER NOT NULL,
+                        energy_level INTEGER DEFAULT 3,
+                        start_time VARCHAR(10),
+                        session_hour INTEGER,
+                        record_date VARCHAR(20) NOT NULL
+                    )
+                """)
+                session_cols = [row[1] for row in conn.execute("PRAGMA table_info(study_sessions)").fetchall()]
+                if "start_time" not in session_cols:
+                    conn.execute("ALTER TABLE study_sessions ADD COLUMN start_time VARCHAR(10)")
+            conn.commit()
+    except Exception as exc:
+        print(f"[Schema Warning]: {exc}")
 
 
 @app.on_event("startup")
@@ -163,14 +168,12 @@ def _get_logged_in_user(request: Request) -> Optional[dict]:
 
 
 def _require_api_user(request: Request) -> dict:
-    """Bắt buộc đăng nhập cho các API dữ liệu cá nhân, chặn truy cập trái phép."""
     user = _get_logged_in_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Vui lòng đăng nhập để truy cập dữ liệu.")
     return user
 
 
-# 1. Trang chủ: Không gian học Pomodoro & Quản lý Task (bắt buộc đăng nhập)
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
     user = _get_logged_in_user(request)
@@ -183,7 +186,6 @@ async def index(request: Request):
     )
 
 
-# 2. Trang Đăng nhập / Đăng ký
 @app.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request):
     if _get_logged_in_user(request):
@@ -238,15 +240,13 @@ async def logout(request: Request):
     return RedirectResponse(url="/login", status_code=302)
 
 
-# 3. Trang Dashboard Thống kê & Biểu đồ Khung giờ vàng
 @app.get("/dashboard", response_class=HTMLResponse)
 async def dashboard(request: Request):
     user = _get_logged_in_user(request)
     if not user:
         return RedirectResponse(url="/login", status_code=302)
     uid = user["user_id"]
-    with get_db_connection() as conn:
-        chart_data = get_dashboard_chart_data(conn, uid)
+    chart_data = get_dashboard_chart_data(uid)
 
     return templates.TemplateResponse(
         request=request,
@@ -255,26 +255,23 @@ async def dashboard(request: Request):
             "user": user,
             "user_id": uid,
             "username": user["username"],
-            "hour_labels": chart_data["hour_labels"],
-            "hour_values": chart_data["hour_values"],
-            "date_labels": chart_data["date_labels"],
-            "date_values": chart_data["date_values"],
-            "golden_hour": chart_data["golden_hour"],
+            "hour_labels": chart_data.get("hour_labels", []),
+            "hour_values": chart_data.get("hour_values", []),
+            "date_labels": chart_data.get("date_labels", chart_data.get("labels", [])),
+            "date_values": chart_data.get("date_values", chart_data.get("daily_minutes", [])),
+            "golden_hour": chart_data.get("golden_hour"),
         },
     )
 
 
-# 4. API JSON dữ liệu biểu đồ (bắt buộc đúng user đang đăng nhập)
 @app.get("/api/golden-hours")
 async def get_golden_hours_api(request: Request):
     user = _require_api_user(request)
     uid = user["user_id"]
-    with get_db_connection() as conn:
-        chart_data = get_dashboard_chart_data(conn, uid)
+    chart_data = get_dashboard_chart_data(uid)
     return {"user_id": uid, **chart_data}
 
 
-# 5. Xuất báo cáo CSV & PDF theo đúng User đang đăng nhập
 def _fetch_export(uid: int):
     with get_db_connection() as c:
         cur = c.cursor()

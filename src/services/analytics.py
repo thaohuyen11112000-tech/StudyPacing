@@ -151,12 +151,19 @@ def get_dashboard_chart_data(user_id: int, days: int = 7) -> Dict[str, Any]:
 
     labels = list(daily_map.keys())
     values = list(daily_map.values())
+    hourly_stats = analyze_hourly_completion(hourly_sessions)
+    hour_labels = [f"{h:02d}h" for h in range(24)]
+    hour_values = [hourly_stats.get(h, {}).get("completed", 0) for h in range(24)]
     golden = find_golden_hour(hourly_sessions)
     streak = calculate_study_streak(user_id)
 
     return {
         "labels": labels,
         "daily_minutes": values,
+        "date_labels": labels,
+        "date_values": values,
+        "hour_labels": hour_labels,
+        "hour_values": hour_values,
         "datasets": [{"label": "Phút tự học", "data": values}],
         "total_minutes": total_minutes,
         "total_hours": round(total_minutes / 60, 1),
