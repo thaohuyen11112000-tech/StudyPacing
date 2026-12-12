@@ -70,9 +70,7 @@ def calculate_study_streak(user_id: int) -> Dict[str, int]:
 
     try:
         query = f"""
-            SELECT DISTINCT record_date AS study_date FROM study_sessions
-            WHERE user_id = ? AND duration_minutes > 0
-            ORDER BY study_date DESC.
+            SELECT DISTINCT record_date AS study_date FROM study_sessions WHERE user_id = ? AND duration_minutes > 0 ORDER BY study_date DESC.
         """
         cursor.execute(query, (user_id,))
         rows = cursor.fetchall()
