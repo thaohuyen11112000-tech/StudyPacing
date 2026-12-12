@@ -84,3 +84,36 @@ body {
   width: 100%;
   margin: auto;
 }
+
+/* ===== US22: Đồng bộ Sound Panel & Pacing Box với theme đồng hồ ===== */
+.sound-panel,
+.pacing-box {
+  background-color: var(--pomo-surface, rgba(255, 255, 255, 0.92));
+  border: 1px solid var(--pomo-accent-1, #A0C4FF);
+  color: var(--pomo-text, #0f172a);
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+}
+
+.sound-panel.is-playing {
+  border-color: var(--pomo-accent-2, #A8E6CF);
+  box-shadow: 0 0 0 3px rgba(168, 230, 207, 0.4);
+}
+
+.pacing-badge {
+  background-color: var(--pomo-accent-2, #B8F2E6);
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.pacing-apply-btn {
+  background-color: var(--pomo-accent-1, #A0C4FF);
+  color: #0f172a;
+  font-weight: 600;
+  border: none;
+  transition: filter 0.2s ease, transform 0.15s ease;
+}
+
+.pacing-apply-btn:hover {
+  filter: brightness(0.95);
+  transform: translateY(-1px);
+}
