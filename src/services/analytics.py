@@ -1,5 +1,5 @@
 from datetime import datetime, date, timedelta
-from typing import List, Dict
+from typing import List, Dict, Any
 from config.database import get_db_connection
 
 try:
@@ -69,6 +69,104 @@ def build_daily_summary(goal_minutes, sessions: list[dict]) -> dict:
     return {
         "daily_goal_minutes": get_validated_daily_goal(goal_minutes),
         "golden_hour": find_golden_hour(sessions),
+    }
+
+
+def get_dashboard_chart_data(user_id: int, days: int = 7) -> Dict[str, Any]:
+    """
+    Tổng hợp dữ liệu biểu đồ thống kê Dashboard trong `days` ngày gần nhất.
+    Tương thích đồng thời SQLite và Neon PostgreSQL.
+    """
+    today = date.today()
+    start_date = today - timedelta(days=days - 1)
+    start_str = start_date.isoformat()
+
+    daily_map: Dict[str, int] = {
+        (start_date + timedelta(days=i)).isoformat(): 0
+        for i in range(days)
+    }
+
+    with get_db_connection() as conn:
+        session_rows = conn.execute(
+            """
+            SELECT record_date, start_time, duration_minutes, completed
+            FROM study_sessions
+            WHERE user_id = ? AND record_date >= ?
+            ORDER BY record_date ASC
+            """,
+            (user_id, start_str),
+        ).fetchall()
+
+        task_rows = conn.execute(
+            """
+            SELECT status, priority, completed_minutes
+            FROM tasks
+            WHERE user_id = ?
+            """,
+            (user_id,),
+        ).fetchall()
+
+    total_minutes = 0
+    completed_sessions = 0
+    total_sessions = len(session_rows)
+    hourly_sessions: List[Dict[str, Any]] = []
+
+    for row in session_rows:
+        if isinstance(row, (tuple, list)):
+            rec_date, start_time, dur, is_comp = row[0], row[1], row[2], row[3]
+        else:
+            rec_date = row["record_date"]
+            start_time = row["start_time"]
+            dur = row["duration_minutes"]
+            is_comp = row["completed"]
+
+        minutes = int(dur or 0)
+        total_minutes += minutes
+        if bool(is_comp):
+            completed_sessions += 1
+
+        day_key = rec_date.isoformat() if isinstance(rec_date, (date, datetime)) else str(rec_date)[:10]
+        if day_key in daily_map:
+            daily_map[day_key] += minutes
+
+        if start_time:
+            try:
+                hr = int(str(start_time).split(":")[0])
+                hourly_sessions.append({"hour": hr, "completed": bool(is_comp)})
+            except (ValueError, IndexError):
+                pass
+
+    total_tasks = len(task_rows)
+    completed_tasks = 0
+    priority_minutes = {"High": 0, "Medium": 0, "Low": 0}
+    for t in task_rows:
+        if isinstance(t, (tuple, list)):
+            st, prio, c_min = t[0], t[1], t[2]
+        else:
+            st, prio, c_min = t["status"], t["priority"], t["completed_minutes"]
+        if st == "Completed":
+            completed_tasks += 1
+        if prio in priority_minutes:
+            priority_minutes[prio] += int(c_min or 0)
+
+    labels = list(daily_map.keys())
+    values = list(daily_map.values())
+    golden = find_golden_hour(hourly_sessions)
+    streak = calculate_study_streak(user_id)
+
+    return {
+        "labels": labels,
+        "daily_minutes": values,
+        "datasets": [{"label": "Phút tự học", "data": values}],
+        "total_minutes": total_minutes,
+        "total_hours": round(total_minutes / 60, 1),
+        "total_sessions": total_sessions,
+        "completed_sessions": completed_sessions,
+        "total_tasks": total_tasks,
+        "completed_tasks": completed_tasks,
+        "priority_minutes": priority_minutes,
+        "golden_hour": golden,
+        "streak": streak,
     }
 
 
