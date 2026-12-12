@@ -277,3 +277,12 @@ def _append_csv_streak_summary(writer, streak_data: dict | None = None) -> None:
     current_streak, longest_streak = _normalize_streak_info(streak_data)
     writer.writerow(["Chuoi ngay hoc lien tiep (Study Streak)", f"{current_streak} ngay"])
     writer.writerow(["Ky luc chuoi ngay hoc dai nhat", f"{longest_streak} ngay"])
+def _append_pdf_streak_line(pdf, streak_data: dict | None = None) -> None:
+    """Ghi dòng thông tin Study Streak vào nội dung file PDF."""
+    current_streak, longest_streak = _normalize_streak_info(streak_data)
+    pdf.cell(
+        0,
+        8,
+        txt=f"Chuoi ngay hoc lien tiep (Study Streak): {current_streak} ngay (Ky luc: {longest_streak} ngay)",
+        ln=True,
+    )
