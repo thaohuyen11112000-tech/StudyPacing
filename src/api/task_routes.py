@@ -21,6 +21,7 @@ router = APIRouter(prefix="/api", tags=["tasks"])
 
 # Các trạng thái hợp lệ của Task (dùng để kiểm tra tham số lọc)
 TaskStatus = Literal["Todo", "Doing", "Done"]
+TaskPriority = Literal["High", "Medium", "Low"]
 
 DEFAULT_DAILY_GOAL_MINUTES = 180
 
@@ -154,13 +155,20 @@ class SessionCreate(BaseModel):
 
 
 @router.get("/tasks")
-async def list_tasks(user_id: int = 1, status: Optional[TaskStatus] = None):
-    """Trả về danh sách Task của một người học; có thể lọc theo trạng thái."""
+async def list_tasks(
+    user_id: int = 1,
+    status: Optional[TaskStatus] = None,
+    priority: Optional[TaskPriority] = None,
+):
+    """Trả về danh sách Task của một người học; lọc theo trạng thái, ưu tiên."""
     conditions = ["user_id = ?"]
     params = [user_id]
     if status is not None:
         conditions.append("status = ?")
         params.append(status)
+    if priority is not None:
+        conditions.append("priority = ?")
+        params.append(priority)
 
     sql = (
         f"SELECT {TASK_COLUMNS} FROM tasks "
