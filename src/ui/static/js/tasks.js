@@ -6,6 +6,9 @@
   const btnEditGoal = document.getElementById("btnEditGoal");
   const btnOpenAddTask = document.getElementById("btnOpenAddTask");
   const pomoTaskSelect = document.getElementById("pomoTaskSelect");
+    const taskSearchInput = document.getElementById("task-search");
+  const taskStatusFilter = document.getElementById("task-filter-status");
+  const taskPriorityFilter = document.getElementById("task-filter-priority");
 
   const modalEl = document.getElementById("taskModal");
   const taskModal = modalEl ? new bootstrap.Modal(modalEl) : null;
@@ -93,11 +96,29 @@
       .join("");
   }
 
+   // Ghép tìm kiếm / bộ lọc từ thanh công cụ thành địa chỉ gọi API
+  function buildTasksUrl() {
+    const params = new URLSearchParams();
+    const search = taskSearchInput ? taskSearchInput.value.trim() : "";
+    const status = taskStatusFilter ? taskStatusFilter.value : "";
+    const priority = taskPriorityFilter ? taskPriorityFilter.value : "";
+    if (search) params.set("search", search);
+    if (status) params.set("status", status);
+    if (priority) params.set("priority", priority);
+    const query = params.toString();
+    return query ? `/api/tasks?${query}` : "/api/tasks";
+  }
+
+  let latestTasksRequest = 0;
+
   async function loadTasks() {
+    const requestId = ++latestTasksRequest;
     try {
-      const res = await fetch("/api/tasks");
+      const res = await fetch(buildTasksUrl());
       if (!res.ok) return;
       const data = await res.json();
+      // Bỏ qua kết quả cũ nếu đã có yêu cầu mới hơn (khi gõ nhanh)
+      if (requestId !== latestTasksRequest) return;
       renderTasks(data.tasks || []);
     } catch (err) {
       console.error("Lỗi tải danh sách bài tập:", err);
@@ -226,6 +247,39 @@
     });
   }
 
+   // ----- Tìm kiếm & bộ lọc (US21) -----
+  function debounce(fn, delayMs) {
+    let timerId = null;
+    return function (...args) {
+      clearTimeout(timerId);
+      timerId = setTimeout(() => fn.apply(this, args), delayMs);
+    };
+  }
+
+  if (taskSearchInput) {
+    // Gõ xong 300ms mới tìm, tránh gọi API sau mỗi phím
+    taskSearchInput.addEventListener("input", debounce(loadTasks, 300));
+    taskSearchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        loadTasks();
+      }
+    });
+  }
+
+  [taskStatusFilter, taskPriorityFilter].forEach((el) => {
+    if (el) el.addEventListener("change", loadTasks);
+  });
+
+  const btnResetFilters = document.getElementById("task-filter-reset");
+  if (btnResetFilters) {
+    btnResetFilters.addEventListener("click", () => {
+      if (taskSearchInput) taskSearchInput.value = "";
+      if (taskStatusFilter) taskStatusFilter.value = "";
+      if (taskPriorityFilter) taskPriorityFilter.value = "";
+      loadTasks();
+    });
+  }
   loadTasks();
   refreshStudyProgress();
 })();
