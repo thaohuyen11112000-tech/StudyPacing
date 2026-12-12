@@ -361,22 +361,17 @@
       align-items: center;
       gap: 8px;
     }
-    .yt-bar-inner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      padding: 6px 12px;
-      border-radius: 999px;
-    }
-    .yt-label {
-      font-size: 0.82rem;
-      color: rgba(255, 255, 255, 0.85);
-      font-weight: 500;
-    }
+    /* ===== US22: Giữ tương phản thanh YouTube trên màn hình web (>= 577px) ===== */
+@media (min-width: 577px) {
+  .yt-bar-inner {
+    background: var(--pomo-surface, rgba(255, 255, 255, 0.75));
+    border: 1px solid var(--pomo-accent-1, rgba(15, 23, 42, 0.22));
+  }
+  .yt-label {
+    color: var(--pomo-text, #0f172a);
+    font-weight: 600;
+  }
+}
     #ytLinkInput {
       background: rgba(255, 255, 255, 0.92);
       border: none;
