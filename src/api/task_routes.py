@@ -201,7 +201,15 @@ async def list_tasks(
         cursor = conn.execute(sql, params)
         columns = [col[0] for col in cursor.description]
         tasks = [dict(zip(columns, row)) for row in cursor.fetchall()]
-    return {"user_id": user_id, "tasks": tasks}
+                total = conn.execute(
+            "SELECT COUNT(*) FROM tasks WHERE user_id = ?", (user_id,)
+        ).fetchone()[0]
+    return {
+        "user_id": user_id,
+        "total": total,
+        "matched": len(tasks),
+        "tasks": tasks,
+    }
 
 @router.post("/tasks", status_code=201)
 async def create_task(request: Request, payload: TaskCreate):
