@@ -108,3 +108,34 @@ def _fetch_study_dates(user_id: int) -> List[date]:
             except ValueError:
                 continue
     return study_dates
+def _compute_streaks(study_dates: List[date]) -> Dict[str, int]:
+    """Tính chuỗi ngày học hiện tại (current_streak) và dài nhất (longest_streak)."""
+    if not study_dates:
+        return {"current_streak": 0, "longest_streak": 0}
+
+    unique_dates = sorted(set(study_dates), reverse=True)
+    today = date.today()
+    yesterday = today - timedelta(days=1)
+
+    current_streak = 0
+    if unique_dates[0] in (today, yesterday):
+        current_streak = 1
+        for i in range(len(unique_dates) - 1):
+            if (unique_dates[i] - unique_dates[i + 1]).days == 1:
+                current_streak += 1
+            else:
+                break
+
+    longest_streak = 1
+    temp_streak = 1
+    for i in range(len(unique_dates) - 1):
+        if (unique_dates[i] - unique_dates[i + 1]).days == 1:
+            temp_streak += 1
+            longest_streak = max(longest_streak, temp_streak)
+        else:
+            temp_streak = 1
+
+    return {
+        "current_streak": current_streak,
+        "longest_streak": max(longest_streak, current_streak),
+    }
