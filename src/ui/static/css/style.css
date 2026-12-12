@@ -117,3 +117,48 @@ body {
   filter: brightness(0.95);
   transform: translateY(-1px);
 }
+/* ===== US22: Responsive Mobile (375px - 430px) ===== */
+@media (max-width: 576px) {
+  html,
+  body:not(.is-pomodoro-fs) {
+    overflow-x: hidden;
+  }
+
+  .container {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .app-card,
+  .sound-panel,
+  .pacing-box {
+    padding: 0.95rem !important;
+  }
+
+  .pomo-clock {
+    font-size: 2.35rem;
+  }
+
+  .btn,
+  .form-control,
+  .form-select {
+    min-height: 44px;
+    font-size: 0.95rem;
+  }
+
+  .btn-sm {
+    min-height: 38px;
+  }
+
+  .pacing-apply-btn {
+    width: 100%;
+  }
+
+  .chart-container {
+    min-height: 240px;
+  }
+
+  .login-wrapper {
+    max-width: 100%;
+  }
+}
