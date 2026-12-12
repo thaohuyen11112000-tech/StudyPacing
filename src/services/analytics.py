@@ -1,83 +1,125 @@
-from typing import Any
+from datetime import datetime, date, timedelta
+from typing import List, Dict
+from daily_goal import get_validated_daily_goal
+from config.database import get_db_connection
 
 
-def get_daily_study_stats(conn: Any, user_id: int) -> list[dict[str, Any]]:
-    """
-    AC1: Lấy thống kê tổng số phút, tổng số giờ và số phiên học theo từng ngày của người dùng.
-    """
-    query = """
-        SELECT
-            record_date AS ngay_hoc,
-            SUM(duration_minutes) AS tong_so_phut,
-            ROUND(SUM(duration_minutes) / 60.0, 2) AS tong_so_gio,
-            COUNT(*) AS so_phien_hoc
-        FROM study_sessions
-        WHERE user_id = ? AND duration_minutes > 0
-        GROUP BY record_date
-        ORDER BY record_date DESC
-    """
-    cursor = conn.execute(query, (user_id,))
-    columns = [col[0] for col in cursor.description]
-    return [dict(zip(columns, row)) for row in cursor.fetchall()]
+def analyze_hourly_completion(sessions: list[dict]) -> dict[int, dict]:
+    """Thống kê số phiên hoàn thành, tổng số phiên và tỷ lệ hoàn thành theo từng giờ (0-23)."""
+    hourly_stats: dict[int, dict] = {}
+
+    for session in sessions or []:
+        hour = session.get("hour", session.get("start_hour"))
+        if not isinstance(hour, int) or not (0 <= hour <= 23):
+            continue
+
+        if hour not in hourly_stats:
+            hourly_stats[hour] = {"completed": 0, "total": 0, "rate": 0.0}
+
+        hourly_stats[hour]["total"] += 1
+        if bool(session.get("completed", False)):
+            hourly_stats[hour]["completed"] += 1
+
+    for hour, stat in hourly_stats.items():
+        stat["rate"] = stat["completed"] / stat["total"] if stat["total"] > 0 else 0.0
+
+    return hourly_stats
 
 
-def get_hourly_performance_stats(conn: Any, user_id: int) -> list[dict[str, Any]]:
-    """
-    AC2: Thống kê tổng thời gian học và số phiên học theo từng khung giờ trong ngày.
-    Dùng SUBSTR(start_time, 1, 2) để tương thích 100% cả SQLite và PostgreSQL.
-    """
-    query = """
-        SELECT
-            CAST(SUBSTR(start_time, 1, 2) AS INTEGER) AS khung_gio,
-            SUM(duration_minutes) AS tong_so_phut,
-            COUNT(*) AS so_phien_hoc
-        FROM study_sessions
-        WHERE user_id = ? AND duration_minutes > 0 AND start_time IS NOT NULL AND LENGTH(start_time) >= 2
-        GROUP BY CAST(SUBSTR(start_time, 1, 2) AS INTEGER)
-        ORDER BY tong_so_phut DESC, so_phien_hoc DESC
-    """
-    cursor = conn.execute(query, (user_id,))
-    columns = [col[0] for col in cursor.description]
-    return [dict(zip(columns, row)) for row in cursor.fetchall()]
-
-
-def get_golden_hour(conn: Any, user_id: int) -> dict[str, Any] | None:
-    """
-    AC2: Xác định Top 1 khung giờ vàng (Golden Hour) hiệu suất cao nhất của người dùng.
-    """
-    hourly = get_hourly_performance_stats(conn, user_id)
-    if not hourly:
+def find_golden_hour(sessions: list[dict]) -> dict | None:
+    """Tìm khung giờ có tỷ lệ hoàn thành phiên học cao nhất."""
+    hourly_stats = analyze_hourly_completion(sessions)
+    if not hourly_stats:
         return None
-    top = hourly[0]
-    h = int(top["khung_gio"])
+
+    best_hour = None
+    best_rate = -1.0
+    best_completed = -1
+
+    for hour in sorted(hourly_stats.keys()):
+        completed = hourly_stats[hour]["completed"]
+        rate = hourly_stats[hour]["rate"]
+        if (rate > best_rate) or (rate == best_rate and completed > best_completed):
+            best_rate = rate
+            best_completed = completed
+            best_hour = hour
+
     return {
-        "khung_gio_vang": h,
-        "khoang_thoi_gian": f"{h:02d}:00 - {h:02d}:59",
-        "tong_so_phut": int(top["tong_so_phut"]),
-        "so_phien_hoc": int(top["so_phien_hoc"]),
+        "hour": best_hour,
+        "time_range": f"{best_hour:02d}:00 - {best_hour + 1:02d}:00",
+        "completion_rate": round(best_rate, 4),
+        "completed": best_completed,
+        "total": hourly_stats[best_hour]["total"],
     }
 
 
-def get_dashboard_chart_data(conn: Any, user_id: int) -> dict[str, Any]:
-    """
-    US13: Chuẩn hóa dữ liệu từ các hàm SQL thống kê để truyền lên biểu đồ Chart.js trên Dashboard.
-    """
-    hourly_stats = get_hourly_performance_stats(conn, user_id)
-    daily_stats = get_daily_study_stats(conn, user_id)
-    golden_hour = get_golden_hour(conn, user_id)
+def build_daily_summary(goal_minutes, sessions: list[dict]) -> dict:
+    """Tổng hợp mục tiêu ngày hợp lệ (AC1) và khung giờ vàng (AC2)."""
+    return {
+        "daily_goal_minutes": get_validated_daily_goal(goal_minutes),
+        "golden_hour": find_golden_hour(sessions),
+    }
 
-    hourly_sorted = sorted(hourly_stats, key=lambda x: x["khung_gio"])
-    hour_labels = [f"{item['khung_gio']}h" for item in hourly_sorted]
-    hour_values = [int(item["tong_so_phut"]) for item in hourly_sorted]
 
-    daily_sorted = sorted(daily_stats, key=lambda x: x["ngay_hoc"])
-    date_labels = [str(item["ngay_hoc"]) for item in daily_sorted]
-    date_values = [int(item["tong_so_phut"]) for item in daily_sorted]
+def calculate_study_streak(user_id: int) -> Dict[str, int]:
+    """
+    Tính chuỗi ngày học liên tiếp (current_streak & longest_streak)
+    từ bảng study_sessions. Tương thích đồng thời SQLite và PostgreSQL.
+    """
+    query = """
+        SELECT DISTINCT record_date AS study_date
+        FROM study_sessions
+        WHERE user_id = ?
+          AND duration_minutes > 0
+        ORDER BY study_date DESC
+    """
+    with get_db_connection() as conn:
+        rows = conn.execute(query, (user_id,)).fetchall()
+
+    if not rows:
+        return {"current_streak": 0, "longest_streak": 0}
+
+    study_dates: List[date] = []
+    for row in rows:
+        raw_val = row[0] if isinstance(row, (tuple, list)) else row["study_date"]
+        if not raw_val:
+            continue
+        if isinstance(raw_val, datetime):
+            study_dates.append(raw_val.date())
+        elif isinstance(raw_val, date):
+            study_dates.append(raw_val)
+        else:
+            try:
+                study_dates.append(date.fromisoformat(str(raw_val)[:10]))
+            except ValueError:
+                continue
+
+    if not study_dates:
+        return {"current_streak": 0, "longest_streak": 0}
+
+    unique_dates = sorted(set(study_dates), reverse=True)
+    today = date.today()
+    yesterday = today - timedelta(days=1)
+
+    current_streak = 0
+    if unique_dates[0] in (today, yesterday):
+        current_streak = 1
+        for i in range(len(unique_dates) - 1):
+            if (unique_dates[i] - unique_dates[i + 1]).days == 1:
+                current_streak += 1
+            else:
+                break
+
+    longest_streak = 1
+    temp_streak = 1
+    for i in range(len(unique_dates) - 1):
+        if (unique_dates[i] - unique_dates[i + 1]).days == 1:
+            temp_streak += 1
+            longest_streak = max(longest_streak, temp_streak)
+        else:
+            temp_streak = 1
 
     return {
-        "hour_labels": hour_labels,
-        "hour_values": hour_values,
-        "date_labels": date_labels,
-        "date_values": date_values,
-        "golden_hour": golden_hour,
+        "current_streak": current_streak,
+        "longest_streak": max(longest_streak, current_streak),
     }
