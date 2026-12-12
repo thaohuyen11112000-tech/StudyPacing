@@ -11,6 +11,7 @@ import uvicorn
 from config.database import get_db_connection
 from src.api.task_routes import router as task_router
 from src.api.user_routes import router as user_router
+from src.api.pacing_routes import router as pacing_router
 from src.report_exporter import export_to_csv, export_to_pdf, validate_export_params
 from src.services.analytics import get_dashboard_chart_data
 from src.services.auth_service import login_user, register_user
@@ -66,6 +67,7 @@ async def download_android_apk():
 templates = Jinja2Templates(directory="src/ui/templates")
 app.include_router(task_router)
 app.include_router(user_router)
+app.include_router(pacing_router)
 
 
 def _ensure_auth_schema():
