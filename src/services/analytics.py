@@ -1,7 +1,18 @@
 from datetime import datetime, date, timedelta
 from typing import List, Dict
-from daily_goal import get_validated_daily_goal
 from config.database import get_db_connection
+
+try:
+    from src.services.daily_goal import get_validated_daily_goal
+except ImportError:
+    try:
+        from daily_goal import get_validated_daily_goal
+    except ImportError:
+        def get_validated_daily_goal(goal_minutes) -> int:
+            """Kiểm tra và trả về mục tiêu phút học hợp lệ mỗi ngày."""
+            if not isinstance(goal_minutes, int) or isinstance(goal_minutes, bool) or goal_minutes <= 0:
+                raise ValueError("Mục tiêu học mỗi ngày phải là số nguyên dương lớn hơn 0.")
+            return goal_minutes
 
 
 def analyze_hourly_completion(sessions: list[dict]) -> dict[int, dict]:
