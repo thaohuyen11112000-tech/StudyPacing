@@ -55,7 +55,6 @@ def build_daily_summary(goal_minutes, sessions: list[dict]) -> dict:
     return {
         "daily_goal_minutes": get_validated_daily_goal(goal_minutes),
         "golden_hour": find_golden_hour(sessions),
-    }
 from datetime import datetime, date, timedelta
 from typing import List, Dict, Any
 from config.database import get_db_connection
