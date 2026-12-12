@@ -10,9 +10,10 @@ task_routes.py - Đầy đủ API cho Không gian học Pomodoro & Quản lý Ta
 """
 from datetime import date, datetime, timedelta
 import os
-from typing import Optional
+import unicodedata
+from typing import Literal, Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from config.database import get_db_connection
@@ -34,6 +35,20 @@ TASK_ORDER_BY = """
         due_date
 """
 
+
+def fold_text(text):
+    """Bỏ dấu tiếng Việt và đưa về chữ thường để so sánh không phân biệt dấu."""
+    if text is None:
+        return ""
+    text = str(text).replace("đ", "d").replace("Đ", "D")
+    text = unicodedata.normalize("NFD", text)
+    return "".join(ch for ch in text if unicodedata.category(ch) != "Mn").lower()
+
+
+def like_pattern(term):
+    """Ghép mẫu LIKE '%từ khóa%', coi % và _ trong từ khóa là chữ thường."""
+    escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
 STUDIED_TODAY_SQL = """
     SELECT COALESCE(SUM(duration_minutes), 0)
     FROM study_sessions
@@ -159,8 +174,9 @@ async def list_tasks(
     user_id: int = 1,
     status: Optional[TaskStatus] = None,
     priority: Optional[TaskPriority] = None,
+    search: Optional[str] = Query(default=None, max_length=100),
 ):
-    """Trả về danh sách Task của một người học; lọc theo trạng thái, ưu tiên."""
+    """Danh sách Task của một người học; lọc theo trạng thái, ưu tiên, tên."""
     conditions = ["user_id = ?"]
     params = [user_id]
     if status is not None:
@@ -170,11 +186,18 @@ async def list_tasks(
         conditions.append("priority = ?")
         params.append(priority)
 
+    search_term = fold_text(search).strip() if search else ""
+    if search_term:
+        conditions.append("fold(title) LIKE ? ESCAPE '\\'")
+        params.append(like_pattern(search_term))
+
     sql = (
         f"SELECT {TASK_COLUMNS} FROM tasks "
         f"WHERE {' AND '.join(conditions)} {TASK_ORDER_BY}"
     )
     with get_db_connection() as conn:
+        if search_term:
+            conn.create_function("fold", 1, fold_text, deterministic=True)
         cursor = conn.execute(sql, params)
         columns = [col[0] for col in cursor.description]
         tasks = [dict(zip(columns, row)) for row in cursor.fetchall()]
