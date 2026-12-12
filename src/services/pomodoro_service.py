@@ -18,10 +18,16 @@ from src.repositories.errors import ValidationError
 
 
 def complete_pomodoro(user_id: int, task_id: Optional[int], duration_minutes: int,
-                      start_time: Optional[datetime] = None) -> StudySession:
+                      start_time: Optional[datetime] = None,
+                      energy_level: Optional[int] = None,
+                      break_minutes: int = 5) -> StudySession:
     """task_id = None: học tự do, chỉ ghi phiên, không cộng phút cho task nào."""
     if duration_minutes <= 0:
         raise ValidationError("duration_minutes phải > 0")
+    if energy_level is not None and not 1 <= energy_level <= 5:
+        raise ValidationError("energy_level phải từ 1 đến 5")
+    if break_minutes < 0:
+        raise ValidationError("break_minutes không được âm")
     start_time = start_time or datetime.now() - timedelta(minutes=duration_minutes)
 
     with transaction() as conn:
@@ -41,4 +47,18 @@ def complete_pomodoro(user_id: int, task_id: Optional[int], duration_minutes: in
             task_repo.add_completed_minutes(task_id, duration_minutes, conn)
             if task.status == STATUS_TODO:  # có học thì chuyển sang đang làm
                 task_repo.update_task(task_id, conn, status=STATUS_IN_PROGRESS)
+        if energy_level is not None:
+            conn.execute(
+                "INSERT INTO pacing_logs "
+                "(user_id, session_id, record_date, energy_level, work_minutes, break_minutes) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    user_id,
+                    session.session_id,
+                    start_time.strftime("%Y-%m-%d"),
+                    energy_level,
+                    duration_minutes,
+                    break_minutes,
+                ),
+            )
         return session

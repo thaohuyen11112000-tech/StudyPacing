@@ -11,6 +11,7 @@ from config.database import get_db_connection
 from src.report_exporter import export_to_csv, export_to_pdf, validate_export_params
 from src.services.analytics import get_dashboard_chart_data
 from src.api.task_routes import router as task_router
+from src.api.session_routes import router as session_router
 # 1. Khởi tạo ứng dụng FastAPI
 app = FastAPI(title="StudyPacing System API & Web")
 
@@ -18,6 +19,7 @@ app = FastAPI(title="StudyPacing System API & Web")
 app.mount("/static", StaticFiles(directory="src/ui/static"), name="static")
 templates = Jinja2Templates(directory="src/ui/templates")
 app.include_router(task_router)
+app.include_router(session_router)
 # 3. Trang chủ: Không gian học Pomodoro & Quản lý Task
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
