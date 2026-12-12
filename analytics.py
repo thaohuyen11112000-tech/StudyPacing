@@ -48,31 +48,39 @@ def build_daily_summary(goal_minutes, sessions: list[dict]) -> dict:
     }
 def _fetch_study_dates(user_id: int) -> List[date]:
     """Lấy và chuẩn hóa danh sách ngày học hợp lệ từ study_sessions."""
-    query = """
-        SELECT DISTINCT record_date AS study_date
-        FROM study_sessions
-        WHERE user_id = ?
-          AND duration_minutes > 0
-        ORDER BY study_date DESC
-    """
-    with get_db_connection() as conn:
-        rows = conn.execute(query, (user_id,)).fetchall()
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    placeholder = "%s" if _is_postgres(conn) else "?"
 
-    study_dates: List[date] = []
-    for row in rows:
-        raw_val = row[0] if isinstance(row, (tuple, list)) else row["study_date"]
-        if not raw_val:
-            continue
-        if isinstance(raw_val, datetime):
-            study_dates.append(raw_val.date())
-        elif isinstance(raw_val, date):
-            study_dates.append(raw_val)
-        else:
-            try:
-                study_dates.append(date.fromisoformat(str(raw_val)[:10]))
-            except ValueError:
+    try:
+        query = f"""
+            SELECT DISTINCT record_date AS study_date
+            FROM study_sessions
+            WHERE user_id = {placeholder}
+              AND duration_minutes > 0
+            ORDER BY study_date DESC
+        """
+        cursor.execute(query, (user_id,))
+        rows = cursor.fetchall()
+
+        study_dates: List[date] = []
+        for row in rows:
+            raw_val = row[0] if isinstance(row, (tuple, list)) else row["study_date"]
+            if not raw_val:
                 continue
-    return study_dates
+            if isinstance(raw_val, datetime):
+                study_dates.append(raw_val.date())
+            elif isinstance(raw_val, date):
+                study_dates.append(raw_val)
+            else:
+                try:
+                    study_dates.append(date.fromisoformat(str(raw_val)[:10]))
+                except ValueError:
+                    continue
+        return study_dates
+    finally:
+        cursor.close()
+        conn.close()
 def _compute_streaks(study_dates: List[date]) -> Dict[str, int]:
     """Tính chuỗi ngày học hiện tại (current_streak) và dài nhất (longest_streak)."""
     if not study_dates:
