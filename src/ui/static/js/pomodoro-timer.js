@@ -92,7 +92,7 @@
       const selectedTaskId = taskSelect && taskSelect.value ? Number(taskSelect.value) : null;
 
       try {
-        await fetch("/api/sessions", {
+        const response = await fetch("/api/sessions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -102,13 +102,16 @@
             break_minutes: 5
           })
         });
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.detail || `HTTP ${response.status}`);
+        }
       } catch (err) {
-        console.warn("Bỏ qua lưu API phiên học:", err);
+        console.error("Không thể lưu phiên học:", err);
+        if (statusText) statusText.textContent = "Không lưu được phiên học. Vui lòng kiểm tra kết nối và tải lại trang.";
+        return;
       }
 
-      if (typeof window.refreshStudyProgress === "function") {
-        window.refreshStudyProgress();
-      }
       document.dispatchEvent(new CustomEvent("session-completed"));
     } else {
       if (statusText) statusText.textContent = "Hết giờ nghỉ! Sẵn sàng học tiếp.";
