@@ -1,33 +1,35 @@
 """
 task_routes.py - Đầy đủ API cho Không gian học Pomodoro & Quản lý Task:
-  GET    /api/tasks              : Lấy danh sách bài tập
-  POST   /api/tasks              : Thêm bài tập mới (Vá BUG-04)
+  GET    /api/tasks              : Lấy danh sách bài tập (hỗ trợ lọc status, priority, search)
+  POST   /api/tasks              : Thêm bài tập mới
   PUT    /api/tasks/{task_id}    : Cập nhật / Đánh dấu hoàn thành bài tập
   DELETE /api/tasks/{task_id}    : Xóa bài tập
   GET    /api/daily-progress     : Lấy tiến độ tự học hôm nay & Study Streak
-  PUT    /api/daily-goal         : Cập nhật mục tiêu ngày (Vá BUG-05)
-  POST   /api/sessions           : Lưu phiên học Pomodoro (Vá BUG-06)
+  PUT    /api/daily-goal         : Cập nhật mục tiêu ngày
+  POST   /api/sessions           : Lưu phiên học Pomodoro
 """
 from datetime import date, datetime, timedelta
 import os
-import unicodedata
 from typing import Literal, Optional
+import unicodedata
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from config.database import get_db_connection
 
 router = APIRouter(prefix="/api", tags=["tasks"])
 
-# Các trạng thái hợp lệ của Task (dùng để kiểm tra tham số lọc)
-TaskStatus = Literal["Todo", "Doing", "Done"]
+TaskStatus = Literal["Pending", "In Progress", "Completed"]
 TaskPriority = Literal["High", "Medium", "Low"]
 
 DEFAULT_DAILY_GOAL_MINUTES = 180
 
-# Sắp xếp: High > Medium > Low; cùng mức thì thời hạn gần nhất lên trước,
-# Task không có thời hạn xếp cuối.
+TASK_COLUMNS = """
+    task_id, user_id, title, description, due_date,
+    priority, status, completed_minutes
+"""
+
 TASK_ORDER_BY = """
     ORDER BY
         CASE priority WHEN 'High' THEN 0 WHEN 'Medium' THEN 1 ELSE 2 END,
@@ -35,20 +37,6 @@ TASK_ORDER_BY = """
         due_date
 """
 
-
-def fold_text(text):
-    """Bỏ dấu tiếng Việt và đưa về chữ thường để so sánh không phân biệt dấu."""
-    if text is None:
-        return ""
-    text = str(text).replace("đ", "d").replace("Đ", "D")
-    text = unicodedata.normalize("NFD", text)
-    return "".join(ch for ch in text if unicodedata.category(ch) != "Mn").lower()
-
-
-def like_pattern(term):
-    """Ghép mẫu LIKE '%từ khóa%', coi % và _ trong từ khóa là chữ thường."""
-    escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
 STUDIED_TODAY_SQL = """
     SELECT COALESCE(SUM(duration_minutes), 0)
     FROM study_sessions
@@ -56,6 +44,15 @@ STUDIED_TODAY_SQL = """
 """
 
 DAILY_GOAL_SQL = "SELECT daily_goal_minutes FROM users WHERE user_id = ?"
+
+
+def fold_text(text) -> str:
+    """Bỏ dấu tiếng Việt và đưa về chữ thường để tìm kiếm không phân biệt dấu."""
+    if text is None:
+        return ""
+    cleaned = str(text).replace("đ", "d").replace("Đ", "D")
+    normalized = unicodedata.normalize("NFD", cleaned)
+    return "".join(ch for ch in normalized if unicodedata.category(ch) != "Mn").lower()
 
 
 def _resolve_user_id(request: Request) -> int:
@@ -98,14 +95,12 @@ def _calculate_study_streak(conn, uid: int) -> dict:
     today = date.today()
     studied_today = today in study_dates
 
-    # Tính chuỗi hiện tại: bắt đầu từ hôm nay nếu đã học, ngược lại tính từ hôm qua
     cursor_day = today if studied_today else (today - timedelta(days=1))
     current_streak = 0
     while cursor_day in study_dates:
         current_streak += 1
         cursor_day -= timedelta(days=1)
 
-    # Tính kỷ lục chuỗi dài nhất
     sorted_days = sorted(study_dates)
     longest_streak = 1
     temp_streak = 1
@@ -171,14 +166,16 @@ class SessionCreate(BaseModel):
 
 @router.get("/tasks")
 async def list_tasks(
-    user_id: int = 1,
+    request: Request,
     status: Optional[TaskStatus] = None,
     priority: Optional[TaskPriority] = None,
     search: Optional[str] = Query(default=None, max_length=100),
 ):
-    """Danh sách Task của một người học; lọc theo trạng thái, ưu tiên, tên."""
+    """Trả về danh sách Task của người học hiện tại; lọc theo trạng thái, ưu tiên, tên."""
+    uid = _resolve_user_id(request)
     conditions = ["user_id = ?"]
-    params = [user_id]
+    params = [uid]
+
     if status is not None:
         conditions.append("status = ?")
         params.append(status)
@@ -186,34 +183,31 @@ async def list_tasks(
         conditions.append("priority = ?")
         params.append(priority)
 
-    search_term = fold_text(search).strip() if search else ""
-    if search_term:
-        conditions.append("fold(title) LIKE ? ESCAPE '\\'")
-        params.append(like_pattern(search_term))
+    sql = f"SELECT {TASK_COLUMNS} FROM tasks WHERE {' AND '.join(conditions)} {TASK_ORDER_BY}"
 
-    sql = (
-        f"SELECT {TASK_COLUMNS} FROM tasks "
-        f"WHERE {' AND '.join(conditions)} {TASK_ORDER_BY}"
-    )
     with get_db_connection() as conn:
-        if search_term:
-            conn.create_function("fold", 1, fold_text, deterministic=True)
         cursor = conn.execute(sql, params)
         columns = [col[0] for col in cursor.description]
         tasks = [dict(zip(columns, row)) for row in cursor.fetchall()]
-                total = conn.execute(
-            "SELECT COUNT(*) FROM tasks WHERE user_id = ?", (user_id,)
+        total = conn.execute(
+            "SELECT COUNT(*) FROM tasks WHERE user_id = ?", (uid,)
         ).fetchone()[0]
+
+    search_term = fold_text(search).strip() if search else ""
+    if search_term:
+        tasks = [t for t in tasks if search_term in fold_text(t.get("title"))]
+
     return {
-        "user_id": user_id,
+        "user_id": uid,
         "total": total,
         "matched": len(tasks),
         "tasks": tasks,
     }
 
+
 @router.post("/tasks", status_code=201)
 async def create_task(request: Request, payload: TaskCreate):
-    """Tạo bài tập mới (Vá BUG-04: 405 Method Not Allowed)."""
+    """Tạo bài tập mới."""
     uid = _resolve_user_id(request)
     title = (payload.title or "").strip()
     if not title:
@@ -300,7 +294,7 @@ async def daily_progress(request: Request):
 
 @router.put("/daily-goal")
 async def update_daily_goal(request: Request, payload: DailyGoalUpdate):
-    """Cập nhật mục tiêu thời gian tự học trong ngày (Vá BUG-05: 404 Not Found)."""
+    """Cập nhật mục tiêu thời gian tự học trong ngày."""
     uid = _resolve_user_id(request)
     if payload.daily_goal_minutes <= 0:
         raise HTTPException(status_code=400, detail="Mục tiêu phải lớn hơn 0 phút.")
@@ -316,7 +310,7 @@ async def update_daily_goal(request: Request, payload: DailyGoalUpdate):
 
 @router.post("/sessions", status_code=201)
 async def create_study_session(request: Request, payload: SessionCreate):
-    """Lưu lại phiên học Pomodoro, tương thích sạch sẽ cả SQLite local lẫn Neon PostgreSQL."""
+    """Lưu lại phiên học Pomodoro, tương thích cả SQLite local lẫn Neon PostgreSQL."""
     uid = _resolve_user_id(request)
     now = datetime.now()
     today_str = now.date().isoformat()
@@ -325,7 +319,6 @@ async def create_study_session(request: Request, payload: SessionCreate):
 
     try:
         with get_db_connection() as conn:
-            # Kiểm tra task_id có thuộc về user đang đăng nhập hay không
             valid_task_id = None
             if payload.task_id:
                 task_owner = conn.execute(
