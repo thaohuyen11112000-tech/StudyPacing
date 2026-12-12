@@ -89,7 +89,7 @@ def get_dashboard_chart_data(user_id: int, days: int = 7) -> Dict[str, Any]:
     with get_db_connection() as conn:
         session_rows = conn.execute(
             """
-            SELECT record_date, start_time, duration_minutes, completed
+            SELECT record_date, start_time, duration_minutes
             FROM study_sessions
             WHERE user_id = ? AND record_date >= ?
             ORDER BY record_date ASC
@@ -113,16 +113,16 @@ def get_dashboard_chart_data(user_id: int, days: int = 7) -> Dict[str, Any]:
 
     for row in session_rows:
         if isinstance(row, (tuple, list)):
-            rec_date, start_time, dur, is_comp = row[0], row[1], row[2], row[3]
+            rec_date, start_time, dur = row[0], row[1], row[2]
         else:
             rec_date = row["record_date"]
             start_time = row["start_time"]
             dur = row["duration_minutes"]
-            is_comp = row["completed"]
 
         minutes = int(dur or 0)
+        is_valid_session = minutes > 0
         total_minutes += minutes
-        if bool(is_comp):
+        if is_valid_session:
             completed_sessions += 1
 
         day_key = rec_date.isoformat() if isinstance(rec_date, (date, datetime)) else str(rec_date)[:10]
@@ -132,7 +132,7 @@ def get_dashboard_chart_data(user_id: int, days: int = 7) -> Dict[str, Any]:
         if start_time:
             try:
                 hr = int(str(start_time).split(":")[0])
-                hourly_sessions.append({"hour": hr, "completed": bool(is_comp)})
+                hourly_sessions.append({"hour": hr, "completed": is_valid_session})
             except (ValueError, IndexError):
                 pass
 
