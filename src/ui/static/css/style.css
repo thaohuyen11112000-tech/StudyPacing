@@ -162,3 +162,11 @@ body {
     max-width: 100%;
   }
 }
+/* ===== fix(US22): khắc phục lỗi mũi tên danh sách thả xuống bị chồng lên văn bản trong mục công việc và mức năng lượng */
+#pomoTaskSelect,
+#pomoEnergySelect {
+  min-width: 220px;
+  max-width: 280px;
+  padding-right: 2.25rem !important;
+  text-overflow: ellipsis;
+}
