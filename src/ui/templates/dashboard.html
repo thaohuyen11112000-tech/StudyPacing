@@ -4,7 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Thống Kê - StudyPacing</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="/static/logo.png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#10b981">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="apple-touch-icon" href="/static/logo.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         :root {
             --bg-mist: #F4F8FB;
@@ -18,23 +24,23 @@
         body {
             background-color: var(--bg-mist);
             color: var(--text-deep);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
         }
         .navbar-sp {
             background-color: #FFFFFF;
-            border-bottom: 2px solid var(--pastel-blue-soft);
+            border-bottom: 2px solid #e6f4f1;
         }
-        .nav-link {
+        .nav-link-sp {
             color: var(--text-deep) !important;
             font-weight: 500;
-            border-radius: 10px;
+            border-radius: 999px;
             padding: 8px 16px !important;
             transition: all 0.2s;
         }
-        .nav-link:hover {
+        .nav-link-sp:hover {
             background-color: var(--pastel-mint-soft);
         }
-        .nav-link.active {
+        .nav-link-sp.active {
             background: linear-gradient(135deg, var(--pastel-blue), var(--pastel-mint)) !important;
             color: #1D3B47 !important;
             font-weight: 600;
@@ -52,51 +58,64 @@
             border-radius: 18px;
             box-shadow: 0 6px 18px rgba(160, 196, 255, 0.16);
         }
-        .badge-user {
-            background-color: var(--pastel-blue-soft);
-            color: #2A527A;
-            border: 1px solid var(--pastel-blue);
-        }
     </style>
 </head>
 <body>
 
- <nav class="navbar navbar-expand-lg navbar-sp shadow-sm py-2">
+    <nav class="navbar navbar-expand-lg navbar-sp shadow-sm py-2 sticky-top">
         <div class="container">
-            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="/" style="color: #2B4C59;">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2D7D6F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="13" r="8"></circle>
-                    <path d="M12 9v4l2.5 2.5"></path>
-                    <path d="M9 2h6"></path>
-                </svg>
-                <span>StudyPacing</span>
+            <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none me-4" href="/">
+                <img src="/static/logo.png" alt="StudyPacing Logo" style="height: 38px; width: auto;">
+                <span style="font-size: 1.38rem; font-weight: 800; letter-spacing: -0.5px; display: inline-flex; align-items: center;">
+                    <span style="color: #0f4c3a;">Study</span><span style="color: #10b981;">Pacing</span>
+                </span>
             </a>
-            <div class="navbar-nav ms-auto align-items-center gap-2">
-                <a class="nav-link" href="/">Pomodoro & Task</a>
-                <a class="nav-link active" href="/dashboard">Dashboard</a>
-                <a class="nav-link text-danger" href="/logout">Đăng xuất</a>
+            <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto gap-1 my-2 my-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-sp" href="/">Không gian học</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-sp active" href="/dashboard">Dashboard thống kê</a>
+                    </li>
+                </ul>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap mt-2 mt-lg-0">
+                    <button type="button" data-pwa-install-btn class="btn btn-sm fw-semibold rounded-pill px-3"
+                            style="background-color: #ecfdf5; color: #047857; border: 1px solid #6ee7b7;">
+                        📲 Cài đặt App
+                    </button>
+                    <span class="small px-3 py-1 rounded-pill" style="background-color: #eaf2ff; color: #2a527a; border: 1px solid #a0c4ff;">
+                        Xin chào, <strong>{{ username }}</strong>
+                    </span>
+                    <a href="/logout" class="btn btn-sm fw-semibold rounded-pill px-3" style="color: #dc2626; border: 1px solid #fecaca; background-color: #fef2f2;">
+                        Đăng xuất
+                    </a>
+                </div>
             </div>
         </div>
     </nav>
 
     <div class="container mt-4 mb-5">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
             <div>
                 <h3 class="mb-1 fw-bold" style="color: #2B4C59;">Thống Kê Hiệu Suất Tự Học</h3>
                 <p class="text-muted mb-0 small">Theo dõi nhịp độ tập trung và tối ưu khung giờ học hiệu quả nhất</p>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
-                <a href="/api/export/csv?user_id={{ user_id }}" class="btn btn-sm fw-semibold px-3 py-2 rounded-pill" style="background-color: #A8E6CF; color: #1B4332; border: 1px solid #88D4B4;">
+                <a href="/api/export/csv" class="btn btn-sm fw-semibold px-3 py-2 rounded-pill" style="background-color: #A8E6CF; color: #1B4332; border: 1px solid #88D4B4;">
                     Xuất Báo Cáo CSV
                 </a>
-                <a href="/api/export/pdf?user_id={{ user_id }}" class="btn btn-sm fw-semibold px-3 py-2 rounded-pill" style="background-color: #A0C4FF; color: #1D3B47; border: 1px solid #7FB0FF;">
+                <a href="/api/export/pdf" class="btn btn-sm fw-semibold px-3 py-2 rounded-pill" style="background-color: #A0C4FF; color: #1D3B47; border: 1px solid #7FB0FF;">
                     Xuất Báo Cáo PDF
                 </a>
-                <span class="badge badge-user fs-6 px-3 py-2 rounded-pill">{{ username }}</span>
             </div>
         </div>
 
-        <div class="banner-golden-hour p-3 mb-4 shadow-sm d-flex align-items-center">
+        <div class="banner-golden-hour p-3 mb-3 shadow-sm d-flex align-items-center">
             <div>
                 <span class="fw-bold" style="color: #2B4C59;">Khung Giờ Vàng Tập Trung Nhất: </span>
                 {% if golden_hour %}
@@ -107,6 +126,33 @@
                 {% else %}
                     <span>Chưa có dữ liệu phiên học để xác định khung giờ vàng.</span>
                 {% endif %}
+            </div>
+        </div>
+
+        <!-- Thẻ Chuỗi Ngày Học Liên Tiếp & Huy Hiệu Động Lực -->
+        <div class="card card-sp p-3 mb-4" style="border-left: 6px solid #fb923c;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div id="dash-badge-icon" class="d-flex align-items-center justify-content-center rounded-circle"
+                         style="width: 52px; height: 52px; background-color: #fff7ed; border: 2px solid #fdba74; font-size: 1.6rem;">
+                        🌱
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="fw-bold fs-5" style="color: #9a3412;">
+                                Chuỗi học liên tiếp: <span id="dash-current-streak">0</span> ngày
+                            </span>
+                            <span id="dash-badge-title" class="badge rounded-pill px-3 py-1"
+                                  style="background-color: #ffedd5; color: #c2410c; border: 1px solid #fdba74;">
+                                Khởi động hành trình
+                            </span>
+                        </div>
+                        <div class="text-muted small mt-1">
+                            Kỷ lục chuỗi dài nhất: <strong id="dash-longest-streak">0</strong> ngày •
+                            Mốc huy hiệu: ✨ 1d ➔ 🔥 3d ➔ ⚡ 7d ➔ 🏆 14d ➔ 👑 30d
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -140,8 +186,21 @@
         {% endif %}
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            try {
+                const res = await fetch("/api/daily-progress");
+                if (!res.ok) return;
+                const data = await res.json();
+                document.getElementById("dash-badge-icon").textContent = data.badge_icon || "🌱";
+                document.getElementById("dash-current-streak").textContent = data.current_streak || 0;
+                document.getElementById("dash-longest-streak").textContent = data.longest_streak || 0;
+                document.getElementById("dash-badge-title").textContent = data.badge_title || "Khởi động hành trình";
+            } catch (e) {}
+        });
+
         const hourLabels = {{ hour_labels | tojson }};
         const hourValues = {{ hour_values | tojson }};
         const dateLabels = {{ date_labels | tojson }};
@@ -218,6 +277,13 @@
             });
         }
     </script>
-
+    <script src="/static/js/pwa-install.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("/sw.js").catch(() => {});
+        });
+      }
+    </script>
 </body>
 </html>

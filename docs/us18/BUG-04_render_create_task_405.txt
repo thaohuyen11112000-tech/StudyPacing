@@ -1,0 +1,10 @@
+[BUG-04] Không lưu được bài tập mới trên Render (405 Method Not Allowed)
+- User Story: US18 - Kiểm thử End-to-End (Sprint 3)
+- Người kiểm thử: TV6
+- Ngày kiểm thử: 07-08/12/2026
+- Môi trường: Render Cloud (https://studypacing-com.onrender.com)
+- Endpoint / Vị trí lỗi: POST /api/tasks (frontend gọi tại tasks.js, dòng 157)
+- Mức độ: Major
+- Hiện tượng: Khi thêm bài tập mới trên Render, giao diện báo lỗi "Không thể lưu bài tập. Vui lòng thử lại!" và DevTools trả về HTTP 405 Method Not Allowed.
+- Nguyên nhân gốc rễ: Phương thức POST tới /api/tasks chưa được hỗ trợ hoặc bị chặn/lệch route trên bản triển khai Render.
+- Đề xuất khắc phục: Kiểm tra định nghĩa route POST /api/tasks ở backend và đối chiếu cấu hình triển khai trên Render.

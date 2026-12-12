@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.onrender.studypacing.twa",
+        "sha256_cert_fingerprints": ["CD:62:78:76:9A:D2:09:E1:4B:AA:2D:3D:C9:9E:B6:D9:F6:97:6D:38:47:7C:36:27:7B:01:BF:C3:7B:44:2B:24"]
+      }
+    }]
