@@ -19,13 +19,14 @@ from config.database import get_db_connection
 
 router = APIRouter(prefix="/api", tags=["tasks"])
 
+# Các trạng thái hợp lệ của Task (dùng để kiểm tra tham số lọc)
+TaskStatus = Literal["Todo", "Doing", "Done"]
+
 DEFAULT_DAILY_GOAL_MINUTES = 180
 
-LIST_TASKS_SQL = """
-    SELECT task_id, user_id, title, description, due_date,
-           priority, status, completed_minutes
-    FROM tasks
-    WHERE user_id = ?
+# Sắp xếp: High > Medium > Low; cùng mức thì thời hạn gần nhất lên trước,
+# Task không có thời hạn xếp cuối.
+TASK_ORDER_BY = """
     ORDER BY
         CASE priority WHEN 'High' THEN 0 WHEN 'Medium' THEN 1 ELSE 2 END,
         due_date IS NULL,
@@ -153,15 +154,23 @@ class SessionCreate(BaseModel):
 
 
 @router.get("/tasks")
-async def list_tasks(request: Request):
-    """Trả về danh sách Task của người học hiện tại."""
-    uid = _resolve_user_id(request)
+async def list_tasks(user_id: int = 1, status: Optional[TaskStatus] = None):
+    """Trả về danh sách Task của một người học; có thể lọc theo trạng thái."""
+    conditions = ["user_id = ?"]
+    params = [user_id]
+    if status is not None:
+        conditions.append("status = ?")
+        params.append(status)
+
+    sql = (
+        f"SELECT {TASK_COLUMNS} FROM tasks "
+        f"WHERE {' AND '.join(conditions)} {TASK_ORDER_BY}"
+    )
     with get_db_connection() as conn:
-        cursor = conn.execute(LIST_TASKS_SQL, (uid,))
+        cursor = conn.execute(sql, params)
         columns = [col[0] for col in cursor.description]
         tasks = [dict(zip(columns, row)) for row in cursor.fetchall()]
-    return {"user_id": uid, "tasks": tasks}
-
+    return {"user_id": user_id, "tasks": tasks}
 
 @router.post("/tasks", status_code=201)
 async def create_task(request: Request, payload: TaskCreate):
