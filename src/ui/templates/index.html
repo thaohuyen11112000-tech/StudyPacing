@@ -90,6 +90,44 @@
           + Thêm bài tập
         </button>
       </div>
+
+      <!-- ===== US21 (TV3): Thanh tìm kiếm & bộ lọc - BẮT ĐẦU ===== -->
+      <div class="row g-2 mb-3 align-items-center">
+        <div class="col-md-5">
+          <input type="text" id="task-search"
+                 class="form-control form-control-sm rounded-pill px-3"
+                 placeholder="🔍 Tìm bài tập theo tên (có dấu hoặc không dấu)..." />
+        </div>
+
+        <div class="col-6 col-md-3">
+          <select id="task-filter-status"
+                  class="form-select form-select-sm rounded-pill">
+            <option value="">Tất cả trạng thái</option>
+            <option value="Pending">Chưa làm (Pending)</option>
+            <option value="In Progress">Đang làm (In Progress)</option>
+            <option value="Completed">Đã xong (Completed)</option>
+          </select>
+        </div>
+
+        <div class="col-6 col-md-2">
+          <select id="task-filter-priority"
+                  class="form-select form-select-sm rounded-pill">
+            <option value="">Mọi ưu tiên</option>
+            <option value="High">High (Cao)</option>
+            <option value="Medium">Medium (TB)</option>
+            <option value="Low">Low (Thấp)</option>
+          </select>
+        </div>
+
+        <div class="col-md-2 text-md-end">
+          <button type="button" id="task-filter-reset"
+                  class="btn btn-outline-secondary btn-sm rounded-pill w-100">
+            Đặt lại
+          </button>
+        </div>
+      </div>
+      <!-- ===== US21 (TV3): Thanh tìm kiếm & bộ lọc - KẾT THÚC ===== -->
+
       <div class="table-responsive">
         <table id="task-table" class="table table-hover align-middle mb-0">
           <thead class="table-light">
