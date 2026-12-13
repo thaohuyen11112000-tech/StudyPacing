@@ -1,5 +1,11 @@
 """Dịch vụ gợi ý nghỉ và lưu lịch sử điều tiết nhịp học."""
 
+<<<<<<< HEAD
+=======
+import sqlite3
+from typing import Optional
+
+>>>>>>> ef7c431fd5df0aa33ec626bc4989c70e524747f8
 from src.repositories import pacing_repo
 from src.services.energy import suggest_break
 
@@ -16,7 +22,11 @@ def save_pacing_log(
     energy_level: int,
     work_minutes: int,
     break_minutes: int,
+<<<<<<< HEAD
     conn=None,
+=======
+    conn: Optional[sqlite3.Connection] = None,
+>>>>>>> ef7c431fd5df0aa33ec626bc4989c70e524747f8
 ) -> int:
     """Lưu lịch sử điều tiết trong cùng transaction khi được truyền conn."""
     return pacing_repo.create_pacing_log(
