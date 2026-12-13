@@ -1,12 +1,38 @@
-from datetime import datetime
-from typing import Optional
-from config.database import get_db_connection
+"""Dịch vụ gợi ý nghỉ và lưu lịch sử điều tiết nhịp học."""
 
-# Import hàm suggest_break có sẵn của nhóm (chỉnh lại đường dẫn import nếu energy.py nằm ở thư mục khác)
-try:
-    from src.services.energy import suggest_break
-except ImportError:
-    from energy import suggest_break
+from datetime import datetime
+import sqlite3
+from typing import Optional
+
+from config.database import get_db_connection
+from src.repositories import pacing_repo
+from src.services.energy import suggest_break
+
+
+def get_break_suggestion(energy_level: int, long_due: bool):
+    """Trả gợi ý nghỉ theo mức năng lượng."""
+    return suggest_break(level=energy_level, long_due=long_due)
+
+
+def save_pacing_log(
+    user_id: int,
+    session_id: int,
+    record_date: str,
+    energy_level: int,
+    work_minutes: int,
+    break_minutes: int,
+    conn: Optional[sqlite3.Connection] = None,
+) -> int:
+    """Lưu lịch sử điều tiết trong cùng transaction khi được truyền conn."""
+    return pacing_repo.create_pacing_log(
+        user_id=user_id,
+        session_id=session_id,
+        record_date=record_date,
+        energy_level=energy_level,
+        work_minutes=work_minutes,
+        break_minutes=break_minutes,
+        conn=conn,
+    )
 
 
 def log_and_suggest_pacing(
@@ -21,7 +47,6 @@ def log_and_suggest_pacing(
     2. Lưu lịch sử vào bảng pacing_logs (đủ cột record_date NOT NULL).
     """
     safe_level = max(1, min(5, int(energy_level)))
-    # Đủ 4 phiên học liên tiếp thì kích hoạt nghỉ dài (long_due = True)
     long_due = completed_focus_count > 0 and (completed_focus_count % 4 == 0)
 
     suggestion = suggest_break(level=safe_level, long_due=long_due)
@@ -46,7 +71,7 @@ def log_and_suggest_pacing(
     return {
         "status": "logged",
         "log_id": log_id,
-        "target_mode": target_mode,       # "short-break" hoặc "long-break"
-        "break_minutes": break_minutes,   # 3, 4, 5, 15, 20, 25, 30 phút tùy mức năng lượng
+        "target_mode": target_mode,
+        "break_minutes": break_minutes,
         "reason": suggestion.reason,
     }

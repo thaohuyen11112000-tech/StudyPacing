@@ -1,0 +1,10 @@
+[BUG-03] Lỗi 404 Not Found khi trình duyệt tải biểu tượng trang (/favicon.ico)
+- User Story: US18 - Kiểm thử End-to-End (Sprint 3)
+- Người kiểm thử: TV6
+- Ngày kiểm thử: 07-08/12/2026
+- Môi trường: Local (http://127.0.0.1:8000) và Render Cloud (https://studypacing-com.onrender.com)
+- Endpoint / Vị trí lỗi: GET /favicon.ico
+- Mức độ: Minor
+- Hiện tượng: Tab Network và Console trên Chrome DevTools ghi nhận lỗi 404 Not Found mỗi lần tải trang do thiếu tệp favicon.ico.
+- Nguyên nhân gốc rễ: Ứng dụng chưa phục vụ route/file /favicon.ico hoặc chưa khai báo icon hợp lệ.
+- Đề xuất khắc phục: Thêm file icon vào thư mục static hoặc cấu hình route/thẻ <link rel="icon" ...> cho trang.

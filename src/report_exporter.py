@@ -57,13 +57,18 @@ def build_csv_report(rows: Iterable[Mapping[str, object]]) -> bytes:
     writer = csv.DictWriter(buffer, fieldnames=CSV_FIELDNAMES)
     writer.writeheader()
     for row in rows:
+        learner = row.get("learner", row.get("user_id", ""))
+        student_name = row.get("student_name", row.get("record_date", ""))
+        duration = row.get("duration", row.get("total_minutes", 0))
+        completed = row.get("completed", row.get("completed_tasks", 0))
+        notes = row.get("notes", row.get("note", ""))
         writer.writerow({
-    "Người học": record.get("learner"),          # Thay bằng tên trường dữ liệu thực tế trong code của bạn
-    "Họ và tên": record.get("student_name"),    # Tương ứng với cột thứ 2
-    "Thời lượng (phút)": record.get("duration"),
-    "Hoàn thành": record.get("completed"),
-    "Ghi chú": record.get("notes"),
-})
+            "Người học": "" if learner is None else str(learner),
+            "Họ và tên": "" if student_name is None else str(student_name),
+            "Thời lượng (phút)": "" if duration is None else str(duration),
+            "Hoàn thành": "" if completed is None else str(completed),
+            "Ghi chú": "" if notes is None else str(notes),
+        })
     return buffer.getvalue().encode("utf-8-sig")
 
 
@@ -122,6 +127,8 @@ def export_to_csv(
 
     path.write_bytes(buffer.getvalue().encode("utf-8-sig"))
     return str(path)
+
+
 def export_to_pdf(
     records: Iterable[Mapping[str, object]],
     output_path: str,
@@ -265,3 +272,24 @@ def report_exporter(
     if fmt == "pdf":
         return export_to_pdf(records, output_path, username=owner, font_path=font_path)
     raise ValueError(f"Định dạng không được hỗ trợ: {export_format}")
+def _normalize_streak_info(streak_data: dict | None = None) -> tuple[int, int]:
+    """Trích xuất (current_streak, longest_streak) an toàn với giá trị mặc định 0."""
+    if not streak_data:
+        return 0, 0
+    current_streak = int(streak_data.get("current_streak", 0) or 0)
+    longest_streak = int(streak_data.get("longest_streak", 0) or 0)
+    return current_streak, max(longest_streak, current_streak)
+def _append_csv_streak_summary(writer, streak_data: dict | None = None) -> None:
+    """Ghi dòng thông tin Study Streak vào đầu file CSV."""
+    current_streak, longest_streak = _normalize_streak_info(streak_data)
+    writer.writerow(["Chuoi ngay hoc lien tiep (Study Streak)", f"{current_streak} ngay"])
+    writer.writerow(["Ky luc chuoi ngay hoc dai nhat", f"{longest_streak} ngay"])
+def _append_pdf_streak_line(pdf, streak_data: dict | None = None) -> None:
+    """Ghi dòng thông tin Study Streak vào nội dung file PDF."""
+    current_streak, longest_streak = _normalize_streak_info(streak_data)
+    pdf.cell(
+        0,
+        8,
+        txt=f"Chuoi ngay hoc lien tiep (Study Streak): {current_streak} ngay (Ky luc: {longest_streak} ngay)",
+        ln=True,
+    )

@@ -1,0 +1,10 @@
+[BUG-06] Không lưu được phiên học Pomodoro khi hoàn tất phiên tập trung (404 Not Found)
+- User Story: US18 - Kiểm thử End-to-End (Sprint 3)
+- Người kiểm thử: TV6
+- Ngày kiểm thử: 07-08/12/2026
+- Môi trường: Render Cloud (https://studypacing-com.onrender.com)
+- Endpoint / Vị trí lỗi: POST /api/sessions và trang /dashboard
+- Mức độ: Major
+- Hiện tượng: Khi hoàn tất phiên TẬP TRUNG (1P), hệ thống gửi POST /api/sessions bị lỗi HTTP 404 Not Found; mở /dashboard hiển thị "Chưa có dữ liệu phiên học nào".
+- Nguyên nhân gốc rễ: Route ghi nhận phiên học POST /api/sessions chưa được đăng ký hoặc thiếu trên bản deploy Render.
+- Đề xuất khắc phục: Bổ sung/kiểm tra route POST /api/sessions ở backend và kiểm tra luồng lưu dữ liệu vào bảng phiên học.
