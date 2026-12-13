@@ -43,6 +43,28 @@
     return '<span class="badge bg-light text-dark border">Chưa làm</span>';
   }
 
+  // ----- Cảnh báo quá hạn (US21) -----
+  // Các trạng thái được coi là đã hoàn thành (Completed là giá trị trong CSDL)
+  const FINISHED_STATUSES = ["Completed", "Done"];
+
+  // Ngày hôm nay theo giờ máy người dùng, dạng YYYY-MM-DD.
+  // Không dùng toISOString() vì nó trả về giờ UTC, dễ lệch ngày vào buổi tối ở Việt Nam.
+  function todayLocalISO(now = new Date()) {
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${now.getFullYear()}-${month}-${day}`;
+  }
+
+  // Task quá hạn: chưa hoàn thành và có hạn chót TRƯỚC ngày hôm nay
+  function isOverdue(task, today = todayLocalISO()) {
+    if (!task || !task.due_date || FINISHED_STATUSES.includes(task.status)) {
+      return false;
+    }
+    return String(task.due_date).slice(0, 10) < today;
+  }
+
+  // Mở ra ngoài để kiểm tra nhanh trong Console
+  window.isTaskOverdue = isOverdue;
   function syncPomodoroTaskDropdown(tasks) {
     if (!pomoTaskSelect) return;
     const prevValue = pomoTaskSelect.value;
