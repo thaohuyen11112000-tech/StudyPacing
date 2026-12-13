@@ -2,6 +2,7 @@
 <link rel="stylesheet" href="{{ url_for('static', path='css/pomodoro-themes.css') }}" />
 <link rel="stylesheet" href="{{ url_for('static', path='css/pomodoro-pastel.css') }}" />
 <link rel="stylesheet" href="{{ url_for('static', path='css/pomodoro-card.css') }}" />
+<link rel="stylesheet" href="{{ url_for('static', path='css/pacing-suggestion.css') }}" />
 
 <section id="pomo-ui-section" class="pomo-ui-wrapper my-4" data-pomo-theme="midnight-indigo" aria-label="Giao diện đồng hồ Pomodoro">
   <div class="pomo-pastel-bg" aria-hidden="true">
@@ -71,6 +72,8 @@
   </div>
 
   <div id="pomoStatusText" class="pomo-subtext text-center mb-3">Sẵn sàng</div>
+
+  {% include "pacing_suggestion.html" %}
 
   <!-- Chọn bài tập đang học & mức năng lượng -->
   <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 mb-4 position-relative" style="z-index: 2;">
