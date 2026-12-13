@@ -1,8 +1,5 @@
 """Repository độc lập cho bảng pacing_logs."""
 
-import sqlite3
-from typing import Optional
-
 from src.repositories.db_helper import transaction
 from src.repositories.errors import ValidationError
 
@@ -14,7 +11,7 @@ def create_pacing_log(
     energy_level: int,
     work_minutes: int,
     break_minutes: int,
-    conn: Optional[sqlite3.Connection] = None,
+    conn=None,
 ) -> int:
     """Lưu một bản ghi điều tiết nhịp học và trả về log_id."""
     if user_id <= 0:
