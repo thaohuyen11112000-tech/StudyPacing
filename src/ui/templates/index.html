@@ -201,7 +201,7 @@
   <script src="/static/js/pomodoro-timer.js"></script>
   <script src="/static/js/pacing-ac3.js"></script>
   <style>
-    /* Bung tràn toàn màn hình, ẩn hoàn toàn thanh cuộn dọc */
+    /* Bung tràn toàn màn hình, cho phép cuộn dọc khi nội dung vượt chiều cao khung nhìn */
     .pomodoro-fullscreen-active {
       position: fixed !important;
       top: 0 !important;
@@ -212,21 +212,21 @@
       height: 100vh !important;
       max-width: none !important;
       margin: 0 !important;
-      padding: 16px !important;
+      padding: 20px 24px 76px !important;
       border-radius: 0 !important;
       z-index: 99999 !important;
       display: flex !important;
       flex-direction: column !important;
-      justify-content: center !important;
+      justify-content: flex-start !important;
       align-items: center !important;
-      overflow: hidden !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
     }
 
     .pomodoro-fullscreen-active::-webkit-scrollbar,
     body.is-pomodoro-fs::-webkit-scrollbar {
-      display: none !important;
-      width: 0 !important;
-      height: 0 !important;
+      width: 6px;
+      height: 6px;
     }
 
     #btnExitPomodoroFS {
