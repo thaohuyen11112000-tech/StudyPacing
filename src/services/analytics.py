@@ -239,3 +239,45 @@ def calculate_study_streak(user_id: int) -> Dict[str, int]:
         "current_streak": current_streak,
         "longest_streak": max(longest_streak, current_streak),
     }
+
+
+def _format_top_task_row(row) -> dict:
+    """Chuẩn hóa một bản ghi task (tuple hoặc dict/Row) thành dict đồng nhất."""
+    if isinstance(row, (tuple, list)):
+        task_id, title, priority, status, mins = row
+    else:
+        task_id = row["task_id"]
+        title = row["title"]
+        priority = row["priority"]
+        status = row["status"]
+        mins = row["completed_minutes"]
+
+    minutes_int = int(mins or 0)
+    return {
+        "id": task_id,
+        "title": title,
+        "priority": priority,
+        "status": status,
+        "completed_minutes": minutes_int,
+        "completed_hours": round(minutes_int / 60.0, 2),
+    }
+
+
+def get_top_tasks(user_id: int, limit: int = 5) -> list[dict]:
+    """Lấy danh sách Top bài tập có tổng thời gian hoàn thành cao nhất."""
+    query = """
+        SELECT
+            task_id,
+            title,
+            priority,
+            status,
+            COALESCE(completed_minutes, 0) AS completed_minutes
+        FROM tasks
+        WHERE user_id = ?
+          AND COALESCE(completed_minutes, 0) > 0
+        ORDER BY completed_minutes DESC, task_id ASC
+        LIMIT ?
+    """
+    with get_db_connection() as conn:
+        rows = conn.execute(query, (user_id, limit)).fetchall()
+    return [_format_top_task_row(row) for row in rows]

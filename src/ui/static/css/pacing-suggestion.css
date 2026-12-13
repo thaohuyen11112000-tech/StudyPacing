@@ -1,0 +1,32 @@
+.pacing-suggestion-box {
+  max-width: 520px;
+  margin: 0 auto 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--pomo-border, #d9deea);
+  border-radius: 1rem;
+  background: var(--pomo-card, rgba(255, 255, 255, 0.82));
+  color: var(--pomo-text, #26324b);
+  box-shadow: 0 8px 24px rgba(35, 45, 76, 0.08);
+  position: relative;
+  z-index: 2;
+}
+
+.pacing-suggestion-heading {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.72;
+  margin-bottom: 0.25rem;
+}
+
+.pacing-suggestion-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.65rem;
+}
+
+.pacing-suggestion-content strong {
+  color: var(--pomo-accent-1, #6366f1);
+}

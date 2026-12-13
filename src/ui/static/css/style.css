@@ -230,3 +230,20 @@ body.is-pomodoro-fs .sound-panel #btn-test-bell:hover,
     max-width: 100%;
   }
 }
+/* ===== US22: Fix dropdown arrow overlap on both desktop and mobile ===== */
+#pomoTaskSelect,
+#pomoEnergySelect {
+  min-width: 210px;
+  max-width: 280px;
+  padding-right: 2.35rem !important;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 576px) {
+  #pomoTaskSelect,
+  #pomoEnergySelect {
+    width: 100% !important;
+    max-width: 100%;
+    padding-right: 2.35rem !important;
+  }
+}

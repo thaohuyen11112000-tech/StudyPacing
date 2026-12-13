@@ -1,69 +1,81 @@
-import os
-import sys
+import sqlite3
 import pytest
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from config import database
+from src.services import auth_service
 
-from src.services.auth_service import AuthService
+
+@pytest.fixture
+def temp_auth_db(tmp_path, monkeypatch):
+    db_path = tmp_path / "test_auth.db"
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(
+            """
+            CREATE TABLE users (
+                user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username VARCHAR(100) NOT NULL,
+                email VARCHAR(150) NOT NULL,
+                password_hash TEXT NOT NULL DEFAULT '',
+                daily_goal_minutes INTEGER DEFAULT 180,
+                sound_type VARCHAR(20) DEFAULT 'none',
+                sound_volume INTEGER DEFAULT 50,
+                bell_enabled BOOLEAN DEFAULT 1
+            )
+            """
+        )
+        conn.execute("CREATE UNIQUE INDEX idx_users_email_unique ON users(email)")
+        conn.commit()
+
+    monkeypatch.setattr(database, "DB_PATH", str(db_path))
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    return db_path
 
 
-def test_register_success_and_hash_password():
-    auth = AuthService()
-    res = auth.register("User@Example.com", "matkhau123", "Nguyen Van A")
-
+def test_register_success_and_hash_password(temp_auth_db):
+    res = auth_service.register_user("Nguyen Van A", "User@Example.com", "matkhau123", 180)
     assert res["success"] is True
-    assert res["user"]["email"] == "user@example.com"
-    assert res["user"]["full_name"] == "Nguyen Van A"
-    saved_user = auth._users_by_email["user@example.com"]
-    assert saved_user["password_hash"] != "matkhau123"
+
+    with sqlite3.connect(temp_auth_db) as conn:
+        row = conn.execute(
+            "SELECT username, email, password_hash FROM users WHERE email = ?",
+            ("user@example.com",),
+        ).fetchone()
+    assert row is not None
+    assert row[0] == "Nguyen Van A"
+    assert row[1] == "user@example.com"
+    assert row[2] != "matkhau123"
 
 
 @pytest.mark.parametrize(
-    "email,password",
+    "username,email,password",
     [
-        ("", "123456"),
-        ("user@example.com", ""),
-        ("email-sai-dinh-dang", "123456"),
-        ("user@example.com", "12345"),
+        ("", "user@example.com", "123456"),
+        ("User A", "", "123456"),
+        ("User A", "email-sai-dinh-dang", "123456"),
+        ("User A", "user@example.com", "123"),
     ],
 )
-def test_register_invalid_inputs(email, password):
-    auth = AuthService()
-    res = auth.register(email, password)
+def test_register_invalid_inputs(temp_auth_db, username, email, password):
+    res = auth_service.register_user(username, email, password, 180)
     assert res["success"] is False
-    assert "error" in res
 
 
-def test_register_duplicate_email():
-    auth = AuthService()
-    auth.register("test@gmail.com", "123456")
-    res = auth.register("TEST@gmail.com", "654321")
+def test_register_duplicate_email(temp_auth_db):
+    first = auth_service.register_user("User 1", "test@gmail.com", "123456", 180)
+    assert first["success"] is True
 
-    assert res["success"] is False
-    assert "đã được sử dụng" in res["error"]
-
-
-def test_login_verify_and_logout_flow():
-    auth = AuthService()
-    auth.register("hocvien@gmail.com", "secret123", "Hoc Vien")
-
-    login_res = auth.login("hocvien@gmail.com", "secret123")
-    assert login_res["success"] is True
-    token = login_res["token"]
-
-    session_info = auth.verify_session(token)
-    assert session_info is not None
-    assert session_info["email"] == "hocvien@gmail.com"
-
-    assert auth.logout(token) is True
-    assert auth.verify_session(token) is None
-    assert auth.logout(token) is False
+    dup = auth_service.register_user("User 2", "TEST@gmail.com", "654321", 180)
+    assert dup["success"] is False
 
 
-def test_login_wrong_credentials():
-    auth = AuthService()
-    auth.register("hocvien@gmail.com", "secret123")
+def test_login_success_and_wrong_credentials(temp_auth_db):
+    reg = auth_service.register_user("Hoc Vien", "hocvien@gmail.com", "secret123", 180)
+    assert reg["success"] is True
 
-    assert auth.login("hocvien@gmail.com", "sai_pass")["success"] is False
-    assert auth.login("khong_ton_tai@gmail.com", "secret123")["success"] is False
-    assert auth.login("", "")["success"] is False
+    ok = auth_service.login_user("hocvien@gmail.com", "secret123")
+    assert ok["success"] is True
+    assert ok["user"]["email"] == "hocvien@gmail.com"
+
+    assert auth_service.login_user("hocvien@gmail.com", "sai_pass")["success"] is False
+    assert auth_service.login_user("khong_ton_tai@gmail.com", "secret123")["success"] is False
+    assert auth_service.login_user("", "")["success"] is False

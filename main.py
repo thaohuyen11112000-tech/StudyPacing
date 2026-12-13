@@ -11,8 +11,13 @@ import uvicorn
 from config.database import get_db_connection, is_postgres
 from src.api.task_routes import router as task_router
 from src.api.user_routes import router as user_router
+from src.api.pacing_routes import router as pacing_router
 from src.report_exporter import export_to_csv, export_to_pdf, validate_export_params
-from src.services.analytics import get_dashboard_chart_data
+from src.services.analytics import (
+    calculate_study_streak,
+    get_dashboard_chart_data,
+    get_top_tasks,
+)
 from src.services.auth_service import login_user, register_user
 
 app = FastAPI(title="StudyPacing System API & Web")
@@ -64,6 +69,7 @@ async def download_android_apk():
 templates = Jinja2Templates(directory="src/ui/templates")
 app.include_router(task_router)
 app.include_router(user_router)
+app.include_router(pacing_router)
 
 
 def _ensure_auth_schema():
@@ -75,6 +81,17 @@ def _ensure_auth_schema():
                 conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS sound_volume INTEGER DEFAULT 50")
                 conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS bell_enabled BOOLEAN DEFAULT TRUE")
                 conn.execute("ALTER TABLE study_sessions ADD COLUMN IF NOT EXISTS start_time VARCHAR(10)")
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS pacing_logs (
+                        log_id SERIAL PRIMARY KEY,
+                        user_id INTEGER NOT NULL,
+                        session_id INTEGER,
+                        record_date VARCHAR(20) NOT NULL,
+                        energy_level INTEGER NOT NULL CHECK (energy_level BETWEEN 1 AND 5),
+                        work_minutes INTEGER NOT NULL CHECK (work_minutes > 0),
+                        break_minutes INTEGER NOT NULL CHECK (break_minutes >= 0)
+                    )
+                """)
             else:
                 conn.execute("""
                     CREATE TABLE IF NOT EXISTS users (
@@ -122,6 +139,19 @@ def _ensure_auth_schema():
                         start_time VARCHAR(10),
                         session_hour INTEGER,
                         record_date VARCHAR(20) NOT NULL
+                    )
+                """)
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS pacing_logs (
+                        log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        session_id INTEGER,
+                        record_date VARCHAR(20) NOT NULL,
+                        energy_level INTEGER NOT NULL CHECK (energy_level BETWEEN 1 AND 5),
+                        work_minutes INTEGER NOT NULL CHECK (work_minutes > 0),
+                        break_minutes INTEGER NOT NULL CHECK (break_minutes >= 0),
+                        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+                        FOREIGN KEY (session_id) REFERENCES study_sessions(session_id) ON DELETE SET NULL
                     )
                 """)
                 session_cols = [row[1] for row in conn.execute("PRAGMA table_info(study_sessions)").fetchall()]
@@ -250,12 +280,6 @@ async def dashboard(request: Request):
     if not user:
         return RedirectResponse(url="/login", status_code=302)
     uid = user["user_id"]
- feat/us23-streak-top-tasks
-    with get_db_connection() as conn:
-        chart_data = get_dashboard_chart_data(conn, uid)
-    streak_data = calculate_study_streak(uid)
-    top_tasks = get_top_tasks(uid, limit=5)
-
     chart_data = get_dashboard_chart_data(uid)
 
  main
@@ -271,6 +295,8 @@ async def dashboard(request: Request):
             "date_labels": chart_data.get("date_labels", chart_data.get("labels", [])),
             "date_values": chart_data.get("date_values", chart_data.get("daily_minutes", [])),
             "golden_hour": chart_data.get("golden_hour"),
+            "streak_data": streak_data,
+            "top_tasks": top_tasks,
         },
     )
 
