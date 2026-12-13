@@ -309,8 +309,9 @@ async def get_golden_hours_api(request: Request):
     uid = user["user_id"]
     chart_data = get_dashboard_chart_data(uid)
     return {"user_id": uid, **chart_data}
-  
- class PacingLogRequest(BaseModel):
+
+
+class PacingLogRequest(BaseModel):
     user_id: int = 1
     session_id: int | None = None
     energy_level: int = 3
