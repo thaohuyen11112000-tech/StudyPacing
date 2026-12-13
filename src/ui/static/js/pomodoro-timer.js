@@ -105,7 +105,7 @@
       const selectedTaskId = taskSelect && taskSelect.value ? Number(taskSelect.value) : null;
 
       try {
-        await fetch("/api/pacing/sessions", {
+        await fetch("/api/sessions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

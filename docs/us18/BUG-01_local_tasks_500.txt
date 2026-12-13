@@ -1,0 +1,10 @@
+[BUG-01] Lỗi 500 Internal Server Error khi tải danh sách bài tập trên môi trường Local
+- User Story: US18 - Kiểm thử End-to-End (Sprint 3)
+- Người kiểm thử: TV6
+- Ngày kiểm thử: 07-08/12/2026
+- Môi trường: Local (Windows, Python 3.15.2, FastAPI + Uvicorn - http://127.0.0.1:8000)
+- Endpoint / Vị trí lỗi: GET /api/tasks (src/api/task_routes.py, dòng 45)
+- Mức độ: Critical / Major
+- Hiện tượng: Trang chủ không tải được danh sách bài tập, DevTools báo lỗi HTTP 500 Internal Server Error.
+- Nguyên nhân gốc rễ: sqlite3.OperationalError: no such table: tasks (cơ sở dữ liệu SQLite local chưa tự động khởi tạo bảng tasks khi chạy server).
+- Đề xuất khắc phục: Bổ sung hàm khởi tạo schema SQLite (CREATE TABLE IF NOT EXISTS tasks...) khi ứng dụng FastAPI khởi động.

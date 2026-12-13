@@ -1,0 +1,10 @@
+[TC-07] Xác nhận giao diện Dashboard và chức năng xuất báo cáo CSV / PDF hoạt động bình thường
+- User Story: US18 - Kiểm thử End-to-End (Sprint 3)
+- Người kiểm thử: TV6
+- Ngày kiểm thử: 08/12/2026
+- Môi trường: Render Cloud (https://studypacing-com.onrender.com/dashboard)
+- Trạng thái: PASSED
+- Kết quả kiểm thử:
+  + Trang /dashboard (Thống Kê Hiệu Suất Tự Học) mở thành công, hiển thị bố cục và thông báo trạng thái rõ ràng.
+  + Chức năng Xuất Báo Cáo CSV tải tệp .csv thành công.
+  + Chức năng Xuất Báo Cáo PDF tải tệp .pdf thành công.

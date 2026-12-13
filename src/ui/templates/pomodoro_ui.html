@@ -2,7 +2,6 @@
 <link rel="stylesheet" href="{{ url_for('static', path='css/pomodoro-themes.css') }}" />
 <link rel="stylesheet" href="{{ url_for('static', path='css/pomodoro-pastel.css') }}" />
 <link rel="stylesheet" href="{{ url_for('static', path='css/pomodoro-card.css') }}" />
-<link rel="stylesheet" href="{{ url_for('static', path='css/pacing-suggestion.css') }}" />
 
 <section id="pomo-ui-section" class="pomo-ui-wrapper my-4" data-pomo-theme="midnight-indigo" aria-label="Giao diện đồng hồ Pomodoro">
   <div class="pomo-pastel-bg" aria-hidden="true">
@@ -73,8 +72,6 @@
 
   <div id="pomoStatusText" class="pomo-subtext text-center mb-3">Sẵn sàng</div>
 
-  {% include "pacing_suggestion.html" %}
-
   <!-- Chọn bài tập đang học & mức năng lượng -->
   <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 mb-4 position-relative" style="z-index: 2;">
     <div class="d-flex align-items-center gap-2">
@@ -101,4 +98,232 @@
     <button type="button" id="pomoBtnPause" class="btn pomo-btn-sub px-4 py-2">⏸ Tạm dừng</button>
     <button type="button" id="pomoBtnReset" class="btn pomo-btn-sub px-4 py-2">↺ Đặt lại</button>
   </div>
+
+  <!-- Thanh điều khiển âm thanh Pomodoro (US19 + US22) -->
+  <div id="sound-control-panel" class="sound-panel mt-3 mx-auto p-2 px-3 rounded-3 text-start position-relative" style="max-width: 560px; z-index: 2;">
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
+      <span class="fw-semibold small">Âm thanh &amp; Chuông báo</span>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" id="btn-test-bell" class="btn btn-sm btn-outline-secondary py-0 px-2">
+          Nghe thử chuông
+        </button>
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" id="toggle-bell-sound" checked />
+          <label class="form-check-label small" for="toggle-bell-sound">Chuông</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-sm-6">
+        <label for="ambient-sound-select" class="visually-hidden">Chọn âm thanh nền</label>
+        <select id="ambient-sound-select" class="form-select form-select-sm">
+          <option value="none" selected>Tắt nhạc nền</option>
+          <option value="rain">Tiếng mưa rơi</option>
+          <option value="brown-noise">Tiếng ồn nâu (Brown Noise)</option>
+        </select>
+      </div>
+      <div class="col-12 col-sm-6 d-flex align-items-center gap-2">
+        <label for="sound-volume-slider" class="small mb-0 text-nowrap">Âm lượng</label>
+        <input type="range" class="form-range" id="sound-volume-slider" min="0" max="100" value="60" />
+        <span id="sound-volume-value" class="small fw-semibold text-nowrap" style="min-width: 36px;">60%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Khung gợi ý Pacing gọn dạng thanh ngang (US20 + US22) -->
+  <div id="pacing-suggestion-box" class="pacing-box mt-2 mx-auto py-2 px-3 rounded-3 text-start position-relative" style="max-width: 560px; z-index: 2;">
+    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="badge pacing-badge">Gợi ý Pacing</span>
+        <span id="pacing-suggestion-text" class="small fw-medium">
+          Gợi ý nghỉ 5 phút để phục hồi tập trung.
+        </span>
+      </div>
+      <button type="button" id="btn-apply-pacing-break" class="btn btn-sm pacing-apply-btn py-1 px-2">
+        Áp dụng giờ nghỉ
+      </button>
+    </div>
+  </div>
 </section>
+
+<script>
+(() => {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+  let masterGain = null;
+  let ambientNode = null;
+
+  const selectEl = document.getElementById("ambient-sound-select");
+  const sliderEl = document.getElementById("sound-volume-slider");
+  const valueEl = document.getElementById("sound-volume-value");
+  const bellBtn = document.getElementById("btn-test-bell");
+  const bellToggle = document.getElementById("toggle-bell-sound");
+  const panelEl = document.getElementById("sound-control-panel");
+  const applyBreakBtn = document.getElementById("btn-apply-pacing-break");
+  const statusEl = document.getElementById("pomoStatusText");
+
+  function ensureAudioContext() {
+    if (!AudioCtx) return null;
+    if (!audioCtx) {
+      audioCtx = new AudioCtx();
+      masterGain = audioCtx.createGain();
+      const vol = sliderEl ? Number(sliderEl.value || 60) / 100 : 0.6;
+      masterGain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function stopAmbient() {
+    if (ambientNode) {
+      try { ambientNode.stop(); } catch (_) {}
+      try { ambientNode.disconnect(); } catch (_) {}
+      ambientNode = null;
+    }
+    if (panelEl) panelEl.classList.remove("is-playing");
+  }
+
+  function createNoiseBuffer(ctx, type) {
+    const bufferSize = ctx.sampleRate * 3;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    if (type === "brown-noise") {
+      let lastOut = 0.0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = data[i];
+        data[i] *= 2.5;
+      }
+    } else {
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+    }
+    return buffer;
+  }
+
+  function startAmbient(mode) {
+    stopAmbient();
+    if (!mode || mode === "none") return;
+
+    const ctx = ensureAudioContext();
+    if (!ctx || !masterGain) return;
+
+    const source = ctx.createBufferSource();
+    source.buffer = createNoiseBuffer(ctx, mode);
+    source.loop = true;
+
+    if (mode === "rain") {
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(1100, ctx.currentTime);
+      filter.Q.setValueAtTime(0.6, ctx.currentTime);
+
+      const rainGain = ctx.createGain();
+      rainGain.gain.setValueAtTime(0.45, ctx.currentTime);
+
+      source.connect(filter);
+      filter.connect(rainGain);
+      rainGain.connect(masterGain);
+    } else {
+      const brownGain = ctx.createGain();
+      brownGain.gain.setValueAtTime(0.55, ctx.currentTime);
+      source.connect(brownGain);
+      brownGain.connect(masterGain);
+    }
+
+    source.start();
+    ambientNode = source;
+    if (panelEl) panelEl.classList.add("is-playing");
+  }
+
+  function playBell() {
+    if (bellToggle && !bellToggle.checked) return;
+    const ctx = ensureAudioContext();
+    if (!ctx || !masterGain) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, now);
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + 0.65);
+  }
+
+  if (sliderEl) {
+    sliderEl.addEventListener("input", () => {
+      const val = Number(sliderEl.value || 0);
+      if (valueEl) valueEl.textContent = `${val}%`;
+      if (masterGain && audioCtx) {
+        masterGain.gain.setValueAtTime(val / 100, audioCtx.currentTime);
+      }
+    });
+  }
+
+  if (selectEl) {
+    selectEl.addEventListener("change", () => {
+      startAmbient(selectEl.value);
+    });
+  }
+
+  if (bellBtn) {
+    bellBtn.addEventListener("click", () => {
+      playBell();
+    });
+  }
+
+  const pacingTextEl = document.getElementById("pacing-suggestion-text");
+  const energySelectEl = document.getElementById("pomoEnergySelect");
+
+  function getPacingSuggestion(energyLevel) {
+    if (energyLevel === 1) {
+      return { minutes: 15, text: "Gợi ý nghỉ 15 phút để phục hồi." };
+    }
+    if (energyLevel === 2) {
+      return { minutes: 10, text: "Gợi ý nghỉ 10–15 phút để phục hồi." };
+    }
+    if (energyLevel === 3) {
+      return { minutes: 5, text: "Gợi ý nghỉ 5 phút để duy trì tập trung." };
+    }
+    return { minutes: 5, text: "Nghỉ 5 phút hoặc tiếp tục chuỗi học." };
+  }
+
+  function updatePacingSuggestion() {
+    if (!energySelectEl) return;
+    const energyLevel = Number(energySelectEl.value);
+    const suggestion = getPacingSuggestion(energyLevel);
+    window.pacingBreakMinutes = suggestion.minutes;
+    if (pacingTextEl) pacingTextEl.textContent = suggestion.text;
+  }
+
+  if (energySelectEl) {
+    energySelectEl.addEventListener("change", updatePacingSuggestion);
+  }
+
+  if (applyBreakBtn && statusEl) {
+    applyBreakBtn.addEventListener("click", () => {
+      updatePacingSuggestion();
+      const minutes = window.pacingBreakMinutes || 5;
+      document.dispatchEvent(
+        new CustomEvent("pacing:apply-break", { detail: { minutes } })
+      );
+      statusEl.textContent = `Đã áp dụng gợi ý nghỉ ${minutes} phút`;
+    });
+  }
+
+  updatePacingSuggestion();
+})();
+</script>

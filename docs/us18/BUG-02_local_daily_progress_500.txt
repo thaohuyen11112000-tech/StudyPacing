@@ -1,0 +1,10 @@
+[BUG-02] Lỗi 500 Internal Server Error khi tải tiến độ tự học trong ngày trên Local
+- User Story: US18 - Kiểm thử End-to-End (Sprint 3)
+- Người kiểm thử: TV6
+- Ngày kiểm thử: 07-08/12/2026
+- Môi trường: Local (Windows, Python 3.15.2, FastAPI + Uvicorn - http://127.0.0.1:8000)
+- Endpoint / Vị trí lỗi: GET /api/daily-progress (src/api/task_routes.py, dòng 56)
+- Mức độ: Critical / Major
+- Hiện tượng: API lấy tiến độ học tập hằng ngày thất bại với mã lỗi HTTP 500 Internal Server Error.
+- Nguyên nhân gốc rễ: sqlite3.OperationalError: no such table: study_sessions (bảng study_sessions chưa được khởi tạo tự động trong SQLite local).
+- Đề xuất khắc phục: Tự động chạy lệnh khởi tạo bảng study_sessions (CREATE TABLE IF NOT EXISTS study_sessions...) khi khởi động ứng dụng.
