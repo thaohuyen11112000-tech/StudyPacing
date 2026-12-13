@@ -16,20 +16,15 @@ import unicodedata
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
-from config.database import get_db_connection
+from config.database import get_db_connection, is_postgres
 from src.repositories import pacing_repo
 
 router = APIRouter(prefix="/api", tags=["tasks"])
 
-TaskStatus = Literal["Pending", "In Progress", "Completed"]
+TaskStatus = Literal["Pending", "In Progress", "Completed", "Todo", "Doing", "Done"]
 TaskPriority = Literal["High", "Medium", "Low"]
 
 DEFAULT_DAILY_GOAL_MINUTES = 180
-
-TASK_COLUMNS = """
-    task_id, user_id, title, description, due_date,
-    priority, status, completed_minutes
-"""
 
 TASK_ORDER_BY = """
     ORDER BY
@@ -45,6 +40,12 @@ STUDIED_TODAY_SQL = """
 """
 
 DAILY_GOAL_SQL = "SELECT daily_goal_minutes FROM users WHERE user_id = ?"
+
+_STATUS_TO_LEGACY = {
+    "Pending": "Todo",
+    "In Progress": "Doing",
+    "Completed": "Done",
+}
 
 
 def fold_text(text) -> str:
@@ -64,6 +65,26 @@ def _resolve_user_id(request: Request) -> int:
     return int(session_uid)
 
 
+def _get_tasks_pk_col(conn) -> str:
+    """Nhận diện tên cột khóa chính thực tế của bảng tasks ('task_id' hoặc 'id')."""
+    try:
+        if is_postgres():
+            rows = conn.execute(
+                "SELECT column_name FROM information_schema.columns WHERE table_name = 'tasks'"
+            ).fetchall()
+            cols = {r[0] if not hasattr(r, "keys") else r["column_name"] for r in rows}
+        else:
+            rows = conn.execute("PRAGMA table_info(tasks)").fetchall()
+            cols = {r[1] if not hasattr(r, "keys") else r["name"] for r in rows}
+        if "task_id" in cols:
+            return "task_id"
+        if "id" in cols:
+            return "id"
+    except Exception:
+        pass
+    return "task_id"
+
+
 def _calculate_study_streak(conn, uid: int) -> dict:
     """Tính chuỗi ngày học liên tiếp (current_streak, longest_streak) và huy hiệu động lực."""
     rows = conn.execute(
@@ -73,7 +94,7 @@ def _calculate_study_streak(conn, uid: int) -> dict:
 
     study_dates = set()
     for r in rows:
-        val = r[0]
+        val = r[0] if not hasattr(r, "keys") else r["record_date"]
         if not val:
             continue
         if isinstance(val, date) and not isinstance(val, datetime):
@@ -184,15 +205,22 @@ async def list_tasks(
         conditions.append("priority = ?")
         params.append(priority)
 
-    sql = f"SELECT {TASK_COLUMNS} FROM tasks WHERE {' AND '.join(conditions)} {TASK_ORDER_BY}"
-
-    with get_db_connection() as conn:
-        cursor = conn.execute(sql, params)
-        columns = [col[0] for col in cursor.description]
-        tasks = [dict(zip(columns, row)) for row in cursor.fetchall()]
-        total = conn.execute(
-            "SELECT COUNT(*) FROM tasks WHERE user_id = ?", (uid,)
-        ).fetchone()[0]
+    try:
+        with get_db_connection() as conn:
+            pk_col = _get_tasks_pk_col(conn)
+            sql = (
+                f"SELECT {pk_col} AS task_id, user_id, title, description, due_date, "
+                f"priority, status, COALESCE(completed_minutes, 0) AS completed_minutes "
+                f"FROM tasks WHERE {' AND '.join(conditions)} {TASK_ORDER_BY}"
+            )
+            cursor = conn.execute(sql, params)
+            columns = [col[0] for col in cursor.description]
+            tasks = [dict(zip(columns, row)) for row in cursor.fetchall()]
+            total = conn.execute(
+                "SELECT COUNT(*) FROM tasks WHERE user_id = ?", (uid,)
+            ).fetchone()[0]
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Lỗi lấy danh sách bài tập: {exc}") from exc
 
     search_term = fold_text(search).strip() if search else ""
     if search_term:
@@ -217,15 +245,22 @@ async def create_task(request: Request, payload: TaskCreate):
     priority = payload.priority if payload.priority in ("High", "Medium", "Low") else "Medium"
     due_date = payload.due_date.strip() if payload.due_date else None
 
-    with get_db_connection() as conn:
-        conn.execute(
-            """
-            INSERT INTO tasks (user_id, title, description, due_date, priority, status, completed_minutes)
-            VALUES (?, ?, ?, ?, ?, 'Pending', 0)
-            """,
-            (uid, title, payload.description or "", due_date, priority),
-        )
-        conn.commit()
+    sql = """
+        INSERT INTO tasks (user_id, title, description, due_date, priority, status, completed_minutes)
+        VALUES (?, ?, ?, ?, ?, ?, 0)
+    """
+    try:
+        with get_db_connection() as conn:
+            try:
+                conn.execute(sql, (uid, title, payload.description or "", due_date, priority, "Pending"))
+            except Exception as inner_exc:
+                if "CHECK constraint failed" in str(inner_exc) or "status" in str(inner_exc).lower():
+                    conn.execute(sql, (uid, title, payload.description or "", due_date, priority, "Todo"))
+                else:
+                    raise
+            conn.commit()
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Lỗi lưu bài tập: {exc}") from exc
     return {"message": "Đã tạo bài tập mới thành công", "user_id": uid}
 
 
@@ -233,9 +268,11 @@ async def create_task(request: Request, payload: TaskCreate):
 async def update_task(request: Request, task_id: int, payload: TaskUpdate):
     """Cập nhật thông tin hoặc trạng thái Hoàn thành của bài tập."""
     uid = _resolve_user_id(request)
+    allowed_statuses = ("Pending", "In Progress", "Completed", "Todo", "Doing", "Done")
     with get_db_connection() as conn:
+        pk_col = _get_tasks_pk_col(conn)
         row = conn.execute(
-            "SELECT title, description, due_date, priority, status FROM tasks WHERE task_id = ? AND user_id = ?",
+            f"SELECT title, description, due_date, priority, status FROM tasks WHERE {pk_col} = ? AND user_id = ?",
             (task_id, uid),
         ).fetchone()
         if not row:
@@ -247,16 +284,21 @@ async def update_task(request: Request, task_id: int, payload: TaskUpdate):
         new_desc = payload.description if payload.description is not None else row[1]
         new_due = payload.due_date if payload.due_date is not None else row[2]
         new_prio = payload.priority if payload.priority in ("High", "Medium", "Low") else row[3]
-        new_status = payload.status if payload.status in ("Pending", "In Progress", "Completed") else row[4]
+        new_status = payload.status if payload.status in allowed_statuses else row[4]
 
-        conn.execute(
-            """
+        update_sql = f"""
             UPDATE tasks
             SET title = ?, description = ?, due_date = ?, priority = ?, status = ?
-            WHERE task_id = ? AND user_id = ?
-            """,
-            (new_title, new_desc, new_due, new_prio, new_status, task_id, uid),
-        )
+            WHERE {pk_col} = ? AND user_id = ?
+        """
+        try:
+            conn.execute(update_sql, (new_title, new_desc, new_due, new_prio, new_status, task_id, uid))
+        except Exception as inner_exc:
+            mapped_status = _STATUS_TO_LEGACY.get(new_status, new_status)
+            if "CHECK constraint failed" in str(inner_exc) and mapped_status != new_status:
+                conn.execute(update_sql, (new_title, new_desc, new_due, new_prio, mapped_status, task_id, uid))
+            else:
+                raise
         conn.commit()
     return {"message": "Đã cập nhật bài tập", "task_id": task_id}
 
@@ -266,7 +308,8 @@ async def delete_task(request: Request, task_id: int):
     """Xóa bài tập khỏi danh sách."""
     uid = _resolve_user_id(request)
     with get_db_connection() as conn:
-        conn.execute("DELETE FROM tasks WHERE task_id = ? AND user_id = ?", (task_id, uid))
+        pk_col = _get_tasks_pk_col(conn)
+        conn.execute(f"DELETE FROM tasks WHERE {pk_col} = ? AND user_id = ?", (task_id, uid))
         conn.commit()
     return {"message": "Đã xóa bài tập", "task_id": task_id}
 
@@ -320,10 +363,11 @@ async def create_study_session(request: Request, payload: SessionCreate):
 
     try:
         with get_db_connection() as conn:
+            pk_col = _get_tasks_pk_col(conn)
             valid_task_id = None
             if payload.task_id:
                 task_owner = conn.execute(
-                    "SELECT task_id FROM tasks WHERE task_id = ? AND user_id = ?",
+                    f"SELECT {pk_col} FROM tasks WHERE {pk_col} = ? AND user_id = ?",
                     (payload.task_id, uid),
                 ).fetchone()
                 if not task_owner:
@@ -376,8 +420,26 @@ async def create_study_session(request: Request, payload: SessionCreate):
 
             if valid_task_id:
                 conn.execute(
-                    "UPDATE tasks SET completed_minutes = COALESCE(completed_minutes, 0) + ? WHERE task_id = ? AND user_id = ?",
+                    f"UPDATE tasks SET completed_minutes = COALESCE(completed_minutes, 0) + ?, status = 'In Progress' WHERE {pk_col} = ? AND user_id = ?",
                     (payload.duration_minutes, valid_task_id, uid),
+                )
+
+            session_cur = conn.execute(
+                "SELECT session_id FROM study_sessions WHERE user_id = ? AND record_date = ? AND duration_minutes = ?"
+                " ORDER BY session_id DESC",
+                (uid, today_str, payload.duration_minutes),
+            )
+            session_row = session_cur.fetchone()
+            if session_row:
+                session_id = session_row[0] if not hasattr(session_row, "keys") else session_row["session_id"]
+                pacing_repo.create_pacing_log(
+                    user_id=uid,
+                    session_id=int(session_id),
+                    record_date=today_str,
+                    energy_level=payload.energy_level or 3,
+                    work_minutes=payload.duration_minutes,
+                    break_minutes=payload.break_minutes if payload.break_minutes is not None else 5,
+                    conn=conn,
                 )
             conn.commit()
     except HTTPException:
