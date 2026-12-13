@@ -70,7 +70,7 @@
     const prevValue = pomoTaskSelect.value;
     pomoTaskSelect.innerHTML = '<option value="">-- Học tự do (không gắn task) --</option>';
     tasks
-      .filter((t) => t.status !== "Done")
+      .filter((t) => !FINISHED_STATUSES.includes(t.status))
       .forEach((t) => {
         const opt = document.createElement("option");
         opt.value = String(t.task_id);
@@ -82,7 +82,7 @@
 
   function renderTasks(tasks) {
     cachedTasks = tasks;
-    syncPomodoroTaskDropdown(tasks);
+  
     if (!taskBody) return;
 
     if (!tasks.length) {
@@ -137,15 +137,35 @@
 
   let latestTasksRequest = 0;
 
+  // Ô chọn bài tập của Pomodoro luôn lấy đủ Task chưa hoàn thành,
+  // không bị thu hẹp theo bộ lọc của bảng
+  async function loadPomodoroTasks() {
+    try {
+      const res = await fetch("/api/tasks");
+      if (!res.ok) return;
+      const data = await res.json();
+      syncPomodoroTaskDropdown(data.tasks || []);
+    } catch (err) {
+      console.error("Lỗi tải danh sách bài tập cho Pomodoro:", err);
+    }
+  }
+
   async function loadTasks() {
     const requestId = ++latestTasksRequest;
+    const url = buildTasksUrl();
     try {
-      const res = await fetch(buildTasksUrl());
+      const res = await fetch(url);
       if (!res.ok) return;
       const data = await res.json();
       // Bỏ qua kết quả cũ nếu đã có yêu cầu mới hơn (khi gõ nhanh)
       if (requestId !== latestTasksRequest) return;
-      renderTasks(data.tasks || []);
+      const tasks = data.tasks || [];
+      renderTasks(tasks);
+      if (url === "/api/tasks") {
+        syncPomodoroTaskDropdown(tasks); // không lọc: dùng luôn kết quả này
+      } else {
+        loadPomodoroTasks(); // đang lọc: tải riêng danh sách đầy đủ
+      }
     } catch (err) {
       console.error("Lỗi tải danh sách bài tập:", err);
     }
