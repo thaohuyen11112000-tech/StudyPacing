@@ -1,0 +1,49 @@
+.pacing-suggestion-box {
+  max-width: 520px;
+  margin: 0 auto 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--pomo-border);
+  border-radius: 1rem;
+  background: var(--pomo-chip);
+  color: var(--pomo-text);
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  box-shadow: 0 8px 24px var(--pomo-glow);
+}
+
+.pacing-suggestion-box.d-none {
+  display: none;
+}
+
+.pacing-suggestion-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.65rem;
+}
+
+.pacing-suggestion-content strong {
+  color: var(--pomo-accent-1);
+}
+
+.pacing-suggestion-action {
+  border: 1px solid var(--pomo-accent-1);
+  border-radius: 999px;
+  background: var(--pomo-chip-active);
+  color: var(--pomo-btn-text);
+  font-weight: 700;
+  white-space: nowrap;
+  padding: 0.35rem 0.75rem;
+  cursor: pointer;
+}
+
+@media (max-width: 575.98px) {
+  .pacing-suggestion-box {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
