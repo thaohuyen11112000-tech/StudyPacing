@@ -12,7 +12,8 @@ from datetime import datetime, timedelta
 from typing import Optional
 
 from src.models.study_session import StudySession
-from src.repositories import pacing_repo, session_repo, task_repo
+from src.repositories import session_repo, task_repo
+from src.repositories import pacing_repo
 from src.repositories.db_helper import STATUS_IN_PROGRESS, STATUS_TODO, transaction
 from src.repositories.errors import ValidationError
 

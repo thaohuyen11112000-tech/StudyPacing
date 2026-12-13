@@ -1,12 +1,19 @@
+import re
 import sqlite3
 from werkzeug.security import generate_password_hash, check_password_hash
 from config.database import execute_query
 
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
 
 def register_user(username: str, email: str, password: str, daily_goal_minutes: int = 180) -> dict:
     """Đăng ký tài khoản mới và lưu xuống bảng users."""
-    if not username or not email or not password:
+    clean_username = (username or "").strip()
+    clean_email = (email or "").strip().lower()
+    if not clean_username or not clean_email or not password:
         return {"success": False, "message": "Vui lòng nhập đầy đủ thông tin."}
+    if not EMAIL_PATTERN.match(clean_email):
+        return {"success": False, "message": "Email không đúng định dạng."}
     if len(password) < 6:
         return {"success": False, "message": "Mật khẩu phải có ít nhất 6 ký tự."}
 
@@ -16,7 +23,7 @@ def register_user(username: str, email: str, password: str, daily_goal_minutes: 
         VALUES (?, ?, ?, ?)
     """
     try:
-        user_id = execute_query(query, (username.strip(), email.strip().lower(), hashed_pw, daily_goal_minutes))
+        user_id = execute_query(query, (clean_username, clean_email, hashed_pw, daily_goal_minutes))
         return {"success": True, "message": "Đăng ký thành công!", "user_id": user_id}
     except sqlite3.IntegrityError:
         return {"success": False, "message": "Email này đã tồn tại trên hệ thống."}

@@ -43,12 +43,34 @@
     return '<span class="badge bg-light text-dark border">Chưa làm</span>';
   }
 
+  // ----- Cảnh báo quá hạn (US21) -----
+  // Các trạng thái được coi là đã hoàn thành (Completed là giá trị trong CSDL)
+  const FINISHED_STATUSES = ["Completed", "Done"];
+
+  // Ngày hôm nay theo giờ máy người dùng, dạng YYYY-MM-DD.
+  // Không dùng toISOString() vì nó trả về giờ UTC, dễ lệch ngày vào buổi tối ở Việt Nam.
+  function todayLocalISO(now = new Date()) {
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${now.getFullYear()}-${month}-${day}`;
+  }
+
+  // Task quá hạn: chưa hoàn thành và có hạn chót TRƯỚC ngày hôm nay
+  function isOverdue(task, today = todayLocalISO()) {
+    if (!task || !task.due_date || FINISHED_STATUSES.includes(task.status)) {
+      return false;
+    }
+    return String(task.due_date).slice(0, 10) < today;
+  }
+
+  // Mở ra ngoài để kiểm tra nhanh trong Console
+  window.isTaskOverdue = isOverdue;
   function syncPomodoroTaskDropdown(tasks) {
     if (!pomoTaskSelect) return;
     const prevValue = pomoTaskSelect.value;
     pomoTaskSelect.innerHTML = '<option value="">-- Học tự do (không gắn task) --</option>';
     tasks
-      .filter((t) => t.status !== "Done")
+      .filter((t) => !FINISHED_STATUSES.includes(t.status))
       .forEach((t) => {
         const opt = document.createElement("option");
         opt.value = String(t.task_id);
@@ -60,7 +82,7 @@
 
   function renderTasks(tasks) {
     cachedTasks = tasks;
-    syncPomodoroTaskDropdown(tasks);
+  
     if (!taskBody) return;
 
     if (!tasks.length) {
@@ -73,8 +95,9 @@
         const isDone = t.status === "Done";
         const titleClass = isDone ? "text-decoration-line-through text-muted" : "fw-semibold";
         const descHtml = t.description ? `<div class="small text-muted">${escapeHtml(t.description)}</div>` : "";
+                const overdue = isOverdue(t);
         return `
-          <tr>
+                    <tr class="${overdue ? "table-danger" : ""}">
             <td>
               <input type="checkbox" class="form-check-input task-check" data-id="${t.task_id}" ${isDone ? "checked" : ""} title="Đánh dấu hoàn thành" />
             </td>
@@ -82,7 +105,10 @@
               <div class="${titleClass}">${escapeHtml(t.title)}</div>
               ${descHtml}
             </td>
-            <td class="small text-muted">${t.due_date ? escapeHtml(t.due_date) : "—"}</td>
+                   <td class="small ${overdue ? "text-danger fw-semibold" : "text-muted"}">
+              ${t.due_date ? escapeHtml(t.due_date) : "—"}
+              ${overdue ? '<span class="badge bg-danger ms-1">Quá hạn</span>' : ""}
+            </td>
             <td>${priorityBadge(t.priority)}</td>
             <td>${statusBadge(t.status)}</td>
             <td><span class="fw-semibold text-primary">${t.completed_minutes || 0}</span> phút</td>
@@ -111,15 +137,35 @@
 
   let latestTasksRequest = 0;
 
+  // Ô chọn bài tập của Pomodoro luôn lấy đủ Task chưa hoàn thành,
+  // không bị thu hẹp theo bộ lọc của bảng
+  async function loadPomodoroTasks() {
+    try {
+      const res = await fetch("/api/tasks");
+      if (!res.ok) return;
+      const data = await res.json();
+      syncPomodoroTaskDropdown(data.tasks || []);
+    } catch (err) {
+      console.error("Lỗi tải danh sách bài tập cho Pomodoro:", err);
+    }
+  }
+
   async function loadTasks() {
     const requestId = ++latestTasksRequest;
+    const url = buildTasksUrl();
     try {
-      const res = await fetch(buildTasksUrl());
+      const res = await fetch(url);
       if (!res.ok) return;
       const data = await res.json();
       // Bỏ qua kết quả cũ nếu đã có yêu cầu mới hơn (khi gõ nhanh)
       if (requestId !== latestTasksRequest) return;
-      renderTasks(data.tasks || []);
+      const tasks = data.tasks || [];
+      renderTasks(tasks);
+      if (url === "/api/tasks") {
+        syncPomodoroTaskDropdown(tasks); // không lọc: dùng luôn kết quả này
+      } else {
+        loadPomodoroTasks(); // đang lọc: tải riêng danh sách đầy đủ
+      }
     } catch (err) {
       console.error("Lỗi tải danh sách bài tập:", err);
     }
