@@ -11,6 +11,8 @@ from config.database import get_db_connection
 from src.report_exporter import export_to_csv, export_to_pdf, validate_export_params
 from src.services.analytics import get_dashboard_chart_data
 from src.api.task_routes import router as task_router
+from pydantic import BaseModel
+from src.services.pacing_service import log_and_suggest_pacing
 # 1. Khởi tạo ứng dụng FastAPI
 app = FastAPI(title="StudyPacing System API & Web")
 
@@ -59,7 +61,24 @@ async def get_golden_hours_api(user_id: int = 1):
         "user_id": user_id,
         **chart_data,
     }
+    
+class PacingLogRequest(BaseModel):
+    user_id: int = 1
+    session_id: int | None = None
+    energy_level: int = 3
+    work_minutes: int = 25
+    completed_focus_count: int = 1
 
+
+@app.post("/api/pacing/log")
+async def create_pacing_log_api(payload: PacingLogRequest):
+    return log_and_suggest_pacing(
+        user_id=payload.user_id,
+        energy_level=payload.energy_level,
+        work_minutes=payload.work_minutes,
+        completed_focus_count=payload.completed_focus_count,
+        session_id=payload.session_id,
+    )
 
 # 7. Endpoint xuất báo cáo CSV & PDF (US05)
 def _fetch_export(uid: int):
