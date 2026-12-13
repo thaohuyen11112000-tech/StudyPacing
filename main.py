@@ -270,19 +270,17 @@ async def logout(request: Request):
     return RedirectResponse(url="/login", status_code=302)
 
 
- feat/us23-streak-top-tasks
 # 3. Trang Dashboard Thống kê & Biểu đồ Khung giờ vàng
-from src.services.analytics import calculate_study_streak, get_top_tasks
- main
 @app.get("/dashboard", response_class=HTMLResponse)
 async def dashboard(request: Request):
     user = _get_logged_in_user(request)
     if not user:
         return RedirectResponse(url="/login", status_code=302)
     uid = user["user_id"]
+    streak_data = calculate_study_streak(uid)
+    top_tasks = get_top_tasks(uid, limit=5)
     chart_data = get_dashboard_chart_data(uid)
 
- main
     return templates.TemplateResponse(
         request=request,
         name="dashboard.html",
@@ -301,11 +299,7 @@ async def dashboard(request: Request):
     )
 
 
- feat/us23-streak-top-tasks
-
 # 4. API JSON dữ liệu biểu đồ (bắt buộc đúng user đang đăng nhập)
-
- main
 @app.get("/api/golden-hours")
 async def get_golden_hours_api(request: Request):
     user = _require_api_user(request)
