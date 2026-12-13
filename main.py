@@ -13,7 +13,11 @@ from src.api.task_routes import router as task_router
 from src.api.user_routes import router as user_router
 from src.api.pacing_routes import router as pacing_router
 from src.report_exporter import export_to_csv, export_to_pdf, validate_export_params
-from src.services.analytics import get_dashboard_chart_data
+from src.services.analytics import (
+    calculate_study_streak,
+    get_dashboard_chart_data,
+    get_top_tasks,
+)
 from src.services.auth_service import login_user, register_user
 
 app = FastAPI(title="StudyPacing System API & Web")
@@ -272,6 +276,8 @@ async def dashboard(request: Request):
     if not user:
         return RedirectResponse(url="/login", status_code=302)
     uid = user["user_id"]
+    streak_data = calculate_study_streak(uid)
+    top_tasks = get_top_tasks(uid, limit=5)
     chart_data = get_dashboard_chart_data(uid)
 
     return templates.TemplateResponse(
@@ -286,6 +292,8 @@ async def dashboard(request: Request):
             "date_labels": chart_data.get("date_labels", chart_data.get("labels", [])),
             "date_values": chart_data.get("date_values", chart_data.get("daily_minutes", [])),
             "golden_hour": chart_data.get("golden_hour"),
+            "streak_data": streak_data,
+            "top_tasks": top_tasks,
         },
     )
 

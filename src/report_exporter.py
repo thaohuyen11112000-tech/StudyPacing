@@ -57,13 +57,18 @@ def build_csv_report(rows: Iterable[Mapping[str, object]]) -> bytes:
     writer = csv.DictWriter(buffer, fieldnames=CSV_FIELDNAMES)
     writer.writeheader()
     for row in rows:
+        learner = row.get("learner", row.get("user_id", ""))
+        student_name = row.get("student_name", row.get("record_date", ""))
+        duration = row.get("duration", row.get("total_minutes", 0))
+        completed = row.get("completed", row.get("completed_tasks", 0))
+        notes = row.get("notes", row.get("note", ""))
         writer.writerow({
-    "Người học": record.get("learner"),          # Thay bằng tên trường dữ liệu thực tế trong code của bạn
-    "Họ và tên": record.get("student_name"),    # Tương ứng với cột thứ 2
-    "Thời lượng (phút)": record.get("duration"),
-    "Hoàn thành": record.get("completed"),
-    "Ghi chú": record.get("notes"),
-})
+            "Người học": "" if learner is None else str(learner),
+            "Họ và tên": "" if student_name is None else str(student_name),
+            "Thời lượng (phút)": "" if duration is None else str(duration),
+            "Hoàn thành": "" if completed is None else str(completed),
+            "Ghi chú": "" if notes is None else str(notes),
+        })
     return buffer.getvalue().encode("utf-8-sig")
 
 
@@ -122,6 +127,8 @@ def export_to_csv(
 
     path.write_bytes(buffer.getvalue().encode("utf-8-sig"))
     return str(path)
+
+
 def export_to_pdf(
     records: Iterable[Mapping[str, object]],
     output_path: str,
