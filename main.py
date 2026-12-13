@@ -160,6 +160,19 @@ def _ensure_auth_schema():
                 session_cols = [row[1] for row in conn.execute("PRAGMA table_info(study_sessions)").fetchall()]
                 if "start_time" not in session_cols:
                     conn.execute("ALTER TABLE study_sessions ADD COLUMN start_time VARCHAR(10)")
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS pacing_logs (
+                        log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        session_id INTEGER,
+                        record_date TEXT NOT NULL,
+                        energy_level INTEGER NOT NULL CHECK (energy_level BETWEEN 1 AND 5),
+                        work_minutes INTEGER NOT NULL CHECK (work_minutes > 0),
+                        break_minutes INTEGER NOT NULL CHECK (break_minutes >= 0),
+                        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+                        FOREIGN KEY (session_id) REFERENCES study_sessions(session_id) ON DELETE SET NULL
+                    )
+                """)
             conn.commit()
     except Exception as exc:
         print(f"[Schema Warning]: {exc}")
@@ -205,7 +218,6 @@ def _require_api_user(request: Request) -> dict:
     if not user:
         raise HTTPException(status_code=401, detail="Vui lòng đăng nhập để truy cập dữ liệu.")
     return user
-
 
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):

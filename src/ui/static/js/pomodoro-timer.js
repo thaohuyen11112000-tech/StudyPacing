@@ -76,6 +76,19 @@
     updateDisplay();
   }
 
+  document.addEventListener("pacing:apply-break", (event) => {
+    const minutes = Number(event.detail && event.detail.minutes);
+    if (!Number.isFinite(minutes) || minutes < 1) return;
+
+    modeButtons.forEach((button) => button.classList.remove("active"));
+    const mode = minutes >= 15 ? "long-break" : "short-break";
+    const matchingTab = document.querySelector(
+      `#pomoModeTabs [data-mode="${mode}"]`
+    );
+    if (matchingTab) matchingTab.classList.add("active");
+    switchMode(mode, minutes);
+  });
+
   async function handleSessionComplete() {
     stopTimer();
     const kind = currentMode === "focus" ? "focus" : "break";
@@ -99,7 +112,7 @@
             task_id: selectedTaskId,
             duration_minutes: studiedMinutes,
             energy_level: energyLevel,
-            break_minutes: 5
+            break_minutes: window.pacingBreakMinutes || 5
           })
         });
         if (!response.ok) {

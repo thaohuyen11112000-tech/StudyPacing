@@ -47,6 +47,12 @@ _STATUS_TO_LEGACY = {
     "Completed": "Done",
 }
 
+_STATUS_TO_MODERN = {
+    "Todo": "Pending",
+    "Doing": "In Progress",
+    "Done": "Completed",
+}
+
 
 def fold_text(text) -> str:
     """Bỏ dấu tiếng Việt và đưa về chữ thường để tìm kiếm không phân biệt dấu."""
@@ -294,11 +300,23 @@ async def update_task(request: Request, task_id: int, payload: TaskUpdate):
         try:
             conn.execute(update_sql, (new_title, new_desc, new_due, new_prio, new_status, task_id, uid))
         except Exception as inner_exc:
-            mapped_status = _STATUS_TO_LEGACY.get(new_status, new_status)
-            if "CHECK constraint failed" in str(inner_exc) and mapped_status != new_status:
-                conn.execute(update_sql, (new_title, new_desc, new_due, new_prio, mapped_status, task_id, uid))
-            else:
+            error_text = str(inner_exc).lower()
+            if "check constraint" not in error_text and "status" not in error_text:
                 raise
+            mapped_statuses = [
+                _STATUS_TO_LEGACY.get(new_status),
+                _STATUS_TO_MODERN.get(new_status),
+            ]
+            fallback_status = next(
+                (status for status in mapped_statuses if status and status != new_status),
+                None,
+            )
+            if fallback_status is None:
+                raise
+            conn.execute(
+                update_sql,
+                (new_title, new_desc, new_due, new_prio, fallback_status, task_id, uid),
+            )
         conn.commit()
     return {"message": "Đã cập nhật bài tập", "task_id": task_id}
 
@@ -408,10 +426,23 @@ async def create_study_session(request: Request, payload: SessionCreate):
             )
 
             if valid_task_id:
-                conn.execute(
-                    f"UPDATE tasks SET completed_minutes = COALESCE(completed_minutes, 0) + ?, status = 'In Progress' WHERE {pk_col} = ? AND user_id = ?",
-                    (payload.duration_minutes, valid_task_id, uid),
+                session_update_sql = (
+                    f"UPDATE tasks SET completed_minutes = COALESCE(completed_minutes, 0) + ?, "
+                    f"status = ? WHERE {pk_col} = ? AND user_id = ?"
                 )
+                try:
+                    conn.execute(
+                        session_update_sql,
+                        (payload.duration_minutes, "In Progress", valid_task_id, uid),
+                    )
+                except Exception as inner_exc:
+                    error_text = str(inner_exc).lower()
+                    if "check constraint" not in error_text and "status" not in error_text:
+                        raise
+                    conn.execute(
+                        session_update_sql,
+                        (payload.duration_minutes, "Doing", valid_task_id, uid),
+                    )
 
             session_cur = conn.execute(
                 "SELECT session_id FROM study_sessions WHERE user_id = ? AND record_date = ? AND duration_minutes = ?"

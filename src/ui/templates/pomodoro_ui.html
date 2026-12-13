@@ -285,10 +285,45 @@
     });
   }
 
+  const pacingTextEl = document.getElementById("pacing-suggestion-text");
+  const energySelectEl = document.getElementById("pomoEnergySelect");
+
+  function getPacingSuggestion(energyLevel) {
+    if (energyLevel === 1) {
+      return { minutes: 15, text: "Gợi ý nghỉ 15 phút để phục hồi." };
+    }
+    if (energyLevel === 2) {
+      return { minutes: 10, text: "Gợi ý nghỉ 10–15 phút để phục hồi." };
+    }
+    if (energyLevel === 3) {
+      return { minutes: 5, text: "Gợi ý nghỉ 5 phút để duy trì tập trung." };
+    }
+    return { minutes: 5, text: "Nghỉ 5 phút hoặc tiếp tục chuỗi học." };
+  }
+
+  function updatePacingSuggestion() {
+    if (!energySelectEl) return;
+    const energyLevel = Number(energySelectEl.value);
+    const suggestion = getPacingSuggestion(energyLevel);
+    window.pacingBreakMinutes = suggestion.minutes;
+    if (pacingTextEl) pacingTextEl.textContent = suggestion.text;
+  }
+
+  if (energySelectEl) {
+    energySelectEl.addEventListener("change", updatePacingSuggestion);
+  }
+
   if (applyBreakBtn && statusEl) {
     applyBreakBtn.addEventListener("click", () => {
-      statusEl.textContent = "Đã áp dụng gợi ý nghỉ 5 phút";
+      updatePacingSuggestion();
+      const minutes = window.pacingBreakMinutes || 5;
+      document.dispatchEvent(
+        new CustomEvent("pacing:apply-break", { detail: { minutes } })
+      );
+      statusEl.textContent = `Đã áp dụng gợi ý nghỉ ${minutes} phút`;
     });
   }
+
+  updatePacingSuggestion();
 })();
 </script>
