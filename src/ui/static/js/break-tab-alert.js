@@ -113,3 +113,100 @@ let warningAudioCtx = null;
     playBreakWarningSound,
   };
 })();
+(() => {
+  const alertApi = window.StudyPacingBreakAlert;
+  if (!alertApi) return;
+
+  const WARN_AT_SECONDS = 15; // Cảnh báo khi giờ nghỉ còn 15 giây
+  let warnedInCurrentBreak = false;
+
+  function isBreakModeActive() {
+    const activeTab = document.querySelector("#pomoModeTabs .pomo-mode-tab.active");
+    if (!activeTab) return false;
+    const mode = (activeTab.dataset.mode || "").toLowerCase();
+    return mode === "short-break" || mode === "long-break" || mode.includes("break");
+  }
+
+  function readRemainingSeconds() {
+    const clockEl = document.getElementById("pomoClockText");
+    if (!clockEl) return null;
+    const match = (clockEl.textContent || "").trim().match(/^(\d{1,3}):(\d{2})$/);
+    if (!match) return null;
+    return parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    // Xin quyền Notification khi người dùng bấm Bắt đầu hoặc chọn tab Nghỉ
+    document.addEventListener("click", (event) => {
+      const btn = event.target.closest("button");
+      if (!btn) return;
+      const isControlBtn =
+        btn.id === "pomoBtnStart" ||
+        btn.id === "btn-apply-pacing-break" ||
+        (btn.classList.contains("pomo-mode-tab") && (btn.dataset.mode || "").includes("break"));
+      if (isControlBtn) {
+        alertApi.requestBreakNotificationPermission();
+      }
+    });
+
+    // Tắt nhấp nháy tiêu đề nếu người dùng quay lại tab và đã rời khỏi chế độ nghỉ
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && !isBreakModeActive()) {
+        alertApi.stopTitleAlert();
+      }
+    });
+
+    // Dừng cảnh báo khi phiên kết thúc hoặc bấm Đặt lại
+    window.addEventListener("pomodoro:session-end", () => {
+      warnedInCurrentBreak = false;
+      alertApi.stopTitleAlert();
+    });
+
+    const resetBtn = document.getElementById("pomoBtnReset");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        warnedInCurrentBreak = false;
+        alertApi.stopTitleAlert();
+      });
+    }
+
+    // Kiểm tra đồng hồ mỗi giây khi đang ở chế độ nghỉ
+    setInterval(() => {
+      if (!isBreakModeActive()) {
+        if (warnedInCurrentBreak) {
+          warnedInCurrentBreak = false;
+          alertApi.stopTitleAlert();
+        }
+        return;
+      }
+
+      const secLeft = readRemainingSeconds();
+      if (secLeft === null) return;
+
+      if (secLeft === 0) {
+        warnedInCurrentBreak = false;
+        alertApi.stopTitleAlert();
+        return;
+      }
+
+      if (secLeft > WARN_AT_SECONDS) {
+        warnedInCurrentBreak = false;
+        return;
+      }
+
+      // Cập nhật số giây đếm ngược trên tiêu đề tab nếu đã bật cảnh báo
+      if (warnedInCurrentBreak) {
+        alertApi.updateTitleCountdown(secLeft);
+        return;
+      }
+
+      // Kích hoạt cảnh báo 1 lần khi chạm ngưỡng <= 15s
+      warnedInCurrentBreak = true;
+      alertApi.playBreakWarningSound();
+      alertApi.startTitleAlert(secLeft);
+      if (document.hidden) {
+        alertApi.showBreakTabNotification(secLeft);
+      }
+    }, 1000);
+  });
+})();
