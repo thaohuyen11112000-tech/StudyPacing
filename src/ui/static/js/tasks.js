@@ -95,8 +95,9 @@
         const isDone = t.status === "Done";
         const titleClass = isDone ? "text-decoration-line-through text-muted" : "fw-semibold";
         const descHtml = t.description ? `<div class="small text-muted">${escapeHtml(t.description)}</div>` : "";
+                const overdue = isOverdue(t);
         return `
-          <tr>
+                    <tr class="${overdue ? "table-danger" : ""}">
             <td>
               <input type="checkbox" class="form-check-input task-check" data-id="${t.task_id}" ${isDone ? "checked" : ""} title="Đánh dấu hoàn thành" />
             </td>
@@ -104,7 +105,10 @@
               <div class="${titleClass}">${escapeHtml(t.title)}</div>
               ${descHtml}
             </td>
-            <td class="small text-muted">${t.due_date ? escapeHtml(t.due_date) : "—"}</td>
+                   <td class="small ${overdue ? "text-danger fw-semibold" : "text-muted"}">
+              ${t.due_date ? escapeHtml(t.due_date) : "—"}
+              ${overdue ? '<span class="badge bg-danger ms-1">Quá hạn</span>' : ""}
+            </td>
             <td>${priorityBadge(t.priority)}</td>
             <td>${statusBadge(t.status)}</td>
             <td><span class="fw-semibold text-primary">${t.completed_minutes || 0}</span> phút</td>
