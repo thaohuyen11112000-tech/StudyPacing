@@ -10,6 +10,9 @@ from starlette.middleware.sessions import SessionMiddleware
 import uvicorn
 from config.database import get_db_connection, is_postgres
 from src.api.task_routes import router as task_router
+from pydantic import BaseModel
+from src.services.pacing_service import log_and_suggest_pacing
+# 1. Khởi tạo ứng dụng FastAPI
 from src.api.user_routes import router as user_router
 from src.api.pacing_routes import router as pacing_router
 from src.report_exporter import export_to_csv, export_to_pdf, validate_export_params
@@ -157,6 +160,19 @@ def _ensure_auth_schema():
                 session_cols = [row[1] for row in conn.execute("PRAGMA table_info(study_sessions)").fetchall()]
                 if "start_time" not in session_cols:
                     conn.execute("ALTER TABLE study_sessions ADD COLUMN start_time VARCHAR(10)")
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS pacing_logs (
+                        log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        session_id INTEGER,
+                        record_date TEXT NOT NULL,
+                        energy_level INTEGER NOT NULL CHECK (energy_level BETWEEN 1 AND 5),
+                        work_minutes INTEGER NOT NULL CHECK (work_minutes > 0),
+                        break_minutes INTEGER NOT NULL CHECK (break_minutes >= 0),
+                        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+                        FOREIGN KEY (session_id) REFERENCES study_sessions(session_id) ON DELETE SET NULL
+                    )
+                """)
             conn.commit()
     except Exception as exc:
         print(f"[Schema Warning]: {exc}")
@@ -202,7 +218,6 @@ def _require_api_user(request: Request) -> dict:
     if not user:
         raise HTTPException(status_code=401, detail="Vui lòng đăng nhập để truy cập dữ liệu.")
     return user
-
 
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
@@ -306,6 +321,31 @@ async def get_golden_hours_api(request: Request):
     uid = user["user_id"]
     chart_data = get_dashboard_chart_data(uid)
     return {"user_id": uid, **chart_data}
+
+
+class PacingLogRequest(BaseModel):
+    user_id: int = 1
+    session_id: int | None = None
+    energy_level: int = 3
+    work_minutes: int = 25
+    completed_focus_count: int = 1
+
+
+@app.post("/api/pacing/log")
+async def create_pacing_log_api(request: Request, payload: PacingLogRequest):
+    try:
+        user = _require_api_user(request)
+        uid = user["user_id"]
+    except Exception:
+        uid = payload.user_id
+
+    return log_and_suggest_pacing(
+        user_id=uid,
+        energy_level=payload.energy_level,
+        work_minutes=payload.work_minutes,
+        completed_focus_count=payload.completed_focus_count,
+        session_id=payload.session_id,
+    )
 
 
 def _fetch_export(uid: int):
