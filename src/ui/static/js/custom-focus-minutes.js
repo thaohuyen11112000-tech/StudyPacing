@@ -24,25 +24,22 @@
     return activeTab.dataset.mode === "focus";
   }
 
-  function syncFocusMinutes(minutes) {
+  function applyMinutesToTimer(minutes, onlyIfAtStartBoundary = false) {
     const seconds = minutes * 60;
     window.__customFocusMinutes = minutes;
     window.__customFocusSeconds = seconds;
 
-    // Đồng bộ nếu pomodoro-timer.js có expose hàm hoặc đối tượng điều khiển
+    const focusTab = document.querySelector('#pomoModeTabs .pomo-mode-tab[data-mode="focus"]');
+    if (focusTab) {
+      focusTab.dataset.minutes = String(minutes);
+    }
+
     if (window.pomodoroTimer && typeof window.pomodoroTimer.setFocusMinutes === "function") {
       window.pomodoroTimer.setFocusMinutes(minutes);
     } else if (typeof window.setFocusDurationMinutes === "function") {
       window.setFocusDurationMinutes(minutes);
     }
 
-    // Cập nhật data-minutes trên tab Tập trung
-    const focusTab = document.querySelector('#pomoModeTabs .pomo-mode-tab[data-mode="focus"]');
-    if (focusTab) {
-      focusTab.dataset.minutes = String(minutes);
-    }
-
-    // Cập nhật nhãn TẬP TRUNG (XXP) và đồng hồ trung tâm
     const badgeEl = document.getElementById("pomoModeBadge");
     if (badgeEl && isFocusModeActive()) {
       badgeEl.textContent = `TẬP TRUNG (${minutes}P)`;
@@ -50,7 +47,10 @@
 
     const clockEl = document.getElementById("pomoClockText");
     if (clockEl && isFocusModeActive()) {
-      clockEl.textContent = formatMMSS(seconds);
+      const currentText = (clockEl.textContent || "").trim();
+      if (!onlyIfAtStartBoundary || /^\d{1,3}:00$/.test(currentText)) {
+        clockEl.textContent = formatMMSS(seconds);
+      }
     }
 
     window.dispatchEvent(
@@ -60,12 +60,45 @@
     );
   }
 
-  window.StudyPacingCustomMinutes = {
-    MIN_MINUTES,
-    MAX_MINUTES,
-    clampMinutes,
-    formatMMSS,
-    isFocusModeActive,
-    syncFocusMinutes,
-  };
+  function handleCustomMinutesChange() {
+    const input = document.getElementById("customFocusMinutesInput");
+    if (!input || input.value.trim() === "") return;
+    if (!isFocusModeActive()) return;
+
+    const validMinutes = clampMinutes(input.value);
+    if (validMinutes === null) return;
+
+    input.value = String(validMinutes);
+    applyMinutesToTimer(validMinutes, false);
+  }
+
+  function handleStartButtonSync() {
+    const input = document.getElementById("customFocusMinutesInput");
+    if (!input || input.value.trim() === "") return;
+    if (!isFocusModeActive()) return;
+
+    const validMinutes = clampMinutes(input.value);
+    if (validMinutes === null) return;
+
+    input.value = String(validMinutes);
+    applyMinutesToTimer(validMinutes, true);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const input = document.getElementById("customFocusMinutesInput");
+    if (input) {
+      input.addEventListener("change", handleCustomMinutesChange);
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          handleCustomMinutesChange();
+        }
+      });
+    }
+
+    const startBtn = document.getElementById("pomoBtnStart");
+    if (startBtn) {
+      startBtn.addEventListener("click", handleStartButtonSync, true);
+    }
+  });
 })();
