@@ -2,8 +2,8 @@
   const MIN_MINUTES = 1;
   const MAX_MINUTES = 180;
 
-  window.__customFocusMinutes = window.__customFocusMinutes || null;
-  window.__customFocusSeconds = window.__customFocusSeconds || null;
+  window._customFocusMinutes = window._customFocusMinutes || null;
+  window._customFocusSeconds = window._customFocusSeconds || null;
 
   function clampMinutes(rawValue) {
     const parsed = parseInt(rawValue, 10);
@@ -35,18 +35,20 @@
 
   function applyMinutesToTimer(minutes, { forceClockSync = false, onlyIfAtStartBoundary = false } = {}) {
     const seconds = minutes * 60;
-    window.__customFocusMinutes = minutes;
-    window.__customFocusSeconds = seconds;
+    window._customFocusMinutes = minutes;
+    window._customFocusSeconds = seconds;
 
     const focusTab = document.querySelector('#pomoModeTabs .pomo-mode-tab[data-mode="focus"]');
     if (focusTab) {
       focusTab.dataset.minutes = String(minutes);
     }
 
-    if (window.pomodoroTimer && typeof window.pomodoroTimer.setFocusMinutes === "function") {
-      window.pomodoroTimer.setFocusMinutes(minutes);
-    } else if (typeof window.setFocusDurationMinutes === "function") {
-      window.setFocusDurationMinutes(minutes);
+    if (!isTimerRunning() || forceClockSync) {
+      if (window.pomodoroTimer && typeof window.pomodoroTimer.setFocusMinutes === "function") {
+        window.pomodoroTimer.setFocusMinutes(minutes);
+      } else if (typeof window.setFocusDurationMinutes === "function") {
+        window.setFocusDurationMinutes(minutes);
+      }
     }
 
     const badgeEl = document.getElementById("pomoModeBadge");
@@ -93,8 +95,8 @@
   }
 
   function handleModeTabSwitchSync() {
-    if (!window.__customFocusMinutes || !isFocusModeActive()) return;
-    const validMinutes = clampMinutes(window.__customFocusMinutes);
+    if (!window._customFocusMinutes || !isFocusModeActive()) return;
+    const validMinutes = clampMinutes(window._customFocusMinutes);
     if (validMinutes === null) return;
     applyMinutesToTimer(validMinutes, { forceClockSync: false, onlyIfAtStartBoundary: true });
   }
@@ -114,6 +116,13 @@
     const startBtn = document.getElementById("pomoBtnStart");
     if (startBtn) {
       startBtn.addEventListener("click", handleStartButtonSync, true);
+    }
+
+    const resetBtn = document.getElementById("pomoBtnReset");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        setTimeout(handleModeTabSwitchSync, 30);
+      });
     }
 
     document.addEventListener("click", (event) => {
