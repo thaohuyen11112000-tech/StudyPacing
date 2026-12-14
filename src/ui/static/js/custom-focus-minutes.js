@@ -24,7 +24,16 @@
     return activeTab.dataset.mode === "focus";
   }
 
-  function applyMinutesToTimer(minutes, onlyIfAtStartBoundary = false) {
+  function isTimerRunning() {
+    if (window.pomodoroTimer && typeof window.pomodoroTimer.isRunning === "boolean") {
+      return window.pomodoroTimer.isRunning;
+    }
+    const startBtn = document.getElementById("pomoBtnStart");
+    if (!startBtn) return false;
+    return Boolean(startBtn.disabled);
+  }
+
+  function applyMinutesToTimer(minutes, { forceClockSync = false, onlyIfAtStartBoundary = false } = {}) {
     const seconds = minutes * 60;
     window.__customFocusMinutes = minutes;
     window.__customFocusSeconds = seconds;
@@ -46,7 +55,7 @@
     }
 
     const clockEl = document.getElementById("pomoClockText");
-    if (clockEl && isFocusModeActive()) {
+    if (clockEl && isFocusModeActive() && (!isTimerRunning() || forceClockSync)) {
       const currentText = (clockEl.textContent || "").trim();
       if (!onlyIfAtStartBoundary || /^\d{1,3}:00$/.test(currentText)) {
         clockEl.textContent = formatMMSS(seconds);
@@ -63,13 +72,12 @@
   function handleCustomMinutesChange() {
     const input = document.getElementById("customFocusMinutesInput");
     if (!input || input.value.trim() === "") return;
-    if (!isFocusModeActive()) return;
 
     const validMinutes = clampMinutes(input.value);
     if (validMinutes === null) return;
 
     input.value = String(validMinutes);
-    applyMinutesToTimer(validMinutes, false);
+    applyMinutesToTimer(validMinutes, { forceClockSync: false, onlyIfAtStartBoundary: false });
   }
 
   function handleStartButtonSync() {
@@ -81,7 +89,14 @@
     if (validMinutes === null) return;
 
     input.value = String(validMinutes);
-    applyMinutesToTimer(validMinutes, true);
+    applyMinutesToTimer(validMinutes, { forceClockSync: true, onlyIfAtStartBoundary: true });
+  }
+
+  function handleModeTabSwitchSync() {
+    if (!window.__customFocusMinutes || !isFocusModeActive()) return;
+    const validMinutes = clampMinutes(window.__customFocusMinutes);
+    if (validMinutes === null) return;
+    applyMinutesToTimer(validMinutes, { forceClockSync: false, onlyIfAtStartBoundary: true });
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -100,5 +115,11 @@
     if (startBtn) {
       startBtn.addEventListener("click", handleStartButtonSync, true);
     }
+
+    document.addEventListener("click", (event) => {
+      const tabBtn = event.target.closest("#pomoModeTabs .pomo-mode-tab");
+      if (!tabBtn) return;
+      setTimeout(handleModeTabSwitchSync, 50);
+    });
   });
 })();

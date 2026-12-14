@@ -115,6 +115,7 @@
     playBreakWarningSound,
   };
 })();
+
 (() => {
   const alertApi = window.StudyPacingBreakAlert;
   if (!alertApi) return;
@@ -135,6 +136,11 @@
     const match = (clockEl.textContent || "").trim().match(/^(\d{1,3}):(\d{2})$/);
     if (!match) return null;
     return parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+  }
+
+  function resetBreakWarningState() {
+    warnedInCurrentBreak = false;
+    alertApi.stopTitleAlert();
   }
 
   function renderNotificationHint() {
@@ -168,54 +174,58 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    // Xin quyền Notification khi người dùng bấm Bắt đầu hoặc chọn tab Nghỉ
+    renderNotificationHint();
+
+    // Xin quyền Notification và cập nhật trạng thái khi bấm điều khiển hoặc đổi tab chế độ
     document.addEventListener("click", (event) => {
       const btn = event.target.closest("button");
       if (!btn) return;
+
+      const isModeTab = btn.classList.contains("pomo-mode-tab");
+      const isBreakTab = isModeTab && (btn.dataset.mode || "").toLowerCase().includes("break");
       const isControlBtn =
         btn.id === "pomoBtnStart" ||
         btn.id === "btn-apply-pacing-break" ||
-        (btn.classList.contains("pomo-mode-tab") && (btn.dataset.mode || "").includes("break"));
+        isBreakTab;
+
+      if (isModeTab) {
+        resetBreakWarningState();
+        setTimeout(renderNotificationHint, 50);
+      }
+
       if (isControlBtn) {
         alertApi.requestBreakNotificationPermission();
         setTimeout(renderNotificationHint, 300);
       }
     });
 
-    // Tắt nhấp nháy tiêu đề nếu người dùng quay lại tab và đã rời khỏi chế độ nghỉ
+    // Tắt nhấp nháy tiêu đề nếu quay lại tab ngoài chế độ nghỉ, và cập nhật gợi ý quyền
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && !isBreakModeActive()) {
         alertApi.stopTitleAlert();
       }
-    document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && !isBreakModeActive()) {
-      alertApi.stopTitleAlert();
-    }
-    renderNotificationHint();
-  });
+      renderNotificationHint();
     });
 
     // Dừng cảnh báo khi phiên kết thúc hoặc bấm Đặt lại
     window.addEventListener("pomodoro:session-end", () => {
-      warnedInCurrentBreak = false;
-      alertApi.stopTitleAlert();
+      resetBreakWarningState();
+      renderNotificationHint();
     });
 
     const resetBtn = document.getElementById("pomoBtnReset");
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
-        warnedInCurrentBreak = false;
-        alertApi.stopTitleAlert();
+        resetBreakWarningState();
+        renderNotificationHint();
       });
     }
 
     // Kiểm tra đồng hồ mỗi giây khi đang ở chế độ nghỉ
     setInterval(() => {
-      renderNotificationHint();
       if (!isBreakModeActive()) {
         if (warnedInCurrentBreak) {
-          warnedInCurrentBreak = false;
-          alertApi.stopTitleAlert();
+          resetBreakWarningState();
         }
         return;
       }
@@ -224,8 +234,7 @@
       if (secLeft === null) return;
 
       if (secLeft === 0) {
-        warnedInCurrentBreak = false;
-        alertApi.stopTitleAlert();
+        resetBreakWarningState();
         return;
       }
 
@@ -234,13 +243,11 @@
         return;
       }
 
-      // Cập nhật số giây đếm ngược trên tiêu đề tab nếu đã bật cảnh báo
       if (warnedInCurrentBreak) {
         alertApi.updateTitleCountdown(secLeft);
         return;
       }
 
-      // Kích hoạt cảnh báo 1 lần khi chạm ngưỡng <= 15s
       warnedInCurrentBreak = true;
       alertApi.playBreakWarningSound();
       alertApi.startTitleAlert(secLeft);
