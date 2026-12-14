@@ -2,6 +2,7 @@
   const originalTitle = document.title;
   let titleBlinkTimer = null;
   let currentSecondsLeft = null;
+  let warningAudioCtx = null;
 
   function renderAlertTitle(secondsLeft) {
     const safeSec = Math.max(0, Math.floor(Number(secondsLeft) || 0));
@@ -35,7 +36,6 @@
     currentSecondsLeft = null;
     document.title = originalTitle;
   }
-let warningAudioCtx = null;
 
   function requestBreakNotificationPermission() {
     if (!("Notification" in window)) return;
@@ -45,15 +45,16 @@ let warningAudioCtx = null;
   }
 
   function showBreakTabNotification(secondsLeft) {
-    if (!("Notification" in window)) return;
-    if (Notification.permission !== "granted") return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
     const safeSec = Math.max(0, Math.floor(Number(secondsLeft) || 0));
+    const options = {
+      body: `Còn ${safeSec} giây nữa là hết giờ nghỉ. Chuẩn bị quay lại phiên học nhé!`,
+      icon: "/static/logo.png",
+      tag: "studypacing-break-warning",
+    };
+
     try {
-      const notif = new Notification("StudyPacing — Sắp hết giờ nghỉ!", {
-        body: `Còn ${safeSec} giây nữa là hết giờ nghỉ. Chuẩn bị quay lại phiên học nhé!`,
-        icon: "/static/logo.png",
-        tag: "studypacing-break-warning",
-      });
+      const notif = new Notification("StudyPacing — Sắp hết giờ nghỉ!", options);
       setTimeout(() => {
         try {
           notif.close();
@@ -103,7 +104,8 @@ let warningAudioCtx = null;
       });
     } catch (_) {}
   }
- window.StudyPacingBreakAlert = {
+
+  window.StudyPacingBreakAlert = {
     originalTitle,
     startTitleAlert,
     updateTitleCountdown,
@@ -135,6 +137,36 @@ let warningAudioCtx = null;
     return parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
   }
 
+  function renderNotificationHint() {
+    if (!("Notification" in window)) return;
+    const statusEl = document.getElementById("pomoStatusText");
+    if (!statusEl) return;
+
+    const hintId = "breakNotifPermissionHint";
+    const existingHint = document.getElementById(hintId);
+
+    if (Notification.permission === "granted" || !isBreakModeActive()) {
+      if (existingHint) existingHint.remove();
+      return;
+    }
+
+    const hintText =
+      Notification.permission === "denied"
+        ? "Notification đang bị chặn trên trình duyệt — bấm biểu tượng quyền/thông báo trên thanh địa chỉ để bật lại khi chuyển tab."
+        : "Gợi ý: Bật quyền Notification trình duyệt để nhận thông báo khi chuyển tab lúc sắp hết giờ nghỉ.";
+
+    if (!existingHint) {
+      const el = document.createElement("div");
+      el.id = hintId;
+      el.className = "small mt-1";
+      el.style.color = "var(--pomo-subtext, #64748b)";
+      el.textContent = hintText;
+      statusEl.insertAdjacentElement("afterend", el);
+    } else {
+      existingHint.textContent = hintText;
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     // Xin quyền Notification khi người dùng bấm Bắt đầu hoặc chọn tab Nghỉ
     document.addEventListener("click", (event) => {
@@ -146,6 +178,7 @@ let warningAudioCtx = null;
         (btn.classList.contains("pomo-mode-tab") && (btn.dataset.mode || "").includes("break"));
       if (isControlBtn) {
         alertApi.requestBreakNotificationPermission();
+        setTimeout(renderNotificationHint, 300);
       }
     });
 
@@ -154,6 +187,12 @@ let warningAudioCtx = null;
       if (!document.hidden && !isBreakModeActive()) {
         alertApi.stopTitleAlert();
       }
+    document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !isBreakModeActive()) {
+      alertApi.stopTitleAlert();
+    }
+    renderNotificationHint();
+  });
     });
 
     // Dừng cảnh báo khi phiên kết thúc hoặc bấm Đặt lại
@@ -172,6 +211,7 @@ let warningAudioCtx = null;
 
     // Kiểm tra đồng hồ mỗi giây khi đang ở chế độ nghỉ
     setInterval(() => {
+      renderNotificationHint();
       if (!isBreakModeActive()) {
         if (warnedInCurrentBreak) {
           warnedInCurrentBreak = false;
