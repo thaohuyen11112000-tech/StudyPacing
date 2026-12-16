@@ -226,7 +226,7 @@
     display: block;
   }
 
-  /* Lưới ô vuông Soundscapes (chỉ chọn 1 mục lớn) */
+  /* Lưới ô vuông Soundscapes (gồm cảnh âm thanh + sóng não, chọn 1 mục) */
   .soundscape-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -365,6 +365,12 @@
     font-size: 1.05rem;
     font-weight: 700;
     color: #ffffff;
+  }
+
+  .scene-detail-subtitle {
+    font-size: 0.76rem;
+    color: rgba(255, 255, 255, 0.74);
+    margin-top: 2px;
   }
 
   .scene-layers-row {
@@ -600,8 +606,8 @@
           <div class="sound-subtabs-row">
             <div class="sound-subtabs">
               <button type="button" class="sound-subtab-btn is-active" data-sound-tab="soundscapes">Soundscapes</button>
-              <button type="button" class="sound-subtab-btn" data-sound-tab="youtube">YouTube</button>
               <button type="button" class="sound-subtab-btn" data-sound-tab="custom-icons">Custom</button>
+              <button type="button" class="sound-subtab-btn" data-sound-tab="youtube">YouTube</button>
               <button type="button" class="sound-subtab-btn" data-sound-tab="custom-media">File / Link</button>
             </div>
             <button type="button" id="btnNowPlayingDetail" class="now-playing-pill-btn">
@@ -609,12 +615,17 @@
             </button>
           </div>
 
-          <!-- Tab 1: Soundscapes (chỉ chọn được 1 mục lớn) -->
+          <!-- Tab 1: Soundscapes (gồm cảnh âm thanh + sóng não, chọn 1 mục) -->
           <div id="soundTab-soundscapes" class="sound-subview is-active">
             <div class="soundscape-grid" id="soundscapeGrid"></div>
           </div>
 
-          <!-- Tab 2: YouTube -->
+          <!-- Tab 2: Custom (chọn nhiều icon cùng lúc) -->
+          <div id="soundTab-custom-icons" class="sound-subview">
+            <div class="custom-icon-grid" id="customIconGrid"></div>
+          </div>
+
+          <!-- Tab 3: YouTube -->
           <div id="soundTab-youtube" class="sound-subview">
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
               <input id="ytLinkInput" type="text" placeholder="Dán link YouTube (Lo-fi, tiếng mưa...)" />
@@ -622,11 +633,6 @@
               <button type="button" id="btnStopYt">Tắt</button>
             </div>
             <div id="ytPlayerWrapper" class="text-center"></div>
-          </div>
-
-          <!-- Tab 3: Custom (chọn nhiều icon cùng lúc) -->
-          <div id="soundTab-custom-icons" class="sound-subview">
-            <div class="custom-icon-grid" id="customIconGrid"></div>
           </div>
 
           <!-- Tab 4: File từ máy / Link MP3 -->
@@ -646,12 +652,15 @@
           </div>
         </div>
 
-        <!-- Màn hình 2: Chi tiết các icon âm thanh liên quan + thanh trượt tinh gọn -->
+        <!-- Màn hình 2: Chi tiết các icon âm thanh liên quan hoặc mô tả sóng não -->
         <div id="sceneDetailView" class="scene-detail-view">
           <div class="scene-detail-header">
             <button type="button" id="btnSceneDetailBack" class="scene-back-btn" title="Quay lại">←</button>
             <span id="sceneDetailThumb" class="scene-detail-thumb">🔥</span>
-            <span id="sceneDetailTitle" class="scene-detail-title">Campfire</span>
+            <div>
+              <div id="sceneDetailTitle" class="scene-detail-title">Campfire</div>
+              <div id="sceneDetailSubtitle" class="scene-detail-subtitle"></div>
+            </div>
           </div>
           <div id="sceneLayersRow" class="scene-layers-row"></div>
         </div>
@@ -931,6 +940,38 @@
         { id: "b-noise", icon: "📻", label: "Brown Noise", sourceKey: "brown-noise", defaultOn: true, defaultVol: 65 },
         { id: "b-rain", icon: "🌦️", label: "Drizzle", sourceKey: "light-rain", defaultOn: false, defaultVol: 40 }
       ]
+    },
+    {
+      id: "bw-alpha",
+      name: "Alpha 10Hz",
+      icon: "🧠",
+      gradient: "linear-gradient(135deg, #0891b2, #1d4ed8)",
+      binaural: { hz: 10, baseFreq: 200 },
+      desc: "Thư giãn tỉnh táo, dễ vào nhịp học và đọc hiểu (nên đeo tai nghe)."
+    },
+    {
+      id: "bw-beta",
+      name: "Beta 14Hz",
+      icon: "🎯",
+      gradient: "linear-gradient(135deg, #059669, #0f766e)",
+      binaural: { hz: 14, baseFreq: 220 },
+      desc: "Tập trung nhẹ, làm bài tập và xử lý thông tin (nên đeo tai nghe)."
+    },
+    {
+      id: "bw-gamma",
+      name: "Gamma 40Hz",
+      icon: "⚡",
+      gradient: "linear-gradient(135deg, #d97706, #b45309)",
+      binaural: { hz: 40, baseFreq: 240 },
+      desc: "Tập trung cao độ, ghi nhớ và tư duy sâu (nên đeo tai nghe)."
+    },
+    {
+      id: "bw-theta",
+      name: "Theta 6Hz",
+      icon: "🌙",
+      gradient: "linear-gradient(135deg, #7c3aed, #4338ca)",
+      binaural: { hz: 6, baseFreq: 180 },
+      desc: "Thư giãn sâu, sáng tạo hoặc nghỉ ngơi phục hồi (nên đeo tai nghe)."
     }
   ];
 
@@ -962,9 +1003,15 @@
   let customMediaEl = null;
   let customObjectUrl = null;
 
+  // Web Audio API cho các ô sóng não (Binaural Beats) trong lưới Soundscapes
+  let bwAudioCtx = null;
+  let bwMasterGain = null;
+  let bwLeftOsc = null;
+  let bwRightOsc = null;
+  let isBinauralPlaying = false;
+
   const dockEl = document.getElementById("soundMiniDock");
   const gridEl = document.getElementById("soundscapeGrid");
-  const customIconGridEl = document.getElementById("customIconGrid");
   const sliderEl = document.getElementById("sound-volume-slider");
 
   const miniIconBtn = document.getElementById("btnMiniSoundIcon");
@@ -981,6 +1028,7 @@
   const btnSceneDetailBack = document.getElementById("btnSceneDetailBack");
   const sceneDetailThumb = document.getElementById("sceneDetailThumb");
   const sceneDetailTitle = document.getElementById("sceneDetailTitle");
+  const sceneDetailSubtitle = document.getElementById("sceneDetailSubtitle");
   const sceneLayersRow = document.getElementById("sceneLayersRow");
   const btnNowPlayingDetail = document.getElementById("btnNowPlayingDetail");
 
@@ -1013,9 +1061,69 @@
     return customCount > 0 || Boolean(customMediaEl && !customMediaEl.paused);
   }
 
+  function stopBinauralAudio() {
+    isBinauralPlaying = false;
+    try {
+      if (bwLeftOsc) {
+        bwLeftOsc.stop();
+        bwLeftOsc.disconnect();
+        bwLeftOsc = null;
+      }
+      if (bwRightOsc) {
+        bwRightOsc.stop();
+        bwRightOsc.disconnect();
+        bwRightOsc = null;
+      }
+    } catch (_) {}
+  }
+
+  function startBinauralAudio(scene) {
+    if (!scene || !scene.binaural) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    if (!bwAudioCtx) {
+      bwAudioCtx = new AudioCtx();
+      bwMasterGain = bwAudioCtx.createGain();
+      bwMasterGain.connect(bwAudioCtx.destination);
+    }
+    if (bwAudioCtx.state === "suspended") {
+      bwAudioCtx.resume();
+    }
+
+    const leftMerger = bwAudioCtx.createChannelMerger(2);
+    const leftOsc = bwAudioCtx.createOscillator();
+    const rightOsc = bwAudioCtx.createOscillator();
+    const leftGain = bwAudioCtx.createGain();
+    const rightGain = bwAudioCtx.createGain();
+
+    leftOsc.type = "sine";
+    rightOsc.type = "sine";
+    leftOsc.frequency.value = scene.binaural.baseFreq;
+    rightOsc.frequency.value = scene.binaural.baseFreq + scene.binaural.hz;
+
+    bwMasterGain.gain.setValueAtTime(Math.max(0.002, getMasterRatio() * 0.14), bwAudioCtx.currentTime);
+    leftGain.gain.value = 0.5;
+    rightGain.gain.value = 0.5;
+
+    leftOsc.connect(leftGain);
+    rightOsc.connect(rightGain);
+    leftGain.connect(leftMerger, 0, 0);
+    rightGain.connect(leftMerger, 0, 1);
+    leftMerger.connect(bwMasterGain);
+
+    leftOsc.start();
+    rightOsc.start();
+
+    bwLeftOsc = leftOsc;
+    bwRightOsc = rightOsc;
+    isBinauralPlaying = true;
+  }
+
   function refreshUIState() {
     const scene = getSceneById(selectedSceneId);
-    const anyPlaying = isScenePlaying || isAnyCustomPlaying();
+    const currentPlaying = Boolean(scene.binaural ? isBinauralPlaying : isScenePlaying);
+    const anyPlaying = currentPlaying || isAnyCustomPlaying();
 
     if (miniPlaySvg && miniPauseSvg) {
       miniPlaySvg.style.display = anyPlaying ? "none" : "block";
@@ -1026,13 +1134,14 @@
     if (miniActiveNameEl) miniActiveNameEl.textContent = scene.name;
 
     if (btnNowPlayingDetail) {
-      btnNowPlayingDetail.classList.toggle("is-visible", isScenePlaying);
+      btnNowPlayingDetail.classList.toggle("is-visible", currentPlaying);
     }
 
     document.querySelectorAll(".sound-tile[data-scene-id]").forEach((tile) => {
       const sid = tile.dataset.sceneId;
+      const tileScene = getSceneById(sid);
       const isSelected = sid === selectedSceneId;
-      const isTilePlaying = isSelected && isScenePlaying;
+      const isTilePlaying = isSelected && (tileScene.binaural ? isBinauralPlaying : isScenePlaying);
       tile.classList.toggle("is-selected", isSelected);
 
       const playIcon = tile.querySelector(".tile-play-svg");
@@ -1150,18 +1259,24 @@
   function startSelectedScene() {
     const scene = getSceneById(selectedSceneId);
     stopAllSceneAudio(true);
-    isScenePlaying = true;
+    stopBinauralAudio();
 
-    const hasAnyOn = scene.layers.some((l) => getLayerState(scene.id, l).active);
-    if (!hasAnyOn && scene.layers.length > 0) {
-      getLayerState(scene.id, scene.layers[0]).active = true;
-    }
-
-    scene.layers.forEach((layer) => {
-      if (getLayerState(scene.id, layer).active) {
-        startSceneLayerAudio(scene.id, layer);
+    if (scene.binaural) {
+      isScenePlaying = false;
+      startBinauralAudio(scene);
+    } else {
+      isScenePlaying = true;
+      const layers = scene.layers || [];
+      const hasAnyOn = layers.some((l) => getLayerState(scene.id, l).active);
+      if (!hasAnyOn && layers.length > 0) {
+        getLayerState(scene.id, layers[0]).active = true;
       }
-    });
+      layers.forEach((layer) => {
+        if (getLayerState(scene.id, layer).active) {
+          startSceneLayerAudio(scene.id, layer);
+        }
+      });
+    }
 
     refreshUIState();
   }
@@ -1169,6 +1284,7 @@
   function stopSelectedScene() {
     isScenePlaying = false;
     stopAllSceneAudio(false);
+    stopBinauralAudio();
     refreshUIState();
   }
 
@@ -1200,6 +1316,10 @@
     if (customMediaEl) {
       customMediaEl.volume = master;
     }
+
+    if (bwMasterGain && bwAudioCtx) {
+      bwMasterGain.gain.setTargetAtTime(Math.max(0.002, master * 0.14), bwAudioCtx.currentTime, 0.04);
+    }
   }
 
   function openSceneDetail(sceneId) {
@@ -1215,7 +1335,21 @@
     }
 
     sceneLayersRow.innerHTML = "";
-    scene.layers.forEach((layer) => {
+
+    if (scene.binaural) {
+      if (sceneDetailSubtitle) {
+        sceneDetailSubtitle.textContent = scene.desc || "";
+      }
+      soundsMainView.style.display = "none";
+      sceneDetailView.classList.add("is-open");
+      return;
+    }
+
+    if (sceneDetailSubtitle) {
+      sceneDetailSubtitle.textContent = "Bật/tắt từng lớp âm thanh và chỉnh âm lượng";
+    }
+
+    (scene.layers || []).forEach((layer) => {
       const st = getLayerState(scene.id, layer);
       const item = document.createElement("div");
       item.className = `scene-layer-item ${st.active ? "is-active" : ""}`;
@@ -1313,7 +1447,8 @@
 
       playTrigger.addEventListener("click", (e) => {
         e.stopPropagation();
-        if (selectedSceneId === scene.id && isScenePlaying) {
+        const playingNow = scene.binaural ? isBinauralPlaying : isScenePlaying;
+        if (selectedSceneId === scene.id && playingNow) {
           stopSelectedScene();
         } else {
           selectedSceneId = scene.id;
@@ -1323,8 +1458,9 @@
 
       tile.addEventListener("click", () => {
         const changed = selectedSceneId !== scene.id;
+        const playingNow = scene.binaural ? isBinauralPlaying : isScenePlaying;
         selectedSceneId = scene.id;
-        if (changed || !isScenePlaying) {
+        if (changed || !playingNow) {
           startSelectedScene();
         } else {
           refreshUIState();
@@ -1335,6 +1471,8 @@
       gridEl.appendChild(tile);
     });
   }
+
+  const customIconGridEl = document.getElementById("customIconGrid");
 
   function renderCustomIconTiles() {
     if (!customIconGridEl) return;
@@ -1393,7 +1531,9 @@
   if (miniPlayPauseBtn) {
     miniPlayPauseBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (isScenePlaying || isAnyCustomPlaying()) {
+      const scene = getSceneById(selectedSceneId);
+      const playingNow = scene.binaural ? isBinauralPlaying : isScenePlaying;
+      if (playingNow || isAnyCustomPlaying()) {
         stopSelectedScene();
         customChannelMap.forEach((ch) => {
           ch.active = false;
