@@ -272,7 +272,7 @@
       position: absolute;
       top: 14px;
       right: 16px;
-      z-index: 30;
+      z-index: 40;
       width: 36px;
       height: 36px;
       border-radius: 50%;
@@ -284,6 +284,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      touch-action: manipulation;
       transition: background 0.16s ease, transform 0.16s ease;
     }
 
@@ -297,6 +298,16 @@
       top: 14px;
       right: 18px;
       z-index: 100005;
+    }
+
+    @media (max-width: 576px) {
+      #btnCornerPomodoroFS {
+        width: 42px !important;
+        height: 42px !important;
+        top: 10px !important;
+        right: 12px !important;
+        z-index: 45 !important;
+      }
     }
 
     /* Toàn màn hình thực sự, KHÔNG thanh cuộn dọc */
@@ -360,13 +371,16 @@
           <line x1="3" y1="21" x2="10" y2="14"></line>
         </svg>`;
 
-      const cornerBtn = document.createElement("button");
-      cornerBtn.type = "button";
-      cornerBtn.id = "btnCornerPomodoroFS";
+      let cornerBtn = document.getElementById("btnCornerPomodoroFS");
+      if (!cornerBtn) {
+        cornerBtn = document.createElement("button");
+        cornerBtn.type = "button";
+        cornerBtn.id = "btnCornerPomodoroFS";
+        pomodoroBox.appendChild(cornerBtn);
+      }
       cornerBtn.innerHTML = EXPAND_SVG;
       cornerBtn.title = "Toàn màn hình";
       cornerBtn.setAttribute("aria-label", "Toàn màn hình");
-      pomodoroBox.appendChild(cornerBtn);
 
       const syncCornerIcon = () => {
         const isFs = pomodoroBox.classList.contains("pomodoro-fullscreen-active");
@@ -379,28 +393,37 @@
         pomodoroBox.classList.add("pomodoro-fullscreen-active");
         document.body.classList.add("is-pomodoro-fs");
         syncCornerIcon();
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-          document.documentElement.requestFullscreen().catch(() => {});
-        }
+        try {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            const p = document.documentElement.requestFullscreen();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          }
+        } catch (_) {}
       };
 
       const exitFullscreen = () => {
         pomodoroBox.classList.remove("pomodoro-fullscreen-active");
         document.body.classList.remove("is-pomodoro-fs");
         syncCornerIcon();
-        if (document.fullscreenElement && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        }
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            const p = document.exitFullscreen();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          }
+        } catch (_) {}
       };
 
-      cornerBtn.addEventListener("click", (e) => {
+      const handleToggle = (e) => {
+        e.preventDefault();
         e.stopPropagation();
         if (pomodoroBox.classList.contains("pomodoro-fullscreen-active")) {
           exitFullscreen();
         } else {
           enterFullscreen();
         }
-      });
+      };
+
+      cornerBtn.addEventListener("click", handleToggle);
 
       document.addEventListener("fullscreenchange", () => {
         if (!document.fullscreenElement && pomodoroBox.classList.contains("pomodoro-fullscreen-active")) {
@@ -417,6 +440,7 @@
       });
     });
   </script>
+
   <style>
     /* Nút & Bảng Ghi chú nhanh "Bãi đỗ ý tưởng" (hiện cả khi bình thường lẫn tràn màn hình) */
     #btnToggleScratchpad {
