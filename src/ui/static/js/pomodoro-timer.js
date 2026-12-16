@@ -25,6 +25,7 @@
   let totalSeconds = 25 * 60;
   let remainingSeconds = totalSeconds;
   let timerId = null;
+  let targetEndTime = null;
 
   function formatTime(sec) {
     const m = Math.floor(sec / 60);
@@ -48,7 +49,17 @@
     }
   }
 
-  function stopTimer() {
+  function syncRemainingFromClock() {
+    if (targetEndTime === null) return remainingSeconds;
+    remainingSeconds = Math.max(0, Math.ceil((targetEndTime - Date.now()) / 1000));
+    return remainingSeconds;
+  }
+
+  function stopTimer({ syncClock = true } = {}) {
+    if (syncClock && targetEndTime !== null) {
+      syncRemainingFromClock();
+    }
+    targetEndTime = null;
     if (timerId !== null) {
       clearInterval(timerId);
       timerId = null;
@@ -56,7 +67,7 @@
   }
 
   function switchMode(mode, minutes) {
-    stopTimer();
+    stopTimer({ syncClock: false });
     currentMode = mode;
     baseMinutes = minutes;
     totalSeconds = minutes * 60;
@@ -90,7 +101,9 @@
   });
 
   async function handleSessionComplete() {
-    stopTimer();
+    stopTimer({ syncClock: false });
+    remainingSeconds = 0;
+    updateDisplay();
     const kind = currentMode === "focus" ? "focus" : "break";
 
     document.dispatchEvent(
@@ -131,30 +144,44 @@
     }
   }
 
+  function tickCountdown() {
+    if (timerId === null || targetEndTime === null) return;
+    syncRemainingFromClock();
+    updateDisplay();
+    if (remainingSeconds <= 0) {
+      handleSessionComplete();
+    }
+  }
+
   btnStart.addEventListener("click", () => {
     if (timerId !== null) return;
     if (remainingSeconds <= 0) remainingSeconds = totalSeconds;
+    targetEndTime = Date.now() + remainingSeconds * 1000;
     if (statusText) statusText.textContent = "Đang đếm ngược...";
-    timerId = setInterval(() => {
-      remainingSeconds -= 1;
-      updateDisplay();
-      if (remainingSeconds <= 0) handleSessionComplete();
-    }, 1000);
+    updateDisplay();
+    timerId = setInterval(tickCountdown, 1000);
   });
 
   btnPause.addEventListener("click", () => {
     if (timerId === null) return;
-    stopTimer();
+    stopTimer({ syncClock: true });
+    updateDisplay();
     if (statusText) statusText.textContent = "Đã tạm dừng";
   });
 
   btnReset.addEventListener("click", () => {
-    stopTimer();
+    stopTimer({ syncClock: false });
     totalSeconds = baseMinutes * 60;
     remainingSeconds = totalSeconds;
     updateBadge();
     if (statusText) statusText.textContent = "Sẵn sàng";
     updateDisplay();
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && timerId !== null) {
+      tickCountdown();
+    }
   });
 
   if (btnMinus5) btnMinus5.addEventListener("click", () => adjustMinutes(-5));

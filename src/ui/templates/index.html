@@ -202,7 +202,7 @@
   <script src="/static/js/pacing-ac3.js"></script>
   <script src="/static/js/custom-focus-minutes.js"></script>
   <style>
-    /* Bung tràn toàn màn hình, cho phép cuộn dọc khi nội dung vượt chiều cao khung nhìn */
+    /* Vừa khít 1 màn hình khi mở toàn màn hình, không cần cuộn dọc */
     .pomodoro-fullscreen-active {
       position: fixed !important;
       top: 0 !important;
@@ -210,37 +210,72 @@
       right: 0 !important;
       bottom: 0 !important;
       width: 100vw !important;
-      height: 100vh !important;
+      height: 100dvh !important;
       max-width: none !important;
       margin: 0 !important;
-      padding: 20px 24px 76px !important;
+      padding: 12px 20px 18px !important;
       border-radius: 0 !important;
       z-index: 99999 !important;
       display: flex !important;
       flex-direction: column !important;
-      justify-content: flex-start !important;
+      justify-content: center !important;
       align-items: center !important;
-      overflow-y: auto !important;
-      overflow-x: hidden !important;
+      gap: 6px !important;
+      overflow: hidden !important;
     }
 
-    .pomodoro-fullscreen-active::-webkit-scrollbar,
-    body.is-pomodoro-fs::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    .pomodoro-fullscreen-active svg,
+    .pomodoro-fullscreen-active .pomo-ring,
+    .pomodoro-fullscreen-active #pomoRing {
+      max-width: min(225px, 29dvh) !important;
+      max-height: min(225px, 29dvh) !important;
+      width: auto !important;
+      height: auto !important;
+    }
+
+    .pomodoro-fullscreen-active #pomoClockText {
+      font-size: clamp(2rem, 4.6dvh, 3.1rem) !important;
+    }
+
+    .pomodoro-fullscreen-active .mb-3,
+    .pomodoro-fullscreen-active .mb-4 {
+      margin-bottom: 6px !important;
+    }
+
+    .pomodoro-fullscreen-active #pomoModeTabs .pomo-mode-tab {
+      padding-top: 4px !important;
+      padding-bottom: 4px !important;
+    }
+
+    .pomodoro-fullscreen-active #ytFocusMusicBar {
+      margin-top: 6px !important;
+      gap: 4px !important;
+    }
+
+    @media (max-height: 820px) {
+      .pomodoro-fullscreen-active svg,
+      .pomodoro-fullscreen-active .pomo-ring,
+      .pomodoro-fullscreen-active #pomoRing {
+        max-width: min(190px, 25dvh) !important;
+        max-height: min(190px, 25dvh) !important;
+      }
+
+      .pomodoro-fullscreen-active #pomoClockText {
+        font-size: clamp(1.75rem, 4dvh, 2.6rem) !important;
+      }
     }
 
     #btnExitPomodoroFS {
       display: none;
       position: fixed;
-      top: 18px;
-      right: 24px;
+      top: 14px;
+      right: 20px;
       z-index: 100000;
       background: rgba(255, 255, 255, 0.14);
       color: #ffffff;
       border: 1px solid rgba(255, 255, 255, 0.3);
       backdrop-filter: blur(8px);
-      padding: 7px 15px;
+      padding: 6px 14px;
       border-radius: 999px;
       font-size: 0.85rem;
       font-weight: 600;
@@ -257,7 +292,7 @@
     html:has(body.is-pomodoro-fs),
     body.is-pomodoro-fs {
       overflow: hidden !important;
-      height: 100vh !important;
+      height: 100dvh !important;
     }
   </style>
 
@@ -357,11 +392,11 @@
 
     /* Thanh dán link nhạc nền YouTube gọn gàng trong khung Pomodoro */
     #ytFocusMusicBar {
-      margin-top: 14px;
+      margin-top: 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       padding: 0 12px;
     }
 
@@ -386,7 +421,7 @@
       white-space: nowrap;
     }
 
-   /* ===== US22: Giữ tương phản thanh YouTube trên màn hình web (>= 577px) ===== */
+    /* ===== US22: Giữ tương phản thanh YouTube trên màn hình web (>= 577px) ===== */
     @media (min-width: 577px) {
       .yt-bar-inner {
         border-radius: 999px;
