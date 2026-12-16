@@ -3,6 +3,68 @@
 <link rel="stylesheet" href="{{ url_for('static', path='css/pomodoro-pastel.css') }}" />
 <link rel="stylesheet" href="{{ url_for('static', path='css/pomodoro-card.css') }}" />
 
+<style>
+  #pomoModeTabs .pomo-mode-tab {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .pomo-feature-picker {
+    position: relative;
+    z-index: 5;
+  }
+
+  .pomo-feature-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    min-width: 230px;
+    background: #ffffff;
+    color: #0f172a;
+    border: 1px solid rgba(15, 23, 42, 0.14);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+    z-index: 30;
+    display: none;
+  }
+
+  .pomo-feature-menu.is-open {
+    display: block;
+  }
+
+  .pomo-feature-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: #0f172a;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+
+  .pomo-feature-item:hover,
+  .pomo-feature-item.is-active {
+    background: #ecfdf5;
+    color: #065f46;
+  }
+
+  .pomo-collapsible-panel {
+    display: none;
+  }
+
+  .pomo-collapsible-panel.is-open {
+    display: block;
+  }
+</style>
+
 <section id="pomo-ui-section" class="pomo-ui-wrapper my-4" data-pomo-theme="midnight-indigo" aria-label="Giao diện đồng hồ Pomodoro">
   <div class="pomo-pastel-bg" aria-hidden="true">
     <span class="pomo-orb pomo-orb-1"></span>
@@ -16,7 +78,7 @@
   </div>
 
   <!-- Thanh chọn 5 bộ màu -->
-  <div class="pomo-themes d-flex flex-wrap justify-content-center gap-2 mb-4">
+  <div class="pomo-themes d-flex flex-wrap justify-content-center gap-2 mb-3">
     <button type="button" class="pomo-theme-chip active" data-pomo-theme="midnight-indigo">
       <span class="pomo-swatch" style="background: linear-gradient(135deg, #22d3ee, #6366f1);"></span>
       <span>Đêm Ngọc &amp; Tím Lam</span>
@@ -40,14 +102,14 @@
   </div>
 
   <!-- Thanh 3 chế độ (Tập trung / Nghỉ ngắn / Nghỉ dài) -->
-  <div class="pomo-mode-bar mx-auto mb-4" id="pomoModeTabs">
+  <div class="pomo-mode-bar mx-auto mb-3" id="pomoModeTabs">
     <button type="button" class="pomo-mode-tab active" data-mode="focus" data-minutes="25">Tập trung</button>
     <button type="button" class="pomo-mode-tab" data-mode="short-break" data-minutes="5">Nghỉ ngắn</button>
     <button type="button" class="pomo-mode-tab" data-mode="long-break" data-minutes="15">Nghỉ dài</button>
   </div>
 
   <!-- Vòng tròn đồng hồ trung tâm -->
-  <div class="pomo-ring-container mx-auto my-3">
+  <div class="pomo-ring-container mx-auto my-2">
     <svg class="pomo-svg" viewBox="0 0 280 280">
       <defs>
         <linearGradient id="pomoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -70,10 +132,10 @@
     </div>
   </div>
 
-  <div id="pomoStatusText" class="pomo-subtext text-center mb-3">Sẵn sàng</div>
+  <div id="pomoStatusText" class="pomo-subtext text-center mb-2">Sẵn sàng</div>
 
   <!-- Nhập số phút học tùy ý (US22 - Commit A) -->
-  <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mb-3 position-relative" style="z-index: 2;" id="customFocusMinutesBox">
+  <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mb-2 position-relative" style="z-index: 2;" id="customFocusMinutesBox">
     <label for="customFocusMinutesInput" class="small mb-0 fw-semibold" style="color: var(--pomo-subtext);">
       Số phút muốn học:
     </label>
@@ -92,7 +154,7 @@
   </div>
 
   <!-- Chọn bài tập đang học & mức năng lượng -->
-  <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 mb-4 position-relative" style="z-index: 2;">
+  <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 mb-3 position-relative" style="z-index: 2;">
     <div class="d-flex align-items-center gap-2">
       <label for="pomoTaskSelect" class="small mb-0" style="color: var(--pomo-subtext);">Bài tập đang học:</label>
       <select id="pomoTaskSelect" class="form-select form-select-sm w-auto rounded-pill px-3" style="max-width: 240px;">
@@ -111,15 +173,31 @@
     </div>
   </div>
 
-  <!-- Cụm nút điều khiển -->
-  <div class="d-flex flex-wrap justify-content-center gap-3 position-relative" style="z-index: 2;">
+  <!-- Cụm nút điều khiển chính + 1 mục chọn danh sách tính năng -->
+  <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 position-relative" style="z-index: 6;">
     <button type="button" id="pomoBtnStart" class="btn pomo-btn-main px-4 py-2">▶ Bắt đầu</button>
     <button type="button" id="pomoBtnPause" class="btn pomo-btn-sub px-4 py-2">⏸ Tạm dừng</button>
     <button type="button" id="pomoBtnReset" class="btn pomo-btn-sub px-4 py-2">↺ Đặt lại</button>
+
+    <div class="pomo-feature-picker" id="pomoFeaturePicker">
+      <button type="button" id="btnToggleFeatureMenu" class="btn pomo-btn-sub px-3 py-2" aria-expanded="false">
+        🎛️ Tiện ích ▾
+      </button>
+      <div class="pomo-feature-menu" id="pomoFeatureMenu" role="menu">
+        <button type="button" class="pomo-feature-item" data-target-panel="sound-control-panel">
+          <span>🔊 Âm thanh &amp; Chuông báo</span>
+          <span class="small text-muted">Mở</span>
+        </button>
+        <button type="button" class="pomo-feature-item" data-target-panel="pacing-suggestion-box">
+          <span>💡 Gợi ý Pacing</span>
+          <span class="small text-muted">Mở</span>
+        </button>
+      </div>
+    </div>
   </div>
 
-  <!-- Thanh điều khiển âm thanh Pomodoro (US19 + US22) -->
-  <div id="sound-control-panel" class="sound-panel mt-3 mx-auto p-2 px-3 rounded-3 text-start position-relative" style="max-width: 560px; z-index: 2;">
+  <!-- Khung Âm thanh & Chuông báo (chỉ hiện khi chọn từ danh sách tính năng) -->
+  <div id="sound-control-panel" class="sound-panel pomo-collapsible-panel mt-3 mx-auto p-2 px-3 rounded-3 text-start position-relative" style="max-width: 560px; z-index: 2;">
     <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
       <span class="fw-semibold small">Âm thanh &amp; Chuông báo</span>
       <div class="d-flex align-items-center gap-2">
@@ -150,8 +228,8 @@
     </div>
   </div>
 
-  <!-- Khung gợi ý Pacing gọn dạng thanh ngang (US20 + US22) -->
-  <div id="pacing-suggestion-box" class="pacing-box mt-2 mx-auto py-2 px-3 rounded-3 text-start position-relative" style="max-width: 560px; z-index: 2;">
+  <!-- Khung gợi ý Pacing (chỉ hiện khi chọn từ danh sách tính năng) -->
+  <div id="pacing-suggestion-box" class="pacing-box pomo-collapsible-panel mt-2 mx-auto py-2 px-3 rounded-3 text-start position-relative" style="max-width: 560px; z-index: 2;">
     <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
       <div class="d-flex align-items-center gap-2 flex-wrap">
         <span class="badge pacing-badge">Gợi ý Pacing</span>
@@ -181,6 +259,46 @@
   const panelEl = document.getElementById("sound-control-panel");
   const applyBreakBtn = document.getElementById("btn-apply-pacing-break");
   const statusEl = document.getElementById("pomoStatusText");
+
+  const toggleMenuBtn = document.getElementById("btnToggleFeatureMenu");
+  const featureMenuEl = document.getElementById("pomoFeatureMenu");
+  const featureItems = document.querySelectorAll(".pomo-feature-item[data-target-panel]");
+
+  function setFeatureMenuOpen(open) {
+    if (!featureMenuEl || !toggleMenuBtn) return;
+    featureMenuEl.classList.toggle("is-open", open);
+    toggleMenuBtn.setAttribute("aria-expanded", String(open));
+  }
+
+  if (toggleMenuBtn) {
+    toggleMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const nextState = !(featureMenuEl && featureMenuEl.classList.contains("is-open"));
+      setFeatureMenuOpen(nextState);
+    });
+  }
+
+  featureItems.forEach((item) => {
+    item.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const targetId = item.getAttribute("data-target-panel");
+      const targetPanel = targetId ? document.getElementById(targetId) : null;
+      if (!targetPanel) return;
+
+      const willOpen = !targetPanel.classList.contains("is-open");
+      targetPanel.classList.toggle("is-open", willOpen);
+      item.classList.toggle("is-active", willOpen);
+      const badge = item.querySelector("span:last-child");
+      if (badge) badge.textContent = willOpen ? "Đang mở" : "Mở";
+      setFeatureMenuOpen(false);
+    });
+  });
+
+  document.addEventListener("click", (e) => {
+    if (featureMenuEl && !featureMenuEl.contains(e.target) && e.target !== toggleMenuBtn) {
+      setFeatureMenuOpen(false);
+    }
+  });
 
   function ensureAudioContext() {
     if (!AudioCtx) return null;
