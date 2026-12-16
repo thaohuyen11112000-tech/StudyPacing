@@ -46,8 +46,12 @@
     if (!isTimerRunning() || forceClockSync) {
       if (window.pomodoroTimer && typeof window.pomodoroTimer.setFocusMinutes === "function") {
         window.pomodoroTimer.setFocusMinutes(minutes);
-      } else if (typeof window.setFocusDurationMinutes === "function") {
-        window.setFocusDurationMinutes(minutes);
+      } else {
+        document.dispatchEvent(
+          new CustomEvent("pomodoro:set-focus-minutes", {
+            detail: { minutes, seconds }
+          })
+        );
       }
     }
 
@@ -59,7 +63,7 @@
     const clockEl = document.getElementById("pomoClockText");
     if (clockEl && isFocusModeActive() && (!isTimerRunning() || forceClockSync)) {
       const currentText = (clockEl.textContent || "").trim();
-      if (!onlyIfAtStartBoundary || /^\d{1,3}:00$/.test(currentText)) {
+      if (!onlyIfAtStartBoundary || /^\d{1,3}:\d{2}$/.test(currentText)) {
         clockEl.textContent = formatMMSS(seconds);
       }
     }
@@ -71,14 +75,16 @@
     );
   }
 
-  function handleCustomMinutesChange() {
+  function handleCustomMinutesChange({ normalizeInput = true } = {}) {
     const input = document.getElementById("customFocusMinutesInput");
     if (!input || input.value.trim() === "") return;
 
     const validMinutes = clampMinutes(input.value);
     if (validMinutes === null) return;
 
-    input.value = String(validMinutes);
+    if (normalizeInput) {
+      input.value = String(validMinutes);
+    }
     applyMinutesToTimer(validMinutes, { forceClockSync: false, onlyIfAtStartBoundary: false });
   }
 
@@ -91,7 +97,7 @@
     if (validMinutes === null) return;
 
     input.value = String(validMinutes);
-    applyMinutesToTimer(validMinutes, { forceClockSync: true, onlyIfAtStartBoundary: true });
+    applyMinutesToTimer(validMinutes, { forceClockSync: true, onlyIfAtStartBoundary: false });
   }
 
   function handleModeTabSwitchSync() {
@@ -104,11 +110,12 @@
   document.addEventListener("DOMContentLoaded", () => {
     const input = document.getElementById("customFocusMinutesInput");
     if (input) {
-      input.addEventListener("change", handleCustomMinutesChange);
+      input.addEventListener("input", () => handleCustomMinutesChange({ normalizeInput: false }));
+      input.addEventListener("change", () => handleCustomMinutesChange({ normalizeInput: true }));
       input.addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
           event.preventDefault();
-          handleCustomMinutesChange();
+          handleCustomMinutesChange({ normalizeInput: true });
         }
       });
     }

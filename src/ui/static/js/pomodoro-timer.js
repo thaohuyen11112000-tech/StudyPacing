@@ -28,8 +28,9 @@
   let targetEndTime = null;
 
   function formatTime(sec) {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
+    const safeSec = Math.max(0, Math.floor(sec));
+    const m = Math.floor(safeSec / 60);
+    const s = safeSec % 60;
     return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
   }
 
@@ -77,15 +78,50 @@
     updateDisplay();
   }
 
+  function setFocusMinutes(minutes, { forceIfNotRunning = true } = {}) {
+    const parsed = Number(minutes);
+    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 180) return;
+    const mins = Math.floor(parsed);
+    if (currentMode !== "focus") return;
+    if (timerId !== null && !forceIfNotRunning) return;
+
+    stopTimer({ syncClock: false });
+    baseMinutes = mins;
+    totalSeconds = mins * 60;
+    remainingSeconds = totalSeconds;
+    updateBadge();
+    updateDisplay();
+  }
+
   function adjustMinutes(delta) {
     if (timerId !== null) return;
     const currentMins = Math.round(totalSeconds / 60);
-    const nextMins = Math.min(120, Math.max(1, currentMins + delta));
+    const nextMins = Math.min(180, Math.max(1, currentMins + delta));
+    baseMinutes = nextMins;
     totalSeconds = nextMins * 60;
     remainingSeconds = totalSeconds;
     updateBadge();
     updateDisplay();
   }
+
+  window.pomodoroTimer = {
+    get isRunning() {
+      return timerId !== null;
+    },
+    get currentMode() {
+      return currentMode;
+    },
+    setFocusMinutes(mins) {
+      setFocusMinutes(mins, { forceIfNotRunning: true });
+    }
+  };
+
+  document.addEventListener("pomodoro:set-focus-minutes", (event) => {
+    const mins = Number(event.detail && event.detail.minutes);
+    if (Number.isFinite(mins) && mins >= 1 && mins <= 180) {
+      setFocusMinutes(mins, { forceIfNotRunning: true });
+    }
+  });
 
   document.addEventListener("pacing:apply-break", (event) => {
     const minutes = Number(event.detail && event.detail.minutes);
@@ -112,7 +148,7 @@
 
     if (currentMode === "focus") {
       if (statusText) statusText.textContent = "Hoàn thành phiên học!";
-      const studiedMinutes = Math.round(totalSeconds / 60);
+      const studiedMinutes = Math.max(1, Math.round(totalSeconds / 60));
       const energyLevel = energySelect ? Number(energySelect.value) : 3;
       const taskSelect = document.getElementById("pomoTaskSelect");
       const selectedTaskId = taskSelect && taskSelect.value ? Number(taskSelect.value) : null;

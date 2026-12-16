@@ -1,9 +1,8 @@
 (() => {
-  const WARN_AT_SECONDS = 5; // Cảnh báo khi còn đúng 5 giây cuối
+  const WARN_AT_SECONDS = 5;
   let warnedKey = null;
   let bannerEl = null;
 
-  // 1. Xin quyền thông báo đẩy ngay khi người dùng bấm nút bất kỳ trên trang
   function ensureNotificationPermission() {
     if (!("Notification" in window)) return;
     if (Notification.permission === "default") {
@@ -12,7 +11,6 @@
   }
   document.addEventListener("click", ensureNotificationPermission, true);
 
-  // 2. Phát âm thanh nhắc nhẹ 2 nhịp bằng Web Audio API
   function playWarningBeep() {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -34,7 +32,6 @@
     } catch (e) {}
   }
 
-  // 3. Bật Popup thông báo nổi đè lên MỌI tab / cửa sổ khác (Windows/Android/Mac)
   function showCrossTabPopup(secondsLeft, isBreak) {
     const title = isBreak
       ? `⏰ Còn ${secondsLeft} giây nữa là hết giờ nghỉ!`
@@ -51,7 +48,7 @@
           badge: "/static/logo.png",
           tag: "studypacing-5s-popup",
           renotify: true,
-          requireInteraction: true, // Giữ popup nổi trên màn hình mọi tab cho tới khi bấm
+          requireInteraction: true,
         });
         notif.onclick = () => {
           window.focus();
@@ -60,15 +57,13 @@
       } catch (e) {}
     }
 
-    // Kèm hiệu ứng nhấp nháy tiêu đề tab trình duyệt để dễ nhìn thấy ngay
     const originalTitle = document.title;
     document.title = `⚠️ (${secondsLeft}s) Sắp hết giờ!`;
     setTimeout(() => {
       document.title = originalTitle;
-    }, 6000);
+    }, 4500);
   }
 
-  // 4. Banner cảnh báo nổi ngay trong giao diện StudyPacing
   function showInAppBanner(secondsLeft, isBreak) {
     if (!bannerEl) {
       bannerEl = document.createElement("div");
@@ -116,32 +111,29 @@
     if (bannerEl) bannerEl.style.display = "none";
   }
 
-  // 5. Quét đồng hồ mỗi 400ms để bắt chính xác khoảnh khắc <= 5 giây cuối
+  function isTimerActivelyRunning() {
+    if (window.pomodoroTimer && typeof window.pomodoroTimer.isRunning === "boolean") {
+      return window.pomodoroTimer.isRunning;
+    }
+    const statusEl = document.getElementById("pomoStatusText");
+    return Boolean(statusEl && statusEl.textContent.toLowerCase().includes("đang đếm ngược"));
+  }
+
   function checkCountdown() {
-    const mainEl = document.querySelector("main");
-    if (!mainEl) return;
-
-    const buttons = Array.from(mainEl.querySelectorAll("button"));
-    const isRunning = buttons.some((b) =>
-      b.textContent.trim().toLowerCase().includes("tạm dừng")
-    );
-
-    if (!isRunning) {
+    const clockEl = document.getElementById("pomoClockText");
+    if (!clockEl || !isTimerActivelyRunning()) {
       hideInAppBanner();
       warnedKey = null;
       return;
     }
 
-    const fullText = (mainEl.innerText || "").toLowerCase();
-    const isBreak =
-      fullText.includes("nghỉ") ||
-      fullText.includes("break") ||
-      fullText.includes("thư giãn");
-
-    const match = (mainEl.innerText || "").match(/\b(\d{1,2}):(\d{2})\b/);
+    const match = (clockEl.textContent || "").trim().match(/^(\d{1,3}):(\d{2})$/);
     if (!match) return;
 
     const totalSec = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+    const activeTab = document.querySelector("#pomoModeTabs .pomo-mode-tab.active");
+    const mode = (activeTab?.dataset.mode || "").toLowerCase();
+    const isBreak = mode.includes("break");
 
     if (totalSec > 0 && totalSec <= WARN_AT_SECONDS) {
       const numEl = document.getElementById("warnSecNum");
@@ -154,10 +146,13 @@
         showInAppBanner(totalSec, isBreak);
         showCrossTabPopup(totalSec, isBreak);
       }
-    } else if (totalSec === 0 || totalSec > WARN_AT_SECONDS) {
+    } else {
       hideInAppBanner();
+      if (totalSec > WARN_AT_SECONDS) {
+        warnedKey = null;
+      }
     }
   }
 
-  setInterval(checkCountdown, 400);
+  setInterval(checkCountdown, 500);
 })();

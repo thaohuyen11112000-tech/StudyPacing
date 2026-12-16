@@ -120,7 +120,7 @@
   const alertApi = window.StudyPacingBreakAlert;
   if (!alertApi) return;
 
-  const WARN_AT_SECONDS = 15; // Cảnh báo khi giờ nghỉ còn 15 giây
+  const WARN_AT_SECONDS = 5;
   let warnedInCurrentBreak = false;
 
   function isBreakModeActive() {
@@ -128,6 +128,14 @@
     if (!activeTab) return false;
     const mode = (activeTab.dataset.mode || "").toLowerCase();
     return mode === "short-break" || mode === "long-break" || mode.includes("break");
+  }
+
+  function isTimerActivelyRunning() {
+    if (window.pomodoroTimer && typeof window.pomodoroTimer.isRunning === "boolean") {
+      return window.pomodoroTimer.isRunning;
+    }
+    const statusEl = document.getElementById("pomoStatusText");
+    return Boolean(statusEl && statusEl.textContent.toLowerCase().includes("đang đếm ngược"));
   }
 
   function readRemainingSeconds() {
@@ -143,40 +151,10 @@
     alertApi.stopTitleAlert();
   }
 
-  function renderNotificationHint() {
-    if (!("Notification" in window)) return;
-    const statusEl = document.getElementById("pomoStatusText");
-    if (!statusEl) return;
-
-    const hintId = "breakNotifPermissionHint";
-    const existingHint = document.getElementById(hintId);
-
-    if (Notification.permission === "granted" || !isBreakModeActive()) {
-      if (existingHint) existingHint.remove();
-      return;
-    }
-
-    const hintText =
-      Notification.permission === "denied"
-        ? "Notification đang bị chặn trên trình duyệt — bấm biểu tượng quyền/thông báo trên thanh địa chỉ để bật lại khi chuyển tab."
-        : "Gợi ý: Bật quyền Notification trình duyệt để nhận thông báo khi chuyển tab lúc sắp hết giờ nghỉ.";
-
-    if (!existingHint) {
-      const el = document.createElement("div");
-      el.id = hintId;
-      el.className = "small mt-1";
-      el.style.color = "var(--pomo-subtext, #64748b)";
-      el.textContent = hintText;
-      statusEl.insertAdjacentElement("afterend", el);
-    } else {
-      existingHint.textContent = hintText;
-    }
-  }
-
   document.addEventListener("DOMContentLoaded", () => {
-    renderNotificationHint();
+    const existingHint = document.getElementById("breakNotifPermissionHint");
+    if (existingHint) existingHint.remove();
 
-    // Xin quyền Notification và cập nhật trạng thái khi bấm điều khiển hoặc đổi tab chế độ
     document.addEventListener("click", (event) => {
       const btn = event.target.closest("button");
       if (!btn) return;
@@ -190,40 +168,32 @@
 
       if (isModeTab) {
         resetBreakWarningState();
-        setTimeout(renderNotificationHint, 50);
       }
 
       if (isControlBtn) {
         alertApi.requestBreakNotificationPermission();
-        setTimeout(renderNotificationHint, 300);
       }
     });
 
-    // Tắt nhấp nháy tiêu đề nếu quay lại tab ngoài chế độ nghỉ, và cập nhật gợi ý quyền
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && !isBreakModeActive()) {
         alertApi.stopTitleAlert();
       }
-      renderNotificationHint();
     });
 
-    // Dừng cảnh báo khi phiên kết thúc hoặc bấm Đặt lại
     window.addEventListener("pomodoro:session-end", () => {
       resetBreakWarningState();
-      renderNotificationHint();
     });
 
     const resetBtn = document.getElementById("pomoBtnReset");
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
         resetBreakWarningState();
-        renderNotificationHint();
       });
     }
 
-    // Kiểm tra đồng hồ mỗi giây khi đang ở chế độ nghỉ
     setInterval(() => {
-      if (!isBreakModeActive()) {
+      if (!isBreakModeActive() || !isTimerActivelyRunning()) {
         if (warnedInCurrentBreak) {
           resetBreakWarningState();
         }
@@ -233,13 +203,8 @@
       const secLeft = readRemainingSeconds();
       if (secLeft === null) return;
 
-      if (secLeft === 0) {
+      if (secLeft === 0 || secLeft > WARN_AT_SECONDS) {
         resetBreakWarningState();
-        return;
-      }
-
-      if (secLeft > WARN_AT_SECONDS) {
-        warnedInCurrentBreak = false;
         return;
       }
 

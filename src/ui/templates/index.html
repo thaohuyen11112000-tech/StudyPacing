@@ -201,83 +201,184 @@
   <script src="/static/js/pomodoro-timer.js"></script>
   <script src="/static/js/pacing-ac3.js"></script>
   <script src="/static/js/custom-focus-minutes.js"></script>
+
+  <script>
+    /* Đồng bộ số phút tùy ý khi nhập hoặc khi bấm Bắt đầu */
+    document.addEventListener("DOMContentLoaded", () => {
+      const customInput = document.getElementById("customFocusMinutesInput");
+      const clockText = document.getElementById("pomoClockText");
+      const modeBadge = document.getElementById("pomoModeBadge");
+      const startBtn = document.getElementById("pomoBtnStart");
+      const focusTab = document.querySelector('#pomoModeTabs [data-mode="focus"]');
+
+      function getCustomMinutes() {
+        if (!customInput) return null;
+        const val = Number(customInput.value);
+        if (!Number.isFinite(val) || val < 1 || val > 180) return null;
+        return Math.floor(val);
+      }
+
+      function applyCustomMinutesToUI(mins) {
+        if (clockText) {
+          clockText.textContent = `${String(mins).padStart(2, "0")}:00`;
+        }
+        if (modeBadge && (!focusTab || focusTab.classList.contains("active"))) {
+          modeBadge.textContent = modeBadge.textContent.replace(/\(\d+P\)/, `(${mins}P)`);
+        }
+      }
+
+      if (customInput) {
+        customInput.addEventListener("input", () => {
+          const mins = getCustomMinutes();
+          if (mins !== null) applyCustomMinutesToUI(mins);
+        });
+        customInput.addEventListener("change", () => {
+          const mins = getCustomMinutes();
+          if (mins !== null) applyCustomMinutesToUI(mins);
+        });
+      }
+
+      if (startBtn) {
+        startBtn.addEventListener("click", () => {
+          const mins = getCustomMinutes();
+          if (mins !== null) {
+            setTimeout(() => {
+              const currentClock = (clockText?.textContent || "").trim();
+              if (currentClock === "25:00" && mins !== 25) {
+                applyCustomMinutesToUI(mins);
+              }
+            }, 0);
+          }
+        }, true);
+      }
+    });
+  </script>
+
   <style>
-    /* Toàn màn hình gọn gàng, không đè nút, vừa khung nhìn */
+    /* Cỡ chữ đồng hồ rõ ràng, không bị thu nhỏ */
+    #pomoClockText,
+    .pomo-clock {
+      font-size: clamp(2.8rem, 7.2vh, 4.4rem) !important;
+      font-weight: 800 !important;
+      line-height: 1.05 !important;
+    }
+
+    #pomo-ui-section {
+      position: relative;
+    }
+
+    /* Nút icon phóng to / thu nhỏ gọn ở góc trên bên phải */
+    #btnCornerPomodoroFS {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      z-index: 30;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.48);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(8px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.16s ease;
+    }
+
+    #btnCornerPomodoroFS:hover {
+      background: rgba(15, 23, 42, 0.78);
+      transform: scale(1.06);
+    }
+
+    body.is-pomodoro-fs #btnCornerPomodoroFS {
+      position: fixed;
+      top: 14px;
+      right: 18px;
+      z-index: 100005;
+    }
+
+    /* Toàn màn hình thực sự, KHÔNG thanh cuộn dọc */
     .pomodoro-fullscreen-active {
       position: fixed !important;
       inset: 0 !important;
       width: 100vw !important;
-      height: 100dvh !important;
+      height: 100vh !important;
       max-width: none !important;
       margin: 0 !important;
-      padding: 46px 20px 68px !important;
+      padding: 14px 24px 18px !important;
       border-radius: 0 !important;
       z-index: 99999 !important;
-      overflow-y: auto !important;
-      overflow-x: hidden !important;
+      overflow: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      align-items: center !important;
+      gap: 6px !important;
     }
 
     .pomodoro-fullscreen-active .pomo-ring-container {
-      width: clamp(190px, 28dvh, 250px) !important;
-      height: clamp(190px, 28dvh, 250px) !important;
-      margin-top: 4px !important;
-      margin-bottom: 4px !important;
+      width: clamp(200px, 28vh, 265px) !important;
+      height: clamp(200px, 28vh, 265px) !important;
+      margin-top: 2px !important;
+      margin-bottom: 2px !important;
     }
 
-    .pomodoro-fullscreen-active .pomo-clock {
-      font-size: clamp(1.9rem, 4.4dvh, 2.8rem) !important;
+    /* Ẩn thanh YouTube rời bên ngoài vì đã đưa vào danh sách trong nút Tiện ích */
+    #ytFocusMusicBar {
+      display: none !important;
     }
 
-    #btnExitPomodoroFS {
-      display: none;
-      position: fixed;
-      top: 12px;
-      right: 16px;
-      z-index: 100000;
-      background: rgba(15, 23, 42, 0.55);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.32);
-      backdrop-filter: blur(8px);
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    #btnExitPomodoroFS:hover {
-      background: rgba(15, 23, 42, 0.78);
-    }
-    body.is-pomodoro-fs #btnExitPomodoroFS {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
     html:has(body.is-pomodoro-fs),
-    body.is-pomodoro-fs {
+    body.is-pomodoro-fs,
+    body.is-pomodoro-fs main {
       overflow: hidden !important;
-      height: 100dvh !important;
+      height: 100vh !important;
+      max-height: 100vh !important;
     }
   </style>
 
-  <button type="button" id="btnExitPomodoroFS" title="Nhấn Esc hoặc bấm để thu nhỏ">
-    ✕ Thu nhỏ (Esc)
-  </button>
-
   <script>
     document.addEventListener("DOMContentLoaded", () => {
-      const mainEl = document.querySelector("main");
-      const pomodoroBox = mainEl
-        ? Array.from(mainEl.children).find(
-            (el) => !["STYLE", "SCRIPT", "LINK"].includes(el.tagName) && el.id !== "daily-goal" && el.id !== "task-section"
-          )
-        : null;
-
-      const exitBtn = document.getElementById("btnExitPomodoroFS");
+      const pomodoroBox = document.getElementById("pomo-ui-section");
       if (!pomodoroBox) return;
+
+      const EXPAND_SVG = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>`;
+
+      const COMPRESS_SVG = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="4 14 10 14 10 20"></polyline>
+          <polyline points="20 10 14 10 14 4"></polyline>
+          <line x1="14" y1="10" x2="21" y2="3"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>`;
+
+      const cornerBtn = document.createElement("button");
+      cornerBtn.type = "button";
+      cornerBtn.id = "btnCornerPomodoroFS";
+      cornerBtn.innerHTML = EXPAND_SVG;
+      cornerBtn.title = "Toàn màn hình";
+      cornerBtn.setAttribute("aria-label", "Toàn màn hình");
+      pomodoroBox.appendChild(cornerBtn);
+
+      const syncCornerIcon = () => {
+        const isFs = pomodoroBox.classList.contains("pomodoro-fullscreen-active");
+        cornerBtn.innerHTML = isFs ? COMPRESS_SVG : EXPAND_SVG;
+        cornerBtn.title = isFs ? "Thu nhỏ (Esc)" : "Toàn màn hình";
+        cornerBtn.setAttribute("aria-label", cornerBtn.title);
+      };
 
       const enterFullscreen = () => {
         pomodoroBox.classList.add("pomodoro-fullscreen-active");
         document.body.classList.add("is-pomodoro-fs");
+        syncCornerIcon();
         if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
           document.documentElement.requestFullscreen().catch(() => {});
         }
@@ -286,36 +387,34 @@
       const exitFullscreen = () => {
         pomodoroBox.classList.remove("pomodoro-fullscreen-active");
         document.body.classList.remove("is-pomodoro-fs");
+        syncCornerIcon();
         if (document.fullscreenElement && document.exitFullscreen) {
           document.exitFullscreen().catch(() => {});
         }
       };
 
-      document.addEventListener(
-        "click",
-        (e) => {
-          const btn = e.target.closest("button");
-          if (!btn || !pomodoroBox.contains(btn)) return;
-          const label = btn.textContent.trim().toLowerCase();
+      cornerBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (pomodoroBox.classList.contains("pomodoro-fullscreen-active")) {
+          exitFullscreen();
+        } else {
+          enterFullscreen();
+        }
+      });
 
-          if (label.includes("bắt đầu")) {
-            enterFullscreen();
-          } else if (label.includes("tạm dừng") || label.includes("đặt lại")) {
-            exitFullscreen();
-          }
-        },
-        true
-      );
-
-      exitBtn.addEventListener("click", exitFullscreen);
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && pomodoroBox.classList.contains("pomodoro-fullscreen-active")) {
+          pomodoroBox.classList.remove("pomodoro-fullscreen-active");
+          document.body.classList.remove("is-pomodoro-fs");
+          syncCornerIcon();
+        }
+      });
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && pomodoroBox.classList.contains("pomodoro-fullscreen-active")) {
           exitFullscreen();
         }
       });
-
-      window.addEventListener("pomodoro:session-end", exitFullscreen);
     });
   </script>
   <style>
@@ -351,81 +450,6 @@
       padding: 14px;
       z-index: 100002;
       color: #1e293b;
-    }
-
-    /* Thanh dán link nhạc nền YouTube gọn gàng trong khung Pomodoro */
-    #ytFocusMusicBar {
-      margin-top: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      padding: 0 12px;
-    }
-
-    .yt-bar-inner {
-      display: inline-flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 7px 14px;
-      border-radius: 16px;
-      background: rgba(15, 23, 42, 0.55);
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
-      max-width: 100%;
-    }
-
-    .yt-label {
-      color: #f8fafc;
-      font-size: 0.85rem;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-
-    @media (min-width: 577px) {
-      .yt-bar-inner {
-        border-radius: 999px;
-        padding: 6px 14px;
-        background: var(--pomo-surface, rgba(255, 255, 255, 0.85));
-        border: 1px solid var(--pomo-accent-1, rgba(15, 23, 42, 0.22));
-      }
-      .yt-label {
-        color: var(--pomo-text, #0f172a);
-        font-weight: 600;
-      }
-    }
-
-    #ytLinkInput {
-      background: rgba(255, 255, 255, 0.92);
-      border: none;
-      border-radius: 999px;
-      padding: 4px 12px;
-      font-size: 0.82rem;
-      width: 220px;
-      color: #0f172a;
-      outline: none;
-    }
-    #btnPlayYt, #btnStopYt {
-      border: none;
-      border-radius: 999px;
-      padding: 4px 12px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    #btnPlayYt {
-      background: #6ee7b7;
-      color: #064e3b;
-    }
-    #btnStopYt {
-      background: #fda4af;
-      color: #881337;
-    }
-    #ytPlayerWrapper iframe {
-      border-radius: 12px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }
   </style>
 

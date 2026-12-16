@@ -9,58 +9,532 @@
     flex-shrink: 0;
   }
 
-  .pomo-feature-picker {
+  /* Hàng trên cùng dành riêng cho thanh âm thanh góc trái, không đè lên chủ đề */
+  .sound-top-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 4px 16px 2px;
+    margin-bottom: 6px;
     position: relative;
-    z-index: 5;
+    z-index: 35;
   }
 
-  .pomo-feature-menu {
+  body.is-pomodoro-fs .sound-top-bar {
+    padding: 4px 48px 2px 18px;
+  }
+
+  .sound-mini-dock {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+
+  .sound-mini-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 11px;
+    border-radius: 14px;
+    background: rgba(148, 163, 184, 0.34);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+    color: #ffffff;
+    transition: all 0.16s ease;
+  }
+
+  /* Mặc định thu gọn chỉ còn [Icon] + [Play/Pause] khi click ra ngoài */
+  .sound-mini-dock:not(.is-expanded) .sound-mini-vol-wrap,
+  .sound-mini-dock:not(.is-expanded) #btnOpenSoundsPopover,
+  .sound-mini-dock:not(.is-expanded) .sound-mini-label {
+    display: none;
+  }
+
+  .sound-mini-icon-btn {
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    padding: 0 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    cursor: pointer;
+    line-height: 1;
+  }
+
+  .sound-mini-play-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.26);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+
+  .sound-mini-play-btn:hover {
+    background: rgba(255, 255, 255, 0.4);
+    transform: scale(1.06);
+  }
+
+  .sound-mini-vol-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sound-mini-vol-wrap input[type="range"] {
+    width: 72px;
+    height: 4px;
+    accent-color: #ffffff;
+    cursor: pointer;
+  }
+
+  .sound-mini-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
+    padding-left: 4px;
+    text-shadow: 0 1px 4px rgba(15, 23, 42, 0.45);
+    cursor: pointer;
+  }
+
+  /* ===== POPOVER SOUNDS XỔ XUỐNG TỪ THANH MINI-PLAYER ===== */
+  .sounds-popover {
+    display: none;
     position: absolute;
-    top: calc(100% + 6px);
+    top: calc(100% + 10px);
+    left: 0;
+    width: min(468px, 92vw);
+    max-height: 72vh;
+    overflow-y: auto;
+    background: rgba(34, 52, 68, 0.95);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 18px;
+    padding: 14px 16px;
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.45);
+    z-index: 100006;
+  }
+
+  .sounds-popover.is-open {
+    display: block;
+  }
+
+  .sounds-popover-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .sounds-popover-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .sounds-popover-close {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .sounds-popover-close:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  .sound-subtabs-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .sound-subtabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .sound-subtab-btn {
+    border: none;
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.86);
+    border-radius: 10px;
+    padding: 5px 11px;
+    font-size: 0.77rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .sound-subtab-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .sound-subtab-btn.is-active {
+    background: rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+  }
+
+  .now-playing-pill-btn {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    border: none;
+    background: #0284c7;
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 5px 11px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .now-playing-pill-btn.is-visible {
+    display: inline-flex;
+  }
+
+  .sound-subview {
+    display: none;
+  }
+
+  .sound-subview.is-active {
+    display: block;
+  }
+
+  /* Lưới ô vuông Soundscapes (chỉ chọn 1 mục lớn) */
+  .soundscape-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px 10px;
+  }
+
+  @media (max-width: 440px) {
+    .soundscape-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .sound-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    padding: 5px;
+    border-radius: 14px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s ease;
+  }
+
+  .sound-tile:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .sound-tile.is-selected {
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  .sound-tile-box {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.55rem;
+    color: #ffffff;
+    position: relative;
+    transition: transform 0.15s ease;
+  }
+
+  .sound-tile:hover .sound-tile-box {
+    transform: translateY(-1px);
+  }
+
+  .sound-tile-play-trigger {
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(15, 23, 42, 0.62);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+  }
+
+  .sound-tile:hover .sound-tile-play-trigger,
+  .sound-tile.is-selected .sound-tile-play-trigger {
+    opacity: 1;
+  }
+
+  .sound-tile-play-trigger:hover {
+    background: rgba(15, 23, 42, 0.88);
+    transform: scale(1.08);
+  }
+
+  .sound-tile-name {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.88);
+    line-height: 1.2;
+  }
+
+  .sound-tile.is-selected .sound-tile-name {
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  /* Màn hình chi tiết các icon âm thanh liên quan + thanh trượt tinh gọn */
+  .scene-detail-view {
+    display: none;
+  }
+
+  .scene-detail-view.is-open {
+    display: block;
+  }
+
+  .scene-detail-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .scene-back-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    font-size: 1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .scene-back-btn:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  .scene-detail-thumb {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    color: #ffffff;
+  }
+
+  .scene-detail-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .scene-layers-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    flex-wrap: wrap;
+    padding: 6px 8px 10px;
+  }
+
+  .scene-layer-item {
+    width: 82px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .scene-layer-icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 1.65rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.14s ease, color 0.14s ease, background 0.14s ease;
+  }
+
+  .scene-layer-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .scene-layer-icon-btn.is-active {
+    color: #ffffff;
+    filter: drop-shadow(0 2px 8px rgba(255, 255, 255, 0.35));
+  }
+
+  .scene-layer-slider {
+    width: 76px;
+    height: 4px;
+    accent-color: #ffffff;
+    cursor: pointer;
+    opacity: 0.45;
+    transition: opacity 0.14s ease;
+  }
+
+  .scene-layer-item.is-active .scene-layer-slider {
+    opacity: 1;
+  }
+
+  /* Lưới icon Custom chọn nhiều âm thanh phát ngay */
+  .custom-icon-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .custom-icon-tile {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.88);
+    border-radius: 12px;
+    padding: 9px 6px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .custom-icon-tile:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  .custom-icon-tile.is-active {
+    border-color: #ffffff;
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+  }
+
+  .custom-icon-glyph {
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  .custom-icon-label {
+    font-size: 0.69rem;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.15;
+  }
+
+  .custom-icon-slider {
+    width: 62px;
+    height: 3px;
+    accent-color: #ffffff;
+    cursor: pointer;
+  }
+
+  #ytLinkInput, #customAudioUrlInput {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    color: #ffffff;
+    outline: none;
+    flex: 1 1 180px;
+  }
+
+  #ytLinkInput::placeholder, #customAudioUrlInput::placeholder {
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  #btnPlayYt, #btnStopYt, #btnPlayCustomAudio, #btnStopCustomAudio {
+    border: none;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  #btnPlayYt, #btnPlayCustomAudio {
+    background: #10b981;
+    color: #ffffff;
+  }
+
+  #btnStopYt, #btnStopCustomAudio {
+    background: rgba(244, 63, 94, 0.85);
+    color: #ffffff;
+  }
+
+  #ytPlayerWrapper iframe {
+    width: 100%;
+    height: 165px;
+    border-radius: 12px;
+    border: 0;
+  }
+
+  /* ===== NÚT GỢI Ý PACING GỌN Ở HÀNG ĐIỀU KHIỂN DƯỚI ===== */
+  .pacing-popover-wrap {
+    position: relative;
+  }
+
+  .pacing-popover-box {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 10px);
     left: 50%;
     transform: translateX(-50%);
-    min-width: 230px;
+    width: min(360px, 90vw);
     background: #ffffff;
     color: #0f172a;
     border: 1px solid rgba(15, 23, 42, 0.14);
     border-radius: 14px;
-    padding: 6px;
-    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
-    z-index: 30;
-    display: none;
+    padding: 12px 14px;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28);
+    z-index: 100004;
   }
 
-  .pomo-feature-menu.is-open {
-    display: block;
-  }
-
-  .pomo-feature-item {
-    width: 100%;
-    border: none;
-    background: transparent;
-    color: #0f172a;
-    padding: 8px 12px;
-    border-radius: 10px;
-    font-size: 0.86rem;
-    font-weight: 600;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    cursor: pointer;
-  }
-
-  .pomo-feature-item:hover,
-  .pomo-feature-item.is-active {
-    background: #ecfdf5;
-    color: #065f46;
-  }
-
-  .pomo-collapsible-panel {
-    display: none;
-  }
-
-  .pomo-collapsible-panel.is-open {
+  .pacing-popover-box.is-open {
     display: block;
   }
 </style>
@@ -75,6 +549,114 @@
     <span class="pomo-dot pomo-dot-1"></span>
     <span class="pomo-dot pomo-dot-2"></span>
     <span class="pomo-dot pomo-dot-3"></span>
+  </div>
+
+  <!-- Hàng trên cùng dành riêng cho thanh âm thanh góc trái, tách khỏi hàng chủ đề -->
+  <div class="sound-top-bar">
+    <div class="sound-mini-dock" id="soundMiniDock">
+      <div class="sound-mini-pill">
+        <button type="button" id="btnMiniSoundIcon" class="sound-mini-icon-btn" title="Mở rộng / Chọn âm thanh">
+          🔥
+        </button>
+        <button type="button" id="btnMiniPlayPause" class="sound-mini-play-btn" title="Phát / Dừng âm thanh">
+          <svg id="miniPlaySvg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          <svg id="miniPauseSvg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display:none;">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+        </button>
+        <div class="sound-mini-vol-wrap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <input type="range" id="sound-volume-slider" min="0" max="100" value="45" aria-label="Âm lượng tổng" />
+        </div>
+        <button type="button" id="btnOpenSoundsPopover" class="sound-mini-icon-btn" title="Tinh chỉnh âm thanh">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="8" x2="20" y2="8"></line>
+            <line x1="4" y1="16" x2="20" y2="16"></line>
+            <circle cx="9" cy="8" r="2.2" fill="currentColor"></circle>
+            <circle cx="15" cy="16" r="2.2" fill="currentColor"></circle>
+          </svg>
+        </button>
+      </div>
+      <div id="soundMiniActiveName" class="sound-mini-label">Campfire</div>
+
+      <!-- Popover Sounds xổ xuống -->
+      <div id="soundsPopover" class="sounds-popover text-start" role="dialog" aria-label="Sounds">
+        <!-- Màn hình 1: Danh sách chính -->
+        <div id="soundsMainView">
+          <div class="sounds-popover-header">
+            <div class="sounds-popover-title">
+              <span>🎵</span>
+              <span>Sounds</span>
+            </div>
+            <button type="button" id="btnCloseSoundsPopover" class="sounds-popover-close" title="Đóng">✕</button>
+          </div>
+
+          <div class="sound-subtabs-row">
+            <div class="sound-subtabs">
+              <button type="button" class="sound-subtab-btn is-active" data-sound-tab="soundscapes">Soundscapes</button>
+              <button type="button" class="sound-subtab-btn" data-sound-tab="youtube">YouTube</button>
+              <button type="button" class="sound-subtab-btn" data-sound-tab="custom-icons">Custom</button>
+              <button type="button" class="sound-subtab-btn" data-sound-tab="custom-media">File / Link</button>
+            </div>
+            <button type="button" id="btnNowPlayingDetail" class="now-playing-pill-btn">
+              Now Playing →
+            </button>
+          </div>
+
+          <!-- Tab 1: Soundscapes (chỉ chọn được 1 mục lớn) -->
+          <div id="soundTab-soundscapes" class="sound-subview is-active">
+            <div class="soundscape-grid" id="soundscapeGrid"></div>
+          </div>
+
+          <!-- Tab 2: YouTube -->
+          <div id="soundTab-youtube" class="sound-subview">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <input id="ytLinkInput" type="text" placeholder="Dán link YouTube (Lo-fi, tiếng mưa...)" />
+              <button type="button" id="btnPlayYt">Phát</button>
+              <button type="button" id="btnStopYt">Tắt</button>
+            </div>
+            <div id="ytPlayerWrapper" class="text-center"></div>
+          </div>
+
+          <!-- Tab 3: Custom (chọn nhiều icon cùng lúc) -->
+          <div id="soundTab-custom-icons" class="sound-subview">
+            <div class="custom-icon-grid" id="customIconGrid"></div>
+          </div>
+
+          <!-- Tab 4: File từ máy / Link MP3 -->
+          <div id="soundTab-custom-media" class="sound-subview">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <input type="text" id="customAudioUrlInput" placeholder="Dán link file nhạc (.mp3, .ogg)..." />
+              <button type="button" id="btnPlayCustomAudio">Phát</button>
+              <button type="button" id="btnStopCustomAudio">Dừng</button>
+            </div>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <label class="btn btn-sm rounded-pill mb-0" style="background: rgba(255,255,255,0.16); color: #fff; font-size: 0.76rem;">
+                📁 Chọn file từ máy
+                <input type="file" id="customAudioFileInput" accept="audio/*" hidden />
+              </label>
+              <span id="customAudioStatus" class="small" style="color: rgba(255,255,255,0.72); font-size: 0.74rem;">Chưa chọn file</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Màn hình 2: Chi tiết các icon âm thanh liên quan + thanh trượt tinh gọn -->
+        <div id="sceneDetailView" class="scene-detail-view">
+          <div class="scene-detail-header">
+            <button type="button" id="btnSceneDetailBack" class="scene-back-btn" title="Quay lại">←</button>
+            <span id="sceneDetailThumb" class="scene-detail-thumb">🔥</span>
+            <span id="sceneDetailTitle" class="scene-detail-title">Campfire</span>
+          </div>
+          <div id="sceneLayersRow" class="scene-layers-row"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Thanh chọn 5 bộ màu -->
@@ -134,7 +716,7 @@
 
   <div id="pomoStatusText" class="pomo-subtext text-center mb-2">Sẵn sàng</div>
 
-  <!-- Nhập số phút học tùy ý (US22 - Commit A) -->
+  <!-- Nhập số phút học tùy ý -->
   <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mb-2 position-relative" style="z-index: 2;" id="customFocusMinutesBox">
     <label for="customFocusMinutesInput" class="small mb-0 fw-semibold" style="color: var(--pomo-subtext);">
       Số phút muốn học:
@@ -173,277 +755,850 @@
     </div>
   </div>
 
-  <!-- Cụm nút điều khiển chính + 1 mục chọn danh sách tính năng -->
-  <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 position-relative" style="z-index: 6;">
+  <!-- Cụm nút điều khiển chính + nút Gợi ý Pacing -->
+  <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 position-relative" style="z-index: 20;">
     <button type="button" id="pomoBtnStart" class="btn pomo-btn-main px-4 py-2">▶ Bắt đầu</button>
     <button type="button" id="pomoBtnPause" class="btn pomo-btn-sub px-4 py-2">⏸ Tạm dừng</button>
     <button type="button" id="pomoBtnReset" class="btn pomo-btn-sub px-4 py-2">↺ Đặt lại</button>
 
-    <div class="pomo-feature-picker" id="pomoFeaturePicker">
-      <button type="button" id="btnToggleFeatureMenu" class="btn pomo-btn-sub px-3 py-2" aria-expanded="false">
-        🎛️ Tiện ích ▾
-      </button>
-      <div class="pomo-feature-menu" id="pomoFeatureMenu" role="menu">
-        <button type="button" class="pomo-feature-item" data-target-panel="sound-control-panel">
-          <span>🔊 Âm thanh &amp; Chuông báo</span>
-          <span class="small text-muted">Mở</span>
-        </button>
-        <button type="button" class="pomo-feature-item" data-target-panel="pacing-suggestion-box">
-          <span>💡 Gợi ý Pacing</span>
-          <span class="small text-muted">Mở</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Khung Âm thanh & Chuông báo (chỉ hiện khi chọn từ danh sách tính năng) -->
-  <div id="sound-control-panel" class="sound-panel pomo-collapsible-panel mt-3 mx-auto p-2 px-3 rounded-3 text-start position-relative" style="max-width: 560px; z-index: 2;">
-    <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
-      <span class="fw-semibold small">Âm thanh &amp; Chuông báo</span>
-      <div class="d-flex align-items-center gap-2">
-        <button type="button" id="btn-test-bell" class="btn btn-sm btn-outline-secondary py-0 px-2">
-          Nghe thử chuông
-        </button>
-        <div class="form-check form-switch mb-0">
-          <input class="form-check-input" type="checkbox" id="toggle-bell-sound" checked />
-          <label class="form-check-label small" for="toggle-bell-sound">Chuông</label>
+    <div class="pacing-popover-wrap" id="pacingPopoverWrap">
+      <button type="button" id="btnTogglePacing" class="btn pomo-btn-sub px-3 py-2">💡 Gợi ý Pacing</button>
+      <div id="pacing-suggestion-box" class="pacing-popover-box text-start">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+          <span class="badge pacing-badge">💡 Gợi ý Pacing</span>
+          <button type="button" id="btnClosePacing" class="btn-close" style="font-size: 0.7rem;" aria-label="Đóng"></button>
         </div>
-      </div>
-    </div>
-
-    <div class="row g-2 align-items-center">
-      <div class="col-12 col-sm-6">
-        <label for="ambient-sound-select" class="visually-hidden">Chọn âm thanh nền</label>
-        <select id="ambient-sound-select" class="form-select form-select-sm">
-          <option value="none" selected>Tắt nhạc nền</option>
-          <option value="rain">Tiếng mưa rơi</option>
-          <option value="brown-noise">Tiếng ồn nâu (Brown Noise)</option>
-        </select>
-      </div>
-      <div class="col-12 col-sm-6 d-flex align-items-center gap-2">
-        <label for="sound-volume-slider" class="small mb-0 text-nowrap">Âm lượng</label>
-        <input type="range" class="form-range" id="sound-volume-slider" min="0" max="100" value="60" />
-        <span id="sound-volume-value" class="small fw-semibold text-nowrap" style="min-width: 36px;">60%</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Khung gợi ý Pacing (chỉ hiện khi chọn từ danh sách tính năng) -->
-  <div id="pacing-suggestion-box" class="pacing-box pomo-collapsible-panel mt-2 mx-auto py-2 px-3 rounded-3 text-start position-relative" style="max-width: 560px; z-index: 2;">
-    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
-      <div class="d-flex align-items-center gap-2 flex-wrap">
-        <span class="badge pacing-badge">Gợi ý Pacing</span>
-        <span id="pacing-suggestion-text" class="small fw-medium">
+        <div id="pacing-suggestion-text" class="small fw-medium mb-2">
           Gợi ý nghỉ 5 phút để phục hồi tập trung.
-        </span>
+        </div>
+        <button type="button" id="btn-apply-pacing-break" class="btn btn-sm pacing-apply-btn py-1 px-3 rounded-pill w-100">
+          Áp dụng giờ nghỉ
+        </button>
       </div>
-      <button type="button" id="btn-apply-pacing-break" class="btn btn-sm pacing-apply-btn py-1 px-2">
-        Áp dụng giờ nghỉ
-      </button>
     </div>
   </div>
+
+  <!-- Chuông báo luôn tự động kêu khi hết phiên -->
+  <input type="checkbox" id="toggle-bell-sound" checked hidden />
 </section>
 
 <script>
 (() => {
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  let audioCtx = null;
-  let masterGain = null;
-  let ambientNode = null;
+  const MOODIST_CDN = "https://raw.githubusercontent.com/remvze/moodist/main/public/sounds";
 
-  const selectEl = document.getElementById("ambient-sound-select");
+  const REAL_AUDIO_SOURCES = {
+    "rain-window": ["/static/sounds/rain-on-window.mp3", `${MOODIST_CDN}/rain/rain-on-window.mp3`],
+    "light-rain": ["/static/sounds/light-rain.mp3", `${MOODIST_CDN}/rain/light-rain.mp3`],
+    "rain-leaves": ["/static/sounds/rain-on-leaves.mp3", `${MOODIST_CDN}/rain/rain-on-leaves.mp3`],
+    "thunder": ["/static/sounds/thunder.mp3", `${MOODIST_CDN}/rain/thunder.mp3`],
+    "campfire": ["/static/sounds/campfire.mp3", `${MOODIST_CDN}/nature/campfire.mp3`],
+    "crickets": ["/static/sounds/crickets.mp3", `${MOODIST_CDN}/animals/crickets.mp3`],
+    "ocean": ["/static/sounds/waves.mp3", `${MOODIST_CDN}/nature/waves.mp3`],
+    "wind": ["/static/sounds/wind.mp3", `${MOODIST_CDN}/nature/wind.mp3`],
+    "wind-trees": ["/static/sounds/wind-in-trees.mp3", `${MOODIST_CDN}/nature/wind-in-trees.mp3`],
+    "birds": ["/static/sounds/birds.mp3", `${MOODIST_CDN}/animals/birds.mp3`],
+    "river": ["/static/sounds/river.mp3", `${MOODIST_CDN}/nature/river.mp3`],
+    "droplets": ["/static/sounds/droplets.mp3", `${MOODIST_CDN}/nature/droplets.mp3`],
+    "cafe": ["/static/sounds/cafe.mp3", `${MOODIST_CDN}/places/cafe.mp3`],
+    "library": ["/static/sounds/library.mp3", `${MOODIST_CDN}/places/library.mp3`],
+    "keyboard": ["/static/sounds/keyboard.mp3", `${MOODIST_CDN}/things/keyboard.mp3`],
+    "wind-chimes": ["/static/sounds/wind-chimes.mp3", `${MOODIST_CDN}/things/wind-chimes.mp3`],
+    "train": ["/static/sounds/inside-a-train.mp3", `${MOODIST_CDN}/transport/inside-a-train.mp3`],
+    "brown-noise": ["/static/sounds/brown-noise.mp3", `${MOODIST_CDN}/noise/brown-noise.mp3`]
+  };
+
+  const SOUNDSCAPES = [
+    {
+      id: "campfire",
+      name: "Campfire",
+      icon: "🔥",
+      gradient: "linear-gradient(135deg, #b45309, #7c2d12)",
+      layers: [
+        { id: "fire", icon: "🔥", label: "Fire", sourceKey: "campfire", defaultOn: true, defaultVol: 70 },
+        { id: "crickets", icon: "🦗", label: "Crickets", sourceKey: "crickets", defaultOn: true, defaultVol: 35 }
+      ]
+    },
+    {
+      id: "rainfall",
+      name: "Rainfall",
+      icon: "🌧️",
+      gradient: "linear-gradient(135deg, #0e7490, #164e63)",
+      layers: [
+        { id: "rain", icon: "🌧️", label: "Rain", sourceKey: "rain-window", defaultOn: true, defaultVol: 75 },
+        { id: "leaves", icon: "🍃", label: "Leaves", sourceKey: "rain-leaves", defaultOn: false, defaultVol: 45 },
+        { id: "thunder", icon: "⚡", label: "Thunder", sourceKey: "thunder", defaultOn: false, defaultVol: 35 }
+      ]
+    },
+    {
+      id: "ocean",
+      name: "Ocean",
+      icon: "🌊",
+      gradient: "linear-gradient(135deg, #0369a1, #1e3a8a)",
+      layers: [
+        { id: "waves", icon: "🌊", label: "Waves", sourceKey: "ocean", defaultOn: true, defaultVol: 75 },
+        { id: "wind", icon: "🌬️", label: "Breeze", sourceKey: "wind", defaultOn: true, defaultVol: 35 }
+      ]
+    },
+    {
+      id: "forest",
+      name: "Forest",
+      icon: "🌲",
+      gradient: "linear-gradient(135deg, #15803d, #14532d)",
+      layers: [
+        { id: "trees", icon: "🌲", label: "Wind in Trees", sourceKey: "wind-trees", defaultOn: true, defaultVol: 70 },
+        { id: "birds", icon: "🐦", label: "Birds", sourceKey: "birds", defaultOn: true, defaultVol: 45 },
+        { id: "crickets-f", icon: "🦗", label: "Crickets", sourceKey: "crickets", defaultOn: false, defaultVol: 30 }
+      ]
+    },
+    {
+      id: "creek",
+      name: "Creek",
+      icon: "🏞️",
+      gradient: "linear-gradient(135deg, #0f766e, #134e4a)",
+      layers: [
+        { id: "river", icon: "🏞️", label: "Stream", sourceKey: "river", defaultOn: true, defaultVol: 75 },
+        { id: "droplets", icon: "💧", label: "Droplets", sourceKey: "droplets", defaultOn: false, defaultVol: 45 },
+        { id: "birds-c", icon: "🐦", label: "Birds", sourceKey: "birds", defaultOn: false, defaultVol: 35 }
+      ]
+    },
+    {
+      id: "cafe",
+      name: "Café",
+      icon: "☕",
+      gradient: "linear-gradient(135deg, #92400e, #451a03)",
+      layers: [
+        { id: "cafe-amb", icon: "☕", label: "Café", sourceKey: "cafe", defaultOn: true, defaultVol: 70 },
+        { id: "keyboard", icon: "⌨️", label: "Keyboard", sourceKey: "keyboard", defaultOn: false, defaultVol: 40 },
+        { id: "rain-cafe", icon: "🌧️", label: "Rain", sourceKey: "rain-window", defaultOn: false, defaultVol: 40 }
+      ]
+    },
+    {
+      id: "thunderstorm",
+      name: "Thunderstorm",
+      icon: "⛈️",
+      gradient: "linear-gradient(135deg, #475569, #1e293b)",
+      layers: [
+        { id: "storm-rain", icon: "🌧️", label: "Heavy Rain", sourceKey: "rain-window", defaultOn: true, defaultVol: 70 },
+        { id: "storm-bolt", icon: "⚡", label: "Thunder", sourceKey: "thunder", defaultOn: true, defaultVol: 55 }
+      ]
+    },
+    {
+      id: "garden",
+      name: "Garden",
+      icon: "🎐",
+      gradient: "linear-gradient(135deg, #4d7c0f, #1a2e05)",
+      layers: [
+        { id: "chimes", icon: "🎐", label: "Wind Chimes", sourceKey: "wind-chimes", defaultOn: true, defaultVol: 65 },
+        { id: "birds-g", icon: "🐦", label: "Birds", sourceKey: "birds", defaultOn: true, defaultVol: 45 }
+      ]
+    },
+    {
+      id: "library",
+      name: "Library",
+      icon: "📚",
+      gradient: "linear-gradient(135deg, #4338ca, #1e1b4b)",
+      layers: [
+        { id: "lib-amb", icon: "📚", label: "Library", sourceKey: "library", defaultOn: true, defaultVol: 75 },
+        { id: "lib-key", icon: "⌨️", label: "Typing", sourceKey: "keyboard", defaultOn: false, defaultVol: 35 }
+      ]
+    },
+    {
+      id: "train",
+      name: "Train",
+      icon: "🚆",
+      gradient: "linear-gradient(135deg, #52525b, #27272a)",
+      layers: [
+        { id: "train-amb", icon: "🚆", label: "Train", sourceKey: "train", defaultOn: true, defaultVol: 75 },
+        { id: "train-rain", icon: "🌧️", label: "Window Rain", sourceKey: "rain-window", defaultOn: false, defaultVol: 45 }
+      ]
+    },
+    {
+      id: "drizzle",
+      name: "Drizzle",
+      icon: "🌦️",
+      gradient: "linear-gradient(135deg, #0284c7, #0c4a6e)",
+      layers: [
+        { id: "drizzle-l", icon: "🌦️", label: "Light Rain", sourceKey: "light-rain", defaultOn: true, defaultVol: 75 },
+        { id: "drizzle-w", icon: "🌬️", label: "Soft Wind", sourceKey: "wind", defaultOn: false, defaultVol: 35 }
+      ]
+    },
+    {
+      id: "noise",
+      name: "Brown Noise",
+      icon: "📻",
+      gradient: "linear-gradient(135deg, #6d28d9, #2e1065)",
+      layers: [
+        { id: "b-noise", icon: "📻", label: "Brown Noise", sourceKey: "brown-noise", defaultOn: true, defaultVol: 65 },
+        { id: "b-rain", icon: "🌦️", label: "Drizzle", sourceKey: "light-rain", defaultOn: false, defaultVol: 40 }
+      ]
+    }
+  ];
+
+  const CUSTOM_ICON_SOUNDS = [
+    { id: "ci-fire", icon: "🔥", label: "Lửa trại", sourceKey: "campfire", vol: 65 },
+    { id: "ci-crickets", icon: "🦗", label: "Dế đêm", sourceKey: "crickets", vol: 45 },
+    { id: "ci-light-rain", icon: "🌦️", label: "Mưa phùn", sourceKey: "light-rain", vol: 65 },
+    { id: "ci-rain-win", icon: "🌧️", label: "Mưa kính", sourceKey: "rain-window", vol: 65 },
+    { id: "ci-rain-leaves", icon: "🍃", label: "Mưa lá", sourceKey: "rain-leaves", vol: 60 },
+    { id: "ci-wind", icon: "🌬️", label: "Gió nhẹ", sourceKey: "wind", vol: 50 },
+    { id: "ci-ocean", icon: "🌊", label: "Sóng biển", sourceKey: "ocean", vol: 65 },
+    { id: "ci-birds", icon: "🐦", label: "Chim rừng", sourceKey: "birds", vol: 50 },
+    { id: "ci-thunder", icon: "⚡", label: "Sấm xa", sourceKey: "thunder", vol: 45 },
+    { id: "ci-droplets", icon: "💧", label: "Giọt nước", sourceKey: "droplets", vol: 55 },
+    { id: "ci-chimes", icon: "🎐", label: "Chuông gió", sourceKey: "wind-chimes", vol: 45 },
+    { id: "ci-cafe", icon: "☕", label: "Cà phê", sourceKey: "cafe", vol: 60 },
+    { id: "ci-library", icon: "📚", label: "Thư viện", sourceKey: "library", vol: 65 },
+    { id: "ci-keyboard", icon: "⌨️", label: "Gõ phím", sourceKey: "keyboard", vol: 50 },
+    { id: "ci-train", icon: "🚆", label: "Tàu đêm", sourceKey: "train", vol: 60 },
+    { id: "ci-creek", icon: "🏞️", label: "Suối chảy", sourceKey: "river", vol: 65 }
+  ];
+
+  let selectedSceneId = "campfire";
+  let isScenePlaying = false;
+  const activeSceneAudioMap = new Map();
+  const sceneLayerStateMap = new Map();
+
+  const customChannelMap = new Map();
+  let customMediaEl = null;
+  let customObjectUrl = null;
+
+  const dockEl = document.getElementById("soundMiniDock");
+  const gridEl = document.getElementById("soundscapeGrid");
+  const customIconGridEl = document.getElementById("customIconGrid");
   const sliderEl = document.getElementById("sound-volume-slider");
-  const valueEl = document.getElementById("sound-volume-value");
-  const bellBtn = document.getElementById("btn-test-bell");
-  const bellToggle = document.getElementById("toggle-bell-sound");
-  const panelEl = document.getElementById("sound-control-panel");
+
+  const miniIconBtn = document.getElementById("btnMiniSoundIcon");
+  const miniPlayPauseBtn = document.getElementById("btnMiniPlayPause");
+  const miniPlaySvg = document.getElementById("miniPlaySvg");
+  const miniPauseSvg = document.getElementById("miniPauseSvg");
+  const miniActiveNameEl = document.getElementById("soundMiniActiveName");
+  const openPopoverBtn = document.getElementById("btnOpenSoundsPopover");
+  const closePopoverBtn = document.getElementById("btnCloseSoundsPopover");
+  const soundsPopoverEl = document.getElementById("soundsPopover");
+
+  const soundsMainView = document.getElementById("soundsMainView");
+  const sceneDetailView = document.getElementById("sceneDetailView");
+  const btnSceneDetailBack = document.getElementById("btnSceneDetailBack");
+  const sceneDetailThumb = document.getElementById("sceneDetailThumb");
+  const sceneDetailTitle = document.getElementById("sceneDetailTitle");
+  const sceneLayersRow = document.getElementById("sceneLayersRow");
+  const btnNowPlayingDetail = document.getElementById("btnNowPlayingDetail");
+
+  function setDockExpanded(expanded) {
+    if (!dockEl) return;
+    dockEl.classList.toggle("is-expanded", Boolean(expanded));
+  }
+
+  function getMasterRatio() {
+    return sliderEl ? Math.max(0, Math.min(1, Number(sliderEl.value || 45) / 100)) : 0.45;
+  }
+
+  function getSceneById(id) {
+    return SOUNDSCAPES.find((s) => s.id === id) || SOUNDSCAPES[0];
+  }
+
+  function getLayerState(sceneId, layer) {
+    const key = `${sceneId}:${layer.id}`;
+    if (!sceneLayerStateMap.has(key)) {
+      sceneLayerStateMap.set(key, { active: layer.defaultOn, volume: layer.defaultVol });
+    }
+    return sceneLayerStateMap.get(key);
+  }
+
+  function isAnyCustomPlaying() {
+    let customCount = 0;
+    customChannelMap.forEach((ch) => {
+      if (ch.active) customCount += 1;
+    });
+    return customCount > 0 || Boolean(customMediaEl && !customMediaEl.paused);
+  }
+
+  function refreshUIState() {
+    const scene = getSceneById(selectedSceneId);
+    const anyPlaying = isScenePlaying || isAnyCustomPlaying();
+
+    if (miniPlaySvg && miniPauseSvg) {
+      miniPlaySvg.style.display = anyPlaying ? "none" : "block";
+      miniPauseSvg.style.display = anyPlaying ? "block" : "none";
+    }
+
+    if (miniIconBtn) miniIconBtn.textContent = scene.icon;
+    if (miniActiveNameEl) miniActiveNameEl.textContent = scene.name;
+
+    if (btnNowPlayingDetail) {
+      btnNowPlayingDetail.classList.toggle("is-visible", isScenePlaying);
+    }
+
+    document.querySelectorAll(".sound-tile[data-scene-id]").forEach((tile) => {
+      const sid = tile.dataset.sceneId;
+      const isSelected = sid === selectedSceneId;
+      const isTilePlaying = isSelected && isScenePlaying;
+      tile.classList.toggle("is-selected", isSelected);
+
+      const playIcon = tile.querySelector(".tile-play-svg");
+      const pauseIcon = tile.querySelector(".tile-pause-svg");
+      if (playIcon && pauseIcon) {
+        playIcon.style.display = isTilePlaying ? "none" : "block";
+        pauseIcon.style.display = isTilePlaying ? "block" : "none";
+      }
+    });
+  }
+
+  function fadeAudio(entry, targetVol, ms, onDone) {
+    if (!entry || !entry.audioEl) {
+      if (onDone) onDone();
+      return;
+    }
+    if (entry.fadeTimer) {
+      clearInterval(entry.fadeTimer);
+      entry.fadeTimer = null;
+    }
+    const audio = entry.audioEl;
+    const start = audio.volume;
+    const steps = 16;
+    const stepMs = Math.max(15, Math.floor(ms / steps));
+    let cur = 0;
+
+    entry.fadeTimer = setInterval(() => {
+      cur += 1;
+      const r = Math.min(1, cur / steps);
+      audio.volume = Math.max(0, Math.min(1, start + (targetVol - start) * r));
+      if (r >= 1) {
+        clearInterval(entry.fadeTimer);
+        entry.fadeTimer = null;
+        if (onDone) onDone();
+      }
+    }, stepMs);
+  }
+
+  function playUrlFallback(entry, urls, idx, targetVol) {
+    if (!entry.alive || idx >= urls.length) return;
+    const audio = new Audio(urls[idx]);
+    audio.crossOrigin = "anonymous";
+    audio.loop = true;
+    audio.preload = "auto";
+    audio.volume = 0;
+    entry.audioEl = audio;
+
+    audio.addEventListener(
+      "error",
+      () => {
+        if (entry.alive && entry.audioEl === audio) {
+          playUrlFallback(entry, urls, idx + 1, targetVol);
+        }
+      },
+      { once: true }
+    );
+
+    audio
+      .play()
+      .then(() => {
+        if (!entry.alive) {
+          audio.pause();
+          return;
+        }
+        fadeAudio(entry, targetVol, 800);
+      })
+      .catch(() => {
+        if (entry.alive && entry.audioEl === audio) {
+          playUrlFallback(entry, urls, idx + 1, targetVol);
+        }
+      });
+  }
+
+  function stopAllSceneAudio(immediate = false) {
+    activeSceneAudioMap.forEach((entry) => {
+      entry.alive = false;
+      if (entry.audioEl) {
+        const closing = entry.audioEl;
+        if (immediate) {
+          try { closing.pause(); } catch (_) {}
+        } else {
+          fadeAudio(entry, 0, 400, () => {
+            try { closing.pause(); } catch (_) {}
+          });
+        }
+      }
+    });
+    activeSceneAudioMap.clear();
+  }
+
+  function startSceneLayerAudio(sceneId, layer) {
+    const st = getLayerState(sceneId, layer);
+    if (!st.active) return;
+    if (activeSceneAudioMap.has(layer.id)) return;
+
+    const targetVol = Math.max(0, Math.min(1, (st.volume / 100) * getMasterRatio()));
+    const entry = { alive: true, audioEl: null, fadeTimer: null, layerDef: layer };
+    activeSceneAudioMap.set(layer.id, entry);
+    playUrlFallback(entry, REAL_AUDIO_SOURCES[layer.sourceKey] || [], 0, targetVol);
+  }
+
+  function stopSceneLayerAudio(layerId) {
+    const entry = activeSceneAudioMap.get(layerId);
+    if (!entry) return;
+    entry.alive = false;
+    activeSceneAudioMap.delete(layerId);
+    if (entry.audioEl) {
+      const closing = entry.audioEl;
+      fadeAudio(entry, 0, 350, () => {
+        try { closing.pause(); } catch (_) {}
+      });
+    }
+  }
+
+  function startSelectedScene() {
+    const scene = getSceneById(selectedSceneId);
+    stopAllSceneAudio(true);
+    isScenePlaying = true;
+
+    const hasAnyOn = scene.layers.some((l) => getLayerState(scene.id, l).active);
+    if (!hasAnyOn && scene.layers.length > 0) {
+      getLayerState(scene.id, scene.layers[0]).active = true;
+    }
+
+    scene.layers.forEach((layer) => {
+      if (getLayerState(scene.id, layer).active) {
+        startSceneLayerAudio(scene.id, layer);
+      }
+    });
+
+    refreshUIState();
+  }
+
+  function stopSelectedScene() {
+    isScenePlaying = false;
+    stopAllSceneAudio(false);
+    refreshUIState();
+  }
+
+  function syncAllVolumes() {
+    const master = getMasterRatio();
+    const scene = getSceneById(selectedSceneId);
+
+    activeSceneAudioMap.forEach((entry) => {
+      const st = getLayerState(scene.id, entry.layerDef);
+      if (entry.audioEl) {
+        if (entry.fadeTimer) {
+          clearInterval(entry.fadeTimer);
+          entry.fadeTimer = null;
+        }
+        entry.audioEl.volume = Math.max(0, Math.min(1, (st.volume / 100) * master));
+      }
+    });
+
+    customChannelMap.forEach((ch) => {
+      if (ch.active && ch.audioEl) {
+        if (ch.fadeTimer) {
+          clearInterval(ch.fadeTimer);
+          ch.fadeTimer = null;
+        }
+        ch.audioEl.volume = Math.max(0, Math.min(1, (ch.volume / 100) * master));
+      }
+    });
+
+    if (customMediaEl) {
+      customMediaEl.volume = master;
+    }
+  }
+
+  function openSceneDetail(sceneId) {
+    const scene = getSceneById(sceneId);
+    if (!soundsMainView || !sceneDetailView || !sceneLayersRow) return;
+
+    if (sceneDetailThumb) {
+      sceneDetailThumb.textContent = scene.icon;
+      sceneDetailThumb.style.background = scene.gradient;
+    }
+    if (sceneDetailTitle) {
+      sceneDetailTitle.textContent = scene.name;
+    }
+
+    sceneLayersRow.innerHTML = "";
+    scene.layers.forEach((layer) => {
+      const st = getLayerState(scene.id, layer);
+      const item = document.createElement("div");
+      item.className = `scene-layer-item ${st.active ? "is-active" : ""}`;
+      item.innerHTML = `
+        <button type="button" class="scene-layer-icon-btn ${st.active ? "is-active" : ""}" title="${st.active ? "Tắt" : "Bật"} ${layer.label}">
+          ${layer.icon}
+        </button>
+        <input type="range" class="scene-layer-slider" min="0" max="100" value="${st.volume}" aria-label="${layer.label}" />
+      `;
+
+      const iconBtn = item.querySelector(".scene-layer-icon-btn");
+      const rangeEl = item.querySelector(".scene-layer-slider");
+
+      iconBtn.addEventListener("click", () => {
+        st.active = !st.active;
+        item.classList.toggle("is-active", st.active);
+        iconBtn.classList.toggle("is-active", st.active);
+        iconBtn.title = `${st.active ? "Tắt" : "Bật"} ${layer.label}`;
+
+        if (st.active) {
+          if (!isScenePlaying) isScenePlaying = true;
+          startSceneLayerAudio(scene.id, layer);
+        } else {
+          stopSceneLayerAudio(layer.id);
+          if (activeSceneAudioMap.size === 0) isScenePlaying = false;
+        }
+        refreshUIState();
+      });
+
+      rangeEl.addEventListener("input", () => {
+        st.volume = Number(rangeEl.value || 0);
+        if (st.volume > 0 && !st.active) {
+          st.active = true;
+          item.classList.add("is-active");
+          iconBtn.classList.add("is-active");
+          if (!isScenePlaying) isScenePlaying = true;
+          startSceneLayerAudio(scene.id, layer);
+          refreshUIState();
+        } else {
+          syncAllVolumes();
+        }
+      });
+
+      sceneLayersRow.appendChild(item);
+    });
+
+    soundsMainView.style.display = "none";
+    sceneDetailView.classList.add("is-open");
+  }
+
+  function showSoundsMainView() {
+    if (sceneDetailView) sceneDetailView.classList.remove("is-open");
+    if (soundsMainView) soundsMainView.style.display = "block";
+  }
+
+  if (btnSceneDetailBack) {
+    btnSceneDetailBack.addEventListener("click", (e) => {
+      e.stopPropagation();
+      showSoundsMainView();
+    });
+  }
+
+  if (btnNowPlayingDetail) {
+    btnNowPlayingDetail.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openSceneDetail(selectedSceneId);
+    });
+  }
+
+  function renderSoundscapeTiles() {
+    if (!gridEl) return;
+    gridEl.innerHTML = "";
+
+    SOUNDSCAPES.forEach((scene) => {
+      const tile = document.createElement("div");
+      tile.className = "sound-tile";
+      tile.dataset.sceneId = scene.id;
+      tile.innerHTML = `
+        <div class="sound-tile-box" style="background: ${scene.gradient};">
+          <span>${scene.icon}</span>
+          <button type="button" class="sound-tile-play-trigger" title="Phát / Dừng ${scene.name}">
+            <svg class="tile-play-svg" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
+            <svg class="tile-pause-svg" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display:none;">
+              <rect x="6" y="4" width="4" height="16"></rect>
+              <rect x="14" y="4" width="4" height="16"></rect>
+            </svg>
+          </button>
+        </div>
+        <div class="sound-tile-name">${scene.name}</div>
+      `;
+
+      const playTrigger = tile.querySelector(".sound-tile-play-trigger");
+
+      playTrigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (selectedSceneId === scene.id && isScenePlaying) {
+          stopSelectedScene();
+        } else {
+          selectedSceneId = scene.id;
+          startSelectedScene();
+        }
+      });
+
+      tile.addEventListener("click", () => {
+        const changed = selectedSceneId !== scene.id;
+        selectedSceneId = scene.id;
+        if (changed || !isScenePlaying) {
+          startSelectedScene();
+        } else {
+          refreshUIState();
+        }
+        openSceneDetail(scene.id);
+      });
+
+      gridEl.appendChild(tile);
+    });
+  }
+
+  function renderCustomIconTiles() {
+    if (!customIconGridEl) return;
+    customIconGridEl.innerHTML = "";
+
+    CUSTOM_ICON_SOUNDS.forEach((item) => {
+      const tile = document.createElement("div");
+      tile.className = "custom-icon-tile";
+      tile.innerHTML = `
+        <span class="custom-icon-glyph">${item.icon}</span>
+        <span class="custom-icon-label">${item.label}</span>
+        <input type="range" class="custom-icon-slider" min="0" max="100" value="${item.vol}" aria-label="${item.label}" />
+      `;
+
+      const ch = {
+        active: false,
+        volume: item.vol,
+        alive: false,
+        audioEl: null,
+        fadeTimer: null
+      };
+      customChannelMap.set(item.id, ch);
+
+      const rangeInput = tile.querySelector(".custom-icon-slider");
+      rangeInput.addEventListener("click", (e) => e.stopPropagation());
+      rangeInput.addEventListener("input", (e) => {
+        e.stopPropagation();
+        ch.volume = Number(rangeInput.value || 0);
+        syncAllVolumes();
+      });
+
+      tile.addEventListener("click", () => {
+        ch.active = !ch.active;
+        tile.classList.toggle("is-active", ch.active);
+        if (ch.active) {
+          ch.alive = true;
+          const targetVol = Math.max(0, Math.min(1, (ch.volume / 100) * getMasterRatio()));
+          playUrlFallback(ch, REAL_AUDIO_SOURCES[item.sourceKey] || [], 0, targetVol);
+        } else {
+          ch.alive = false;
+          if (ch.audioEl) {
+            const closing = ch.audioEl;
+            fadeAudio(ch, 0, 350, () => {
+              try { closing.pause(); } catch (_) {}
+              if (ch.audioEl === closing) ch.audioEl = null;
+            });
+          }
+        }
+        refreshUIState();
+      });
+
+      customIconGridEl.appendChild(tile);
+    });
+  }
+
+  if (miniPlayPauseBtn) {
+    miniPlayPauseBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (isScenePlaying || isAnyCustomPlaying()) {
+        stopSelectedScene();
+        customChannelMap.forEach((ch) => {
+          ch.active = false;
+          ch.alive = false;
+          if (ch.audioEl) {
+            try { ch.audioEl.pause(); } catch (_) {}
+            ch.audioEl = null;
+          }
+        });
+        document.querySelectorAll(".custom-icon-tile.is-active").forEach((el) => el.classList.remove("is-active"));
+        if (customMediaEl) {
+          try { customMediaEl.pause(); } catch (_) {}
+        }
+        refreshUIState();
+      } else {
+        startSelectedScene();
+      }
+    });
+  }
+
+  function toggleSoundsPopover(forceState, openDetailDirectly = false) {
+    if (!soundsPopoverEl) return;
+    const next = typeof forceState === "boolean" ? forceState : !soundsPopoverEl.classList.contains("is-open");
+    soundsPopoverEl.classList.toggle("is-open", next);
+    setDockExpanded(next);
+    if (next) {
+      if (openDetailDirectly) {
+        openSceneDetail(selectedSceneId);
+      } else {
+        showSoundsMainView();
+      }
+    }
+  }
+
+  // Bấm icon âm thanh: mở rộng thanh + mở bảng chọn
+  if (miniIconBtn) {
+    miniIconBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleSoundsPopover(undefined, false);
+    });
+  }
+
+  if (miniActiveNameEl) {
+    miniActiveNameEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleSoundsPopover(true, false);
+    });
+  }
+
+  if (openPopoverBtn) {
+    openPopoverBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const alreadyOpen = soundsPopoverEl && soundsPopoverEl.classList.contains("is-open");
+      if (alreadyOpen && sceneDetailView && sceneDetailView.classList.contains("is-open")) {
+        toggleSoundsPopover(false);
+      } else {
+        toggleSoundsPopover(true, true);
+      }
+    });
+  }
+
+  if (closePopoverBtn) {
+    closePopoverBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleSoundsPopover(false);
+    });
+  }
+
+  // Click ra ngoài màn hình: đóng bảng và thu gọn thanh chỉ còn [Icon] + [Play/Pause]
+  document.addEventListener("click", (e) => {
+    if (dockEl && !dockEl.contains(e.target)) {
+      toggleSoundsPopover(false);
+      setDockExpanded(false);
+    }
+  });
+
+  document.querySelectorAll(".sound-subtab-btn[data-sound-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.soundTab;
+      document.querySelectorAll(".sound-subtab-btn").forEach((b) => b.classList.remove("is-active"));
+      document.querySelectorAll(".sound-subview").forEach((v) => v.classList.remove("is-active"));
+      btn.classList.add("is-active");
+      const view = document.getElementById(`soundTab-${key}`);
+      if (view) view.classList.add("is-active");
+    });
+  });
+
+  if (sliderEl) {
+    sliderEl.addEventListener("input", syncAllVolumes);
+  }
+
+  // Custom File / Link
+  const customUrlInput = document.getElementById("customAudioUrlInput");
+  const customFileInput = document.getElementById("customAudioFileInput");
+  const btnPlayCustomAudio = document.getElementById("btnPlayCustomAudio");
+  const btnStopCustomAudio = document.getElementById("btnStopCustomAudio");
+  const customAudioStatus = document.getElementById("customAudioStatus");
+
+  function playCustomMedia(url, label) {
+    if (!url) return;
+    if (customMediaEl) {
+      try { customMediaEl.pause(); } catch (_) {}
+    }
+    customMediaEl = new Audio(url);
+    customMediaEl.loop = true;
+    customMediaEl.volume = getMasterRatio();
+    customMediaEl
+      .play()
+      .then(() => {
+        if (customAudioStatus) customAudioStatus.textContent = `Đang phát: ${label}`;
+        refreshUIState();
+      })
+      .catch(() => {
+        if (customAudioStatus) customAudioStatus.textContent = "Không phát được file/link này.";
+      });
+  }
+
+  if (btnPlayCustomAudio && customUrlInput) {
+    btnPlayCustomAudio.addEventListener("click", () => {
+      const url = customUrlInput.value.trim();
+      if (url) playCustomMedia(url, "Link nhạc");
+    });
+  }
+
+  if (customFileInput) {
+    customFileInput.addEventListener("change", () => {
+      const file = customFileInput.files && customFileInput.files[0];
+      if (!file) return;
+      if (customObjectUrl) URL.revokeObjectURL(customObjectUrl);
+      customObjectUrl = URL.createObjectURL(file);
+      playCustomMedia(customObjectUrl, file.name);
+    });
+  }
+
+  if (btnStopCustomAudio) {
+    btnStopCustomAudio.addEventListener("click", () => {
+      if (customMediaEl) {
+        try { customMediaEl.pause(); } catch (_) {}
+        customMediaEl = null;
+      }
+      if (customAudioStatus) customAudioStatus.textContent = "Đã dừng";
+      refreshUIState();
+    });
+  }
+
+  // YouTube
+  const ytInput = document.getElementById("ytLinkInput");
+  const btnPlayYt = document.getElementById("btnPlayYt");
+  const btnStopYt = document.getElementById("btnStopYt");
+  const ytWrapper = document.getElementById("ytPlayerWrapper");
+
+  function extractYouTubeId(url) {
+    if (!url) return "";
+    const match = url.trim().match(/(?:youtube\.com\/(?:watch\?v=|embed\/|live\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    return match ? match[1] : "";
+  }
+
+  if (btnPlayYt && ytInput && ytWrapper) {
+    btnPlayYt.addEventListener("click", () => {
+      const videoId = extractYouTubeId(ytInput.value);
+      if (!videoId) {
+        ytWrapper.innerHTML = '<div class="small text-warning">Link YouTube không hợp lệ.</div>';
+        return;
+      }
+      ytWrapper.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+    });
+  }
+
+  if (btnStopYt && ytWrapper) {
+    btnStopYt.addEventListener("click", () => {
+      ytWrapper.innerHTML = "";
+    });
+  }
+
+  // Gợi ý Pacing gọn
+  const btnTogglePacing = document.getElementById("btnTogglePacing");
+  const btnClosePacing = document.getElementById("btnClosePacing");
+  const pacingBox = document.getElementById("pacing-suggestion-box");
+  const pacingTextEl = document.getElementById("pacing-suggestion-text");
+  const energySelectEl = document.getElementById("pomoEnergySelect");
   const applyBreakBtn = document.getElementById("btn-apply-pacing-break");
   const statusEl = document.getElementById("pomoStatusText");
 
-  const toggleMenuBtn = document.getElementById("btnToggleFeatureMenu");
-  const featureMenuEl = document.getElementById("pomoFeatureMenu");
-  const featureItems = document.querySelectorAll(".pomo-feature-item[data-target-panel]");
-
-  function setFeatureMenuOpen(open) {
-    if (!featureMenuEl || !toggleMenuBtn) return;
-    featureMenuEl.classList.toggle("is-open", open);
-    toggleMenuBtn.setAttribute("aria-expanded", String(open));
-  }
-
-  if (toggleMenuBtn) {
-    toggleMenuBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const nextState = !(featureMenuEl && featureMenuEl.classList.contains("is-open"));
-      setFeatureMenuOpen(nextState);
-    });
-  }
-
-  featureItems.forEach((item) => {
-    item.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const targetId = item.getAttribute("data-target-panel");
-      const targetPanel = targetId ? document.getElementById(targetId) : null;
-      if (!targetPanel) return;
-
-      const willOpen = !targetPanel.classList.contains("is-open");
-      targetPanel.classList.toggle("is-open", willOpen);
-      item.classList.toggle("is-active", willOpen);
-      const badge = item.querySelector("span:last-child");
-      if (badge) badge.textContent = willOpen ? "Đang mở" : "Mở";
-      setFeatureMenuOpen(false);
-    });
-  });
-
-  document.addEventListener("click", (e) => {
-    if (featureMenuEl && !featureMenuEl.contains(e.target) && e.target !== toggleMenuBtn) {
-      setFeatureMenuOpen(false);
-    }
-  });
-
-  function ensureAudioContext() {
-    if (!AudioCtx) return null;
-    if (!audioCtx) {
-      audioCtx = new AudioCtx();
-      masterGain = audioCtx.createGain();
-      const vol = sliderEl ? Number(sliderEl.value || 60) / 100 : 0.6;
-      masterGain.gain.setValueAtTime(vol, audioCtx.currentTime);
-      masterGain.connect(audioCtx.destination);
-    }
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume();
-    }
-    return audioCtx;
-  }
-
-  function stopAmbient() {
-    if (ambientNode) {
-      try { ambientNode.stop(); } catch (_) {}
-      try { ambientNode.disconnect(); } catch (_) {}
-      ambientNode = null;
-    }
-    if (panelEl) panelEl.classList.remove("is-playing");
-  }
-
-  function createNoiseBuffer(ctx, type) {
-    const bufferSize = ctx.sampleRate * 3;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-
-    if (type === "brown-noise") {
-      let lastOut = 0.0;
-      for (let i = 0; i < bufferSize; i++) {
-        const white = Math.random() * 2 - 1;
-        data[i] = (lastOut + 0.02 * white) / 1.02;
-        lastOut = data[i];
-        data[i] *= 2.5;
-      }
-    } else {
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
-    }
-    return buffer;
-  }
-
-  function startAmbient(mode) {
-    stopAmbient();
-    if (!mode || mode === "none") return;
-
-    const ctx = ensureAudioContext();
-    if (!ctx || !masterGain) return;
-
-    const source = ctx.createBufferSource();
-    source.buffer = createNoiseBuffer(ctx, mode);
-    source.loop = true;
-
-    if (mode === "rain") {
-      const filter = ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.setValueAtTime(1100, ctx.currentTime);
-      filter.Q.setValueAtTime(0.6, ctx.currentTime);
-
-      const rainGain = ctx.createGain();
-      rainGain.gain.setValueAtTime(0.45, ctx.currentTime);
-
-      source.connect(filter);
-      filter.connect(rainGain);
-      rainGain.connect(masterGain);
-    } else {
-      const brownGain = ctx.createGain();
-      brownGain.gain.setValueAtTime(0.55, ctx.currentTime);
-      source.connect(brownGain);
-      brownGain.connect(masterGain);
-    }
-
-    source.start();
-    ambientNode = source;
-    if (panelEl) panelEl.classList.add("is-playing");
-  }
-
-  function playBell() {
-    if (bellToggle && !bellToggle.checked) return;
-    const ctx = ensureAudioContext();
-    if (!ctx || !masterGain) return;
-
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(880, now);
-    gain.gain.setValueAtTime(0.35, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-
-    osc.connect(gain);
-    gain.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.65);
-  }
-
-  if (sliderEl) {
-    sliderEl.addEventListener("input", () => {
-      const val = Number(sliderEl.value || 0);
-      if (valueEl) valueEl.textContent = `${val}%`;
-      if (masterGain && audioCtx) {
-        masterGain.gain.setValueAtTime(val / 100, audioCtx.currentTime);
-      }
-    });
-  }
-
-  if (selectEl) {
-    selectEl.addEventListener("change", () => {
-      startAmbient(selectEl.value);
-    });
-  }
-
-  if (bellBtn) {
-    bellBtn.addEventListener("click", () => {
-      playBell();
-    });
-  }
-
-  const pacingTextEl = document.getElementById("pacing-suggestion-text");
-  const energySelectEl = document.getElementById("pomoEnergySelect");
-
-  function getPacingSuggestion(energyLevel) {
-    if (energyLevel === 1) {
-      return { minutes: 15, text: "Gợi ý nghỉ 15 phút để phục hồi." };
-    }
-    if (energyLevel === 2) {
-      return { minutes: 10, text: "Gợi ý nghỉ 10–15 phút để phục hồi." };
-    }
-    if (energyLevel === 3) {
-      return { minutes: 5, text: "Gợi ý nghỉ 5 phút để duy trì tập trung." };
-    }
-    return { minutes: 5, text: "Nghỉ 5 phút hoặc tiếp tục chuỗi học." };
-  }
-
   function updatePacingSuggestion() {
     if (!energySelectEl) return;
-    const energyLevel = Number(energySelectEl.value);
-    const suggestion = getPacingSuggestion(energyLevel);
-    window.pacingBreakMinutes = suggestion.minutes;
-    if (pacingTextEl) pacingTextEl.textContent = suggestion.text;
+    const lvl = Number(energySelectEl.value);
+    const map = {
+      1: { minutes: 15, text: "Gợi ý nghỉ 15 phút để phục hồi." },
+      2: { minutes: 10, text: "Gợi ý nghỉ 10–15 phút để phục hồi." },
+      3: { minutes: 5, text: "Gợi ý nghỉ 5 phút để duy trì tập trung." }
+    };
+    const sug = map[lvl] || { minutes: 5, text: "Nghỉ 5 phút hoặc tiếp tục chuỗi học." };
+    window.pacingBreakMinutes = sug.minutes;
+    if (pacingTextEl) pacingTextEl.textContent = sug.text;
+  }
+
+  if (btnTogglePacing && pacingBox) {
+    btnTogglePacing.addEventListener("click", (e) => {
+      e.stopPropagation();
+      pacingBox.classList.toggle("is-open");
+    });
+  }
+
+  if (btnClosePacing && pacingBox) {
+    btnClosePacing.addEventListener("click", () => pacingBox.classList.remove("is-open"));
   }
 
   if (energySelectEl) {
@@ -454,13 +1609,15 @@
     applyBreakBtn.addEventListener("click", () => {
       updatePacingSuggestion();
       const minutes = window.pacingBreakMinutes || 5;
-      document.dispatchEvent(
-        new CustomEvent("pacing:apply-break", { detail: { minutes } })
-      );
+      document.dispatchEvent(new CustomEvent("pacing:apply-break", { detail: { minutes } }));
       statusEl.textContent = `Đã áp dụng gợi ý nghỉ ${minutes} phút`;
+      if (pacingBox) pacingBox.classList.remove("is-open");
     });
   }
 
+  renderSoundscapeTiles();
+  renderCustomIconTiles();
+  refreshUIState();
   updatePacingSuggestion();
 })();
 </script>
