@@ -119,11 +119,11 @@
     max-height: 75vh;
     overflow-y: scroll;
     scrollbar-gutter: stable;
-    background: rgba(34, 52, 68, 0.96);
+    background: rgba(34, 52, 68, 0.97);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     color: #f8fafc;
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 18px;
     padding: 14px 16px;
     box-shadow: 0 20px 44px rgba(15, 23, 42, 0.45);
@@ -178,7 +178,7 @@
     height: 28px;
     border-radius: 50%;
     border: none;
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.14);
     color: #ffffff;
     font-size: 0.85rem;
     cursor: pointer;
@@ -776,15 +776,47 @@
     display: block;
   }
 
+  .pomo-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 0 12px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .pomo-meta-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+  }
+
+  .pomo-controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    position: relative;
+    z-index: 20;
+  }
+
   /* ===== TỐI ƯU GIAO DIỆN ĐIỆN THOẠI ===== */
   @media (max-width: 576px) {
     #pomo-ui-section {
-      padding-bottom: 84px;
+      padding-top: 12px;
+      padding-bottom: 112px;
       overflow-x: clip;
     }
 
     .sound-top-bar {
-      padding: 4px 10px 2px;
+      padding: 6px 12px 4px;
+      margin-bottom: 8px;
     }
 
     .sound-mini-vol-wrap input[type="range"] {
@@ -793,14 +825,23 @@
 
     .sounds-popover {
       position: fixed;
-      top: 64px;
+      top: 16px;
       left: 10px;
       right: 10px;
       width: auto;
       max-width: none;
-      max-height: calc(100dvh - 156px);
+      max-height: calc(100dvh - 110px);
       padding: 12px;
       border-radius: 16px;
+    }
+
+    .sound-subtabs {
+      gap: 4px;
+    }
+
+    .sound-subtab-btn {
+      padding: 5px 8px;
+      font-size: 0.72rem;
     }
 
     .custom-icon-grid {
@@ -808,8 +849,45 @@
       gap: 8px;
     }
 
+    .pomo-meta-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .pomo-meta-field {
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .pomo-meta-field .form-select {
+      max-width: 62vw !important;
+      flex: 1 1 auto;
+    }
+
+    .pomo-controls-bar {
+      gap: 8px;
+    }
+
+    .pomo-controls-bar > .btn,
+    .pomo-controls-bar .pacing-popover-wrap > .btn {
+      padding: 8px 12px !important;
+      font-size: 0.84rem;
+    }
+
+    .pacing-popover-box {
+      position: fixed;
+      top: auto;
+      bottom: 76px;
+      left: 12px;
+      right: 12px;
+      transform: none;
+      width: auto;
+    }
+
     .yt-search-results {
-      max-height: 220px;
+      max-height: 200px;
     }
 
     #ytPlayerWrapper iframe {
@@ -1031,14 +1109,14 @@
   </div>
 
   <!-- Chọn bài tập đang học & mức năng lượng -->
-  <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 mb-3 position-relative" style="z-index: 2;">
-    <div class="d-flex align-items-center gap-2">
+  <div class="pomo-meta-row">
+    <div class="pomo-meta-field">
       <label for="pomoTaskSelect" class="small mb-0" style="color: var(--pomo-subtext);">Bài tập đang học:</label>
       <select id="pomoTaskSelect" class="form-select form-select-sm w-auto rounded-pill px-3" style="max-width: 240px;">
         <option value="">-- Học tự do (không gắn task) --</option>
       </select>
     </div>
-    <div class="d-flex align-items-center gap-2">
+    <div class="pomo-meta-field">
       <label for="pomoEnergySelect" class="small mb-0" style="color: var(--pomo-subtext);">Mức năng lượng:</label>
       <select id="pomoEnergySelect" class="form-select form-select-sm w-auto rounded-pill px-3">
         <option value="5">5 - Rất sung sức</option>
@@ -1051,7 +1129,7 @@
   </div>
 
   <!-- Cụm nút điều khiển chính + nút Gợi ý Pacing -->
-  <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 position-relative" style="z-index: 20;">
+  <div class="pomo-controls-bar">
     <button type="button" id="pomoBtnStart" class="btn pomo-btn-main px-4 py-2">▶ Bắt đầu</button>
     <button type="button" id="pomoBtnPause" class="btn pomo-btn-sub px-4 py-2 d-none" aria-hidden="true">⏸ Tạm dừng</button>
     <button type="button" id="pomoBtnReset" class="btn pomo-btn-sub px-4 py-2">↺ Đặt lại</button>
@@ -1297,9 +1375,12 @@
   let bwRightOsc = null;
   let isBinauralPlaying = false;
 
-  // YouTube + Danh sách phát
+  // YouTube + Danh sách phát + hàng chờ từ kết quả tìm kiếm
   let ytPlaylist = [];
+  let ytSearchQueue = [];
+  let ytPlaybackSource = "playlist"; // "playlist" | "search"
   let ytCurrentIdx = -1;
+  let ytAutoNextActive = true;
   let ytApiReady = false;
   let ytPlayerInstance = null;
   let currentLoadedYtVideoId = null;
@@ -1993,7 +2074,7 @@
     });
   }
 
-  // YouTube + Danh sách phát
+  // YouTube + Danh sách phát + Tự chuyển bài tiếp theo
   const ytSearchInput = document.getElementById("ytSearchInput");
   const btnSearchYt = document.getElementById("btnSearchYt");
   const ytSearchResults = document.getElementById("ytSearchResults");
@@ -2053,11 +2134,12 @@
 
     ytPlaylistListEl.innerHTML = "";
     ytPlaylist.forEach((track, idx) => {
+      const isActiveTrack = ytPlaybackSource === "playlist" && idx === ytCurrentIdx;
       const row = document.createElement("div");
-      row.className = `yt-pl-item ${idx === ytCurrentIdx ? "is-playing" : ""}`;
+      row.className = `yt-pl-item ${isActiveTrack ? "is-playing" : ""}`;
       row.innerHTML = `
         <button type="button" class="yt-pl-track-btn" title="${track.title}">
-          ${idx === ytCurrentIdx ? "▶ " : `${idx + 1}. `}${track.title}
+          ${isActiveTrack ? "▶ " : `${idx + 1}. `}${track.title}
         </button>
         <button type="button" class="yt-pl-remove-btn" title="Xóa bài">✕</button>
       `;
@@ -2065,18 +2147,20 @@
       row.querySelector(".yt-pl-track-btn").addEventListener("click", (e) => {
         e.stopPropagation();
         keepSoundsPopoverOpen();
-        playPlaylistIndex(idx);
+        playPlaylistIndex(idx, true);
       });
 
       row.querySelector(".yt-pl-remove-btn").addEventListener("click", (e) => {
         e.stopPropagation();
         keepSoundsPopoverOpen();
         ytPlaylist.splice(idx, 1);
-        if (ytCurrentIdx === idx) {
-          ytCurrentIdx = -1;
-          stopYouTubePlayer();
-        } else if (ytCurrentIdx > idx) {
-          ytCurrentIdx -= 1;
+        if (ytPlaybackSource === "playlist") {
+          if (ytCurrentIdx === idx) {
+            ytCurrentIdx = -1;
+            stopYouTubePlayer();
+          } else if (ytCurrentIdx > idx) {
+            ytCurrentIdx -= 1;
+          }
         }
         saveYtPlaylist();
         renderYtPlaylist();
@@ -2086,8 +2170,53 @@
     });
   }
 
-  function playYouTubeById(videoId, autoNextOnEnd = false) {
+  function playNextTrack() {
+    if (ytPlaybackSource === "playlist" && ytPlaylist.length > 0) {
+      const base = ytCurrentIdx >= 0 ? ytCurrentIdx : -1;
+      playPlaylistIndex((base + 1) % ytPlaylist.length, true);
+      return true;
+    }
+    if (ytSearchQueue.length > 0) {
+      const base = ytCurrentIdx >= 0 ? ytCurrentIdx : -1;
+      const nextIdx = (base + 1) % ytSearchQueue.length;
+      ytPlaybackSource = "search";
+      ytCurrentIdx = nextIdx;
+      renderYtPlaylist();
+      playYouTubeById(ytSearchQueue[nextIdx].id, true);
+      return true;
+    }
+    if (ytPlaylist.length > 0) {
+      playPlaylistIndex(0, true);
+      return true;
+    }
+    return false;
+  }
+
+  function playPrevTrack() {
+    if (ytPlaybackSource === "playlist" && ytPlaylist.length > 0) {
+      const base = ytCurrentIdx >= 0 ? ytCurrentIdx : 0;
+      playPlaylistIndex((base - 1 + ytPlaylist.length) % ytPlaylist.length, true);
+      return true;
+    }
+    if (ytSearchQueue.length > 0) {
+      const base = ytCurrentIdx >= 0 ? ytCurrentIdx : 0;
+      const prevIdx = (base - 1 + ytSearchQueue.length) % ytSearchQueue.length;
+      ytPlaybackSource = "search";
+      ytCurrentIdx = prevIdx;
+      renderYtPlaylist();
+      playYouTubeById(ytSearchQueue[prevIdx].id, true);
+      return true;
+    }
+    if (ytPlaylist.length > 0) {
+      playPlaylistIndex(ytPlaylist.length - 1, true);
+      return true;
+    }
+    return false;
+  }
+
+  function playYouTubeById(videoId, autoNextOnEnd = true) {
     if (!videoId || !ytWrapper) return;
+    ytAutoNextActive = Boolean(autoNextOnEnd);
     keepSoundsPopoverOpen();
     currentLoadedYtVideoId = videoId;
     ytWrapper.innerHTML = '<div id="ytEmbedTarget"></div>';
@@ -2128,9 +2257,8 @@
             syncYouTubeVolume();
           },
           onError: () => {
-            if (autoNextOnEnd && ytPlaylist.length > 1) {
-              const nextIdx = (ytCurrentIdx + 1) % ytPlaylist.length;
-              playPlaylistIndex(nextIdx);
+            if (ytAutoNextActive) {
+              playNextTrack();
             } else if (ytWrapper && !ytWrapper.querySelector(".yt-fallback-note")) {
               const note = document.createElement("div");
               note.className = "yt-fallback-note";
@@ -2139,9 +2267,8 @@
             }
           },
           onStateChange: (ev) => {
-            if (autoNextOnEnd && ev.data === window.YT.PlayerState.ENDED && ytPlaylist.length > 0) {
-              const nextIdx = (ytCurrentIdx + 1) % ytPlaylist.length;
-              playPlaylistIndex(nextIdx);
+            if (ytAutoNextActive && ev.data === window.YT.PlayerState.ENDED) {
+              playNextTrack();
             }
           }
         }
@@ -2186,17 +2313,18 @@
     }
     renderYtPlaylist();
     if (playNow) {
-      playPlaylistIndex(targetIdx);
+      playPlaylistIndex(targetIdx, true);
     }
   }
 
-  function playPlaylistIndex(idx) {
+  function playPlaylistIndex(idx, autoNextOnEnd = true) {
     if (!ytPlaylist.length) return;
     const safeIdx = ((idx % ytPlaylist.length) + ytPlaylist.length) % ytPlaylist.length;
+    ytPlaybackSource = "playlist";
     ytCurrentIdx = safeIdx;
     const track = ytPlaylist[ytCurrentIdx];
     renderYtPlaylist();
-    playYouTubeById(track.id, true);
+    playYouTubeById(track.id, autoNextOnEnd);
   }
 
   async function searchYouTubeInApp() {
@@ -2211,6 +2339,7 @@
       const res = await fetch(`/api/youtube/search?q=${encodeURIComponent(kw)}&limit=25`);
       const data = await res.json();
       const items = data.items || [];
+      ytSearchQueue = items.filter((it) => it && it.id);
 
       if (!items.length) {
         ytSearchResults.innerHTML = '<div class="small text-warning">Không tìm thấy kết quả phù hợp.</div>';
@@ -2218,7 +2347,7 @@
       }
 
       ytSearchResults.innerHTML = "";
-      items.forEach((item) => {
+      items.forEach((item, resultIdx) => {
         const row = document.createElement("div");
         row.className = "yt-result-item";
         row.innerHTML = `
@@ -2235,9 +2364,15 @@
         row.querySelector(".yt-result-main").addEventListener("click", (e) => {
           e.stopPropagation();
           const plIdx = ytPlaylist.findIndex((x) => x.id === item.id);
-          ytCurrentIdx = plIdx;
+          if (plIdx !== -1) {
+            ytPlaybackSource = "playlist";
+            ytCurrentIdx = plIdx;
+          } else {
+            ytPlaybackSource = "search";
+            ytCurrentIdx = resultIdx;
+          }
           renderYtPlaylist();
-          playYouTubeById(item.id, plIdx !== -1);
+          playYouTubeById(item.id, true);
         });
 
         row.querySelector(".yt-add-btn").addEventListener("click", (e) => {
@@ -2274,9 +2409,7 @@
     btnYtPrev.addEventListener("click", (e) => {
       e.stopPropagation();
       keepSoundsPopoverOpen();
-      if (!ytPlaylist.length) return;
-      const start = ytCurrentIdx >= 0 ? ytCurrentIdx : 0;
-      playPlaylistIndex(start - 1);
+      playPrevTrack();
     });
   }
 
@@ -2284,9 +2417,7 @@
     btnYtNext.addEventListener("click", (e) => {
       e.stopPropagation();
       keepSoundsPopoverOpen();
-      if (!ytPlaylist.length) return;
-      const start = ytCurrentIdx >= 0 ? ytCurrentIdx : -1;
-      playPlaylistIndex(start + 1);
+      playNextTrack();
     });
   }
 
@@ -2295,7 +2426,7 @@
       e.stopPropagation();
       keepSoundsPopoverOpen();
       ytPlaylist = [];
-      ytCurrentIdx = -1;
+      if (ytPlaybackSource === "playlist") ytCurrentIdx = -1;
       saveYtPlaylist();
       renderYtPlaylist();
       stopYouTubePlayer();
