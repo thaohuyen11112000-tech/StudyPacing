@@ -94,7 +94,7 @@
   }
 
   .sound-mini-vol-wrap input[type="range"] {
-    width: 72px;
+    width: 82px;
     height: 4px;
     accent-color: #ffffff;
     cursor: pointer;
@@ -116,9 +116,10 @@
     top: calc(100% + 10px);
     left: 0;
     width: min(468px, 92vw);
-    max-height: 72vh;
-    overflow-y: auto;
-    background: rgba(34, 52, 68, 0.95);
+    max-height: 75vh;
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+    background: rgba(34, 52, 68, 0.96);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     color: #f8fafc;
@@ -127,10 +128,33 @@
     padding: 14px 16px;
     box-shadow: 0 20px 44px rgba(15, 23, 42, 0.45);
     z-index: 100006;
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.48) rgba(255, 255, 255, 0.08);
   }
 
   .sounds-popover.is-open {
     display: block;
+  }
+
+  .sounds-popover::-webkit-scrollbar,
+  .yt-search-results::-webkit-scrollbar,
+  .yt-playlist-list::-webkit-scrollbar {
+    width: 7px;
+  }
+
+  .sounds-popover::-webkit-scrollbar-track,
+  .yt-search-results::-webkit-scrollbar-track,
+  .yt-playlist-list::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+  }
+
+  .sounds-popover::-webkit-scrollbar-thumb,
+  .yt-search-results::-webkit-scrollbar-thumb,
+  .yt-playlist-list::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.48);
+    border-radius: 999px;
   }
 
   .sounds-popover-header {
@@ -158,6 +182,7 @@
     color: #ffffff;
     font-size: 0.85rem;
     cursor: pointer;
+    flex-shrink: 0;
   }
 
   .sounds-popover-close:hover {
@@ -233,9 +258,10 @@
     gap: 12px 10px;
   }
 
-  @media (max-width: 440px) {
+  @media (max-width: 480px) {
     .soundscape-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px 8px;
     }
   }
 
@@ -376,7 +402,7 @@
   .scene-layers-row {
     display: flex;
     align-items: flex-start;
-    gap: 24px;
+    gap: 20px;
     flex-wrap: wrap;
     padding: 6px 8px 10px;
   }
@@ -447,6 +473,7 @@
     gap: 5px;
     cursor: pointer;
     transition: all 0.14s ease;
+    min-width: 0;
   }
 
   .custom-icon-tile:hover {
@@ -469,16 +496,21 @@
     font-weight: 600;
     text-align: center;
     line-height: 1.15;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .custom-icon-slider {
     width: 62px;
+    max-width: 100%;
     height: 3px;
     accent-color: #ffffff;
     cursor: pointer;
   }
 
-  #ytLinkInput, #customAudioUrlInput {
+  #ytSearchInput, #customAudioUrlInput {
     background: rgba(255, 255, 255, 0.12);
     border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 999px;
@@ -486,35 +518,234 @@
     font-size: 0.8rem;
     color: #ffffff;
     outline: none;
-    flex: 1 1 180px;
+    flex: 1 1 160px;
+    min-width: 0;
   }
 
-  #ytLinkInput::placeholder, #customAudioUrlInput::placeholder {
+  #ytSearchInput::placeholder, #customAudioUrlInput::placeholder {
     color: rgba(255, 255, 255, 0.6);
   }
 
-  #btnPlayYt, #btnStopYt, #btnPlayCustomAudio, #btnStopCustomAudio {
+  #btnSearchYt, #btnPlayCustomAudio, #btnStopCustomAudio {
     border: none;
     border-radius: 999px;
-    padding: 6px 12px;
-    font-size: 0.78rem;
+    padding: 6px 11px;
+    font-size: 0.76rem;
     font-weight: 600;
     cursor: pointer;
+    flex-shrink: 0;
   }
 
-  #btnPlayYt, #btnPlayCustomAudio {
+  #btnSearchYt {
+    background: #0284c7;
+    color: #ffffff;
+  }
+
+  #btnSearchYt:hover {
+    background: #0369a1;
+  }
+
+  #btnPlayCustomAudio {
     background: #10b981;
     color: #ffffff;
   }
 
-  #btnStopYt, #btnStopCustomAudio {
+  #btnStopCustomAudio {
     background: rgba(244, 63, 94, 0.85);
     color: #ffffff;
   }
 
+  .yt-search-results {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 300px;
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+    margin-bottom: 8px;
+    padding-right: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.48) rgba(255, 255, 255, 0.08);
+  }
+
+  .yt-result-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    transition: background 0.15s ease;
+    min-width: 0;
+  }
+
+  .yt-result-item:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .yt-result-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+    cursor: pointer;
+  }
+
+  .yt-result-thumb {
+    width: 52px;
+    height: 34px;
+    border-radius: 6px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .yt-result-meta {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .yt-result-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .yt-result-sub {
+    font-size: 0.67rem;
+    color: rgba(255, 255, 255, 0.68);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .yt-add-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.88);
+    color: #ffffff;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .yt-add-btn:hover {
+    background: #059669;
+  }
+
+  /* Danh sách phát YouTube */
+  .yt-playlist-box {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .yt-playlist-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+
+  .yt-playlist-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .yt-playlist-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .yt-pl-mini-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 0.71rem;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    cursor: pointer;
+  }
+
+  .yt-pl-mini-btn:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  .yt-playlist-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 150px;
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+    margin-bottom: 8px;
+    padding-right: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.48) rgba(255, 255, 255, 0.08);
+  }
+
+  .yt-pl-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid transparent;
+    font-size: 0.74rem;
+    min-width: 0;
+  }
+
+  .yt-pl-item.is-playing {
+    background: rgba(2, 132, 199, 0.28);
+    border-color: rgba(125, 211, 252, 0.5);
+  }
+
+  .yt-pl-track-btn {
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    text-align: left;
+    padding: 0;
+    min-width: 0;
+    flex: 1;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+
+  .yt-pl-remove-btn {
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 0.75rem;
+    cursor: pointer;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+
+  .yt-pl-remove-btn:hover {
+    color: #fda4af;
+  }
+
   #ytPlayerWrapper iframe {
     width: 100%;
-    height: 165px;
+    height: 180px;
     border-radius: 12px;
     border: 0;
   }
@@ -538,10 +769,52 @@
     padding: 12px 14px;
     box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28);
     z-index: 100004;
+    box-sizing: border-box;
   }
 
   .pacing-popover-box.is-open {
     display: block;
+  }
+
+  /* ===== TỐI ƯU GIAO DIỆN ĐIỆN THOẠI ===== */
+  @media (max-width: 576px) {
+    #pomo-ui-section {
+      padding-bottom: 84px;
+      overflow-x: clip;
+    }
+
+    .sound-top-bar {
+      padding: 4px 10px 2px;
+    }
+
+    .sound-mini-vol-wrap input[type="range"] {
+      width: 64px;
+    }
+
+    .sounds-popover {
+      position: fixed;
+      top: 64px;
+      left: 10px;
+      right: 10px;
+      width: auto;
+      max-width: none;
+      max-height: calc(100dvh - 156px);
+      padding: 12px;
+      border-radius: 16px;
+    }
+
+    .custom-icon-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .yt-search-results {
+      max-height: 220px;
+    }
+
+    #ytPlayerWrapper iframe {
+      height: 165px;
+    }
   }
 </style>
 
@@ -625,13 +898,26 @@
             <div class="custom-icon-grid" id="customIconGrid"></div>
           </div>
 
-          <!-- Tab 3: YouTube -->
+          <!-- Tab 3: YouTube + Danh sách phát -->
           <div id="soundTab-youtube" class="sound-subview">
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-              <input id="ytLinkInput" type="text" placeholder="Dán link YouTube (Lo-fi, tiếng mưa...)" />
-              <button type="button" id="btnPlayYt">Phát</button>
-              <button type="button" id="btnStopYt">Tắt</button>
+              <input id="ytSearchInput" type="text" placeholder="Tìm nhạc YouTube (vd: lofi study, rain)..." />
+              <button type="button" id="btnSearchYt">🔍 Tìm</button>
             </div>
+            <div id="ytSearchResults" class="yt-search-results"></div>
+
+            <div class="yt-playlist-box">
+              <div class="yt-playlist-header">
+                <span class="yt-playlist-title" id="ytPlaylistCount">Danh sách phát (0 bài)</span>
+                <div class="yt-playlist-controls">
+                  <button type="button" class="yt-pl-mini-btn" id="btnYtPrev" title="Bài trước">⏮</button>
+                  <button type="button" class="yt-pl-mini-btn" id="btnYtNext" title="Bài kế tiếp">⏭</button>
+                  <button type="button" class="yt-pl-mini-btn" id="btnYtClearAll" title="Xóa hết danh sách">Xóa hết</button>
+                </div>
+              </div>
+              <div id="ytPlaylistList" class="yt-playlist-list"></div>
+            </div>
+
             <div id="ytPlayerWrapper" class="text-center"></div>
           </div>
 
@@ -767,7 +1053,7 @@
   <!-- Cụm nút điều khiển chính + nút Gợi ý Pacing -->
   <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 position-relative" style="z-index: 20;">
     <button type="button" id="pomoBtnStart" class="btn pomo-btn-main px-4 py-2">▶ Bắt đầu</button>
-    <button type="button" id="pomoBtnPause" class="btn pomo-btn-sub px-4 py-2">⏸ Tạm dừng</button>
+    <button type="button" id="pomoBtnPause" class="btn pomo-btn-sub px-4 py-2 d-none" aria-hidden="true">⏸ Tạm dừng</button>
     <button type="button" id="pomoBtnReset" class="btn pomo-btn-sub px-4 py-2">↺ Đặt lại</button>
 
     <div class="pacing-popover-wrap" id="pacingPopoverWrap">
@@ -794,6 +1080,7 @@
 <script>
 (() => {
   const MOODIST_CDN = "https://raw.githubusercontent.com/remvze/moodist/main/public/sounds";
+  const YT_PLAYLIST_STORAGE_KEY = "pomo_yt_playlist_v1";
 
   const REAL_AUDIO_SOURCES = {
     "rain-window": ["/static/sounds/rain-on-window.mp3", `${MOODIST_CDN}/rain/rain-on-window.mp3`],
@@ -1010,6 +1297,13 @@
   let bwRightOsc = null;
   let isBinauralPlaying = false;
 
+  // YouTube + Danh sách phát
+  let ytPlaylist = [];
+  let ytCurrentIdx = -1;
+  let ytApiReady = false;
+  let ytPlayerInstance = null;
+  let currentLoadedYtVideoId = null;
+
   const dockEl = document.getElementById("soundMiniDock");
   const gridEl = document.getElementById("soundscapeGrid");
   const sliderEl = document.getElementById("sound-volume-slider");
@@ -1035,6 +1329,13 @@
   function setDockExpanded(expanded) {
     if (!dockEl) return;
     dockEl.classList.toggle("is-expanded", Boolean(expanded));
+  }
+
+  function keepSoundsPopoverOpen() {
+    if (soundsPopoverEl) {
+      soundsPopoverEl.classList.add("is-open");
+    }
+    setDockExpanded(true);
   }
 
   function getMasterRatio() {
@@ -1118,6 +1419,14 @@
     bwLeftOsc = leftOsc;
     bwRightOsc = rightOsc;
     isBinauralPlaying = true;
+  }
+
+  function syncYouTubeVolume() {
+    try {
+      if (ytPlayerInstance && typeof ytPlayerInstance.setVolume === "function") {
+        ytPlayerInstance.setVolume(Math.round(getMasterRatio() * 100));
+      }
+    } catch (_) {}
   }
 
   function refreshUIState() {
@@ -1320,6 +1629,8 @@
     if (bwMasterGain && bwAudioCtx) {
       bwMasterGain.gain.setTargetAtTime(Math.max(0.002, master * 0.14), bwAudioCtx.currentTime, 0.04);
     }
+
+    syncYouTubeVolume();
   }
 
   function openSceneDetail(sceneId) {
@@ -1604,10 +1915,12 @@
 
   // Click ra ngoài màn hình: đóng bảng và thu gọn thanh chỉ còn [Icon] + [Play/Pause]
   document.addEventListener("click", (e) => {
-    if (dockEl && !dockEl.contains(e.target)) {
-      toggleSoundsPopover(false);
-      setDockExpanded(false);
+    const target = e.target instanceof Element ? e.target : null;
+    if (target && (target.closest("#soundMiniDock") || target.closest("#soundsPopover"))) {
+      return;
     }
+    toggleSoundsPopover(false);
+    setDockExpanded(false);
   });
 
   document.querySelectorAll(".sound-subtab-btn[data-sound-tab]").forEach((btn) => {
@@ -1618,6 +1931,7 @@
       btn.classList.add("is-active");
       const view = document.getElementById(`soundTab-${key}`);
       if (view) view.classList.add("is-active");
+      keepSoundsPopoverOpen();
     });
   });
 
@@ -1679,32 +1993,312 @@
     });
   }
 
-  // YouTube
-  const ytInput = document.getElementById("ytLinkInput");
-  const btnPlayYt = document.getElementById("btnPlayYt");
-  const btnStopYt = document.getElementById("btnStopYt");
+  // YouTube + Danh sách phát
+  const ytSearchInput = document.getElementById("ytSearchInput");
+  const btnSearchYt = document.getElementById("btnSearchYt");
+  const ytSearchResults = document.getElementById("ytSearchResults");
   const ytWrapper = document.getElementById("ytPlayerWrapper");
+  const ytPlaylistCountEl = document.getElementById("ytPlaylistCount");
+  const ytPlaylistListEl = document.getElementById("ytPlaylistList");
+  const btnYtPrev = document.getElementById("btnYtPrev");
+  const btnYtNext = document.getElementById("btnYtNext");
+  const btnYtClearAll = document.getElementById("btnYtClearAll");
 
-  function extractYouTubeId(url) {
-    if (!url) return "";
-    const match = url.trim().match(/(?:youtube\.com\/(?:watch\?v=|embed\/|live\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-    return match ? match[1] : "";
+  function loadYtPlaylist() {
+    try {
+      const raw = localStorage.getItem(YT_PLAYLIST_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      ytPlaylist = Array.isArray(parsed) ? parsed.filter((x) => x && x.id) : [];
+    } catch (_) {
+      ytPlaylist = [];
+    }
   }
 
-  if (btnPlayYt && ytInput && ytWrapper) {
-    btnPlayYt.addEventListener("click", () => {
-      const videoId = extractYouTubeId(ytInput.value);
-      if (!videoId) {
-        ytWrapper.innerHTML = '<div class="small text-warning">Link YouTube không hợp lệ.</div>';
-        return;
-      }
-      ytWrapper.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+  function saveYtPlaylist() {
+    try {
+      localStorage.setItem(YT_PLAYLIST_STORAGE_KEY, JSON.stringify(ytPlaylist));
+    } catch (_) {}
+  }
+
+  function ensureYouTubeIframeApi(onReady) {
+    if (window.YT && typeof window.YT.Player === "function") {
+      ytApiReady = true;
+      if (onReady) onReady();
+      return;
+    }
+    const prevReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      ytApiReady = true;
+      if (typeof prevReady === "function") prevReady();
+      if (onReady) onReady();
+    };
+    if (!document.getElementById("yt-iframe-api-script")) {
+      const tag = document.createElement("script");
+      tag.id = "yt-iframe-api-script";
+      tag.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(tag);
+    }
+  }
+
+  function renderYtPlaylist() {
+    if (ytPlaylistCountEl) {
+      ytPlaylistCountEl.textContent = `Danh sách phát (${ytPlaylist.length} bài)`;
+    }
+    if (!ytPlaylistListEl) return;
+
+    if (!ytPlaylist.length) {
+      ytPlaylistListEl.innerHTML = '<div class="small" style="color: rgba(255,255,255,0.65); font-size: 0.72rem;">Chưa có bài nào. Bấm "+ Thêm" ở kết quả tìm kiếm để lưu vào danh sách phát.</div>';
+      return;
+    }
+
+    ytPlaylistListEl.innerHTML = "";
+    ytPlaylist.forEach((track, idx) => {
+      const row = document.createElement("div");
+      row.className = `yt-pl-item ${idx === ytCurrentIdx ? "is-playing" : ""}`;
+      row.innerHTML = `
+        <button type="button" class="yt-pl-track-btn" title="${track.title}">
+          ${idx === ytCurrentIdx ? "▶ " : `${idx + 1}. `}${track.title}
+        </button>
+        <button type="button" class="yt-pl-remove-btn" title="Xóa bài">✕</button>
+      `;
+
+      row.querySelector(".yt-pl-track-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        keepSoundsPopoverOpen();
+        playPlaylistIndex(idx);
+      });
+
+      row.querySelector(".yt-pl-remove-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        keepSoundsPopoverOpen();
+        ytPlaylist.splice(idx, 1);
+        if (ytCurrentIdx === idx) {
+          ytCurrentIdx = -1;
+          stopYouTubePlayer();
+        } else if (ytCurrentIdx > idx) {
+          ytCurrentIdx -= 1;
+        }
+        saveYtPlaylist();
+        renderYtPlaylist();
+      });
+
+      ytPlaylistListEl.appendChild(row);
     });
   }
 
-  if (btnStopYt && ytWrapper) {
-    btnStopYt.addEventListener("click", () => {
-      ytWrapper.innerHTML = "";
+  function playYouTubeById(videoId, autoNextOnEnd = false) {
+    if (!videoId || !ytWrapper) return;
+    keepSoundsPopoverOpen();
+    currentLoadedYtVideoId = videoId;
+    ytWrapper.innerHTML = '<div id="ytEmbedTarget"></div>';
+
+    const fallbackLinkHtml = `
+      <div class="small mt-1" style="color: rgba(255,255,255,0.75); font-size: 0.72rem;">
+        Video bị chặn phát nhúng?
+        <a href="https://www.youtube.com/watch?v=${videoId}" target="_blank" rel="noopener noreferrer" style="color: #7dd3fc; text-decoration: underline;">
+          Mở trên YouTube ↗
+        </a>
+      </div>
+    `;
+
+    ensureYouTubeIframeApi(() => {
+      if (!document.getElementById("ytEmbedTarget") || currentLoadedYtVideoId !== videoId) return;
+      try {
+        if (ytPlayerInstance && typeof ytPlayerInstance.destroy === "function") {
+          ytPlayerInstance.destroy();
+        }
+      } catch (_) {}
+
+      const pVars = {
+        autoplay: 1,
+        rel: 0,
+        playsinline: 1
+      };
+      if (window.location && window.location.origin && window.location.origin.startsWith("http")) {
+        pVars.origin = window.location.origin;
+      }
+
+      ytPlayerInstance = new window.YT.Player("ytEmbedTarget", {
+        height: "180",
+        width: "100%",
+        videoId,
+        playerVars: pVars,
+        events: {
+          onReady: () => {
+            syncYouTubeVolume();
+          },
+          onError: () => {
+            if (autoNextOnEnd && ytPlaylist.length > 1) {
+              const nextIdx = (ytCurrentIdx + 1) % ytPlaylist.length;
+              playPlaylistIndex(nextIdx);
+            } else if (ytWrapper && !ytWrapper.querySelector(".yt-fallback-note")) {
+              const note = document.createElement("div");
+              note.className = "yt-fallback-note";
+              note.innerHTML = fallbackLinkHtml;
+              ytWrapper.appendChild(note);
+            }
+          },
+          onStateChange: (ev) => {
+            if (autoNextOnEnd && ev.data === window.YT.PlayerState.ENDED && ytPlaylist.length > 0) {
+              const nextIdx = (ytCurrentIdx + 1) % ytPlaylist.length;
+              playPlaylistIndex(nextIdx);
+            }
+          }
+        }
+      });
+    });
+
+    setTimeout(() => {
+      if (!ytApiReady && ytWrapper && currentLoadedYtVideoId === videoId && !ytWrapper.querySelector("iframe")) {
+        ytWrapper.innerHTML = `
+          <iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+          ${fallbackLinkHtml}
+        `;
+      }
+      if (ytWrapper) {
+        ytWrapper.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }, 180);
+  }
+
+  function stopYouTubePlayer() {
+    currentLoadedYtVideoId = null;
+    try {
+      if (ytPlayerInstance && typeof ytPlayerInstance.destroy === "function") {
+        ytPlayerInstance.destroy();
+      }
+    } catch (_) {}
+    ytPlayerInstance = null;
+    if (ytWrapper) ytWrapper.innerHTML = "";
+  }
+
+  function addTrackToPlaylist(track, playNow = false) {
+    if (!track || !track.id) return;
+    const existingIdx = ytPlaylist.findIndex((x) => x.id === track.id);
+    let targetIdx = existingIdx;
+    if (existingIdx === -1) {
+      ytPlaylist.push({
+        id: track.id,
+        title: track.title || `YouTube (${track.id})`
+      });
+      targetIdx = ytPlaylist.length - 1;
+      saveYtPlaylist();
+    }
+    renderYtPlaylist();
+    if (playNow) {
+      playPlaylistIndex(targetIdx);
+    }
+  }
+
+  function playPlaylistIndex(idx) {
+    if (!ytPlaylist.length) return;
+    const safeIdx = ((idx % ytPlaylist.length) + ytPlaylist.length) % ytPlaylist.length;
+    ytCurrentIdx = safeIdx;
+    const track = ytPlaylist[ytCurrentIdx];
+    renderYtPlaylist();
+    playYouTubeById(track.id, true);
+  }
+
+  async function searchYouTubeInApp() {
+    if (!ytSearchInput || !ytSearchResults) return;
+    keepSoundsPopoverOpen();
+    const kw = ytSearchInput.value.trim();
+    if (!kw) return;
+
+    ytSearchResults.innerHTML = '<div class="small" style="color: rgba(255,255,255,0.75);">Đang tìm kiếm...</div>';
+
+    try {
+      const res = await fetch(`/api/youtube/search?q=${encodeURIComponent(kw)}&limit=25`);
+      const data = await res.json();
+      const items = data.items || [];
+
+      if (!items.length) {
+        ytSearchResults.innerHTML = '<div class="small text-warning">Không tìm thấy kết quả phù hợp.</div>';
+        return;
+      }
+
+      ytSearchResults.innerHTML = "";
+      items.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "yt-result-item";
+        row.innerHTML = `
+          <div class="yt-result-main">
+            <img class="yt-result-thumb" src="${item.thumbnail}" alt="" loading="lazy" />
+            <div class="yt-result-meta">
+              <div class="yt-result-title">${item.title}</div>
+              <div class="yt-result-sub">${[item.channel, item.duration].filter(Boolean).join(" • ")}</div>
+            </div>
+          </div>
+          <button type="button" class="yt-add-btn" title="Thêm vào danh sách phát">+ Thêm</button>
+        `;
+
+        row.querySelector(".yt-result-main").addEventListener("click", (e) => {
+          e.stopPropagation();
+          const plIdx = ytPlaylist.findIndex((x) => x.id === item.id);
+          ytCurrentIdx = plIdx;
+          renderYtPlaylist();
+          playYouTubeById(item.id, plIdx !== -1);
+        });
+
+        row.querySelector(".yt-add-btn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          keepSoundsPopoverOpen();
+          addTrackToPlaylist({ id: item.id, title: item.title }, false);
+        });
+
+        ytSearchResults.appendChild(row);
+      });
+    } catch (_) {
+      ytSearchResults.innerHTML = '<div class="small text-warning">Lỗi khi tìm kiếm YouTube.</div>';
+    }
+  }
+
+  if (btnSearchYt) {
+    btnSearchYt.addEventListener("click", (e) => {
+      e.stopPropagation();
+      searchYouTubeInApp();
+    });
+  }
+
+  if (ytSearchInput) {
+    ytSearchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        searchYouTubeInApp();
+      }
+    });
+  }
+
+  if (btnYtPrev) {
+    btnYtPrev.addEventListener("click", (e) => {
+      e.stopPropagation();
+      keepSoundsPopoverOpen();
+      if (!ytPlaylist.length) return;
+      const start = ytCurrentIdx >= 0 ? ytCurrentIdx : 0;
+      playPlaylistIndex(start - 1);
+    });
+  }
+
+  if (btnYtNext) {
+    btnYtNext.addEventListener("click", (e) => {
+      e.stopPropagation();
+      keepSoundsPopoverOpen();
+      if (!ytPlaylist.length) return;
+      const start = ytCurrentIdx >= 0 ? ytCurrentIdx : -1;
+      playPlaylistIndex(start + 1);
+    });
+  }
+
+  if (btnYtClearAll) {
+    btnYtClearAll.addEventListener("click", (e) => {
+      e.stopPropagation();
+      keepSoundsPopoverOpen();
+      ytPlaylist = [];
+      ytCurrentIdx = -1;
+      saveYtPlaylist();
+      renderYtPlaylist();
+      stopYouTubePlayer();
     });
   }
 
@@ -1755,9 +2349,77 @@
     });
   }
 
+  // Đồng bộ 1 nút duy nhất giữa trạng thái "▶ Bắt đầu" và "⏸ Tạm dừng"
+  const pomoBtnStartEl = document.getElementById("pomoBtnStart");
+  const pomoBtnPauseEl = document.getElementById("pomoBtnPause");
+  const pomoStatusEl = document.getElementById("pomoStatusText");
+
+  let isTimerRunningUI = false;
+
+  function syncSingleStartPauseButton() {
+    if (!pomoBtnStartEl) return;
+    if (isTimerRunningUI) {
+      pomoBtnStartEl.textContent = "⏸ Tạm dừng";
+      pomoBtnStartEl.classList.remove("pomo-btn-main");
+      pomoBtnStartEl.classList.add("pomo-btn-sub");
+    } else {
+      pomoBtnStartEl.textContent = "▶ Bắt đầu";
+      pomoBtnStartEl.classList.remove("pomo-btn-sub");
+      pomoBtnStartEl.classList.add("pomo-btn-main");
+    }
+  }
+
+  if (pomoBtnStartEl && pomoBtnPauseEl) {
+    pomoBtnStartEl.addEventListener("click", () => {
+      setTimeout(() => {
+        if (!isTimerRunningUI) {
+          isTimerRunningUI = true;
+          syncSingleStartPauseButton();
+        } else {
+          isTimerRunningUI = false;
+          syncSingleStartPauseButton();
+          pomoBtnPauseEl.click();
+        }
+      }, 0);
+    });
+  }
+
+  document.getElementById("pomoBtnReset")?.addEventListener("click", () => {
+    setTimeout(() => {
+      isTimerRunningUI = false;
+      syncSingleStartPauseButton();
+    }, 0);
+  });
+
+  document.querySelectorAll("#pomoModeTabs .pomo-mode-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      setTimeout(() => {
+        isTimerRunningUI = false;
+        syncSingleStartPauseButton();
+      }, 0);
+    });
+  });
+
+  if (pomoStatusEl) {
+    const statusObserver = new MutationObserver(() => {
+      const txt = (pomoStatusEl.textContent || "").toLowerCase();
+      if (txt.includes("tạm dừng") || txt.includes("sẵn sàng") || txt.includes("hoàn thành") || txt.includes("hết giờ")) {
+        isTimerRunningUI = false;
+        syncSingleStartPauseButton();
+      } else if (txt.includes("đang chạy") || txt.includes("đang tập trung") || txt.includes("đang nghỉ")) {
+        isTimerRunningUI = true;
+        syncSingleStartPauseButton();
+      }
+    });
+    statusObserver.observe(pomoStatusEl, { childList: true, characterData: true, subtree: true });
+  }
+
+  loadYtPlaylist();
+  renderYtPlaylist();
   renderSoundscapeTiles();
   renderCustomIconTiles();
   refreshUIState();
   updatePacingSuggestion();
+  syncSingleStartPauseButton();
 })();
 </script>

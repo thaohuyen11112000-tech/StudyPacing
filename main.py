@@ -1,13 +1,15 @@
+import asyncio
 import os
 import tempfile
 from typing import Optional
 
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, Form, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 import uvicorn
+import yt_dlp
 from config.database import get_db_connection, is_postgres
 from src.api.task_routes import router as task_router
 from pydantic import BaseModel
@@ -218,6 +220,42 @@ def _require_api_user(request: Request) -> dict:
     if not user:
         raise HTTPException(status_code=401, detail="Vui lòng đăng nhập để truy cập dữ liệu.")
     return user
+
+
+@app.get("/api/youtube/search")
+async def search_youtube_videos(
+    q: str = Query(..., min_length=1),
+    limit: int = Query(20, ge=1, le=50),
+):
+    def _search():
+        ydl_opts = {
+            "quiet": True,
+            "skip_download": True,
+            "extract_flat": True,
+            "no_warnings": True,
+        }
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(f"ytsearch{limit}:{q}", download=False)
+            results = []
+            for entry in info.get("entries", []) or []:
+                vid = entry.get("id")
+                if not vid:
+                    continue
+                results.append({
+                    "id": vid,
+                    "title": entry.get("title", "Video YouTube"),
+                    "channel": entry.get("channel") or entry.get("uploader") or "",
+                    "duration": entry.get("duration_string") or "",
+                    "thumbnail": f"https://i.ytimg.com/vi/{vid}/mqdefault.jpg",
+                })
+            return results
+
+    try:
+        items = await asyncio.to_thread(_search)
+        return {"items": items}
+    except Exception as exc:
+        return {"items": [], "error": str(exc)}
+
 
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
