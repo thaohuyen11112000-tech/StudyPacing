@@ -87,7 +87,11 @@ def _get_tasks_pk_col(conn) -> str:
         if "id" in cols:
             return "id"
     except Exception:
-        pass
+        if is_postgres():
+            try:
+                conn.rollback()
+            except Exception:
+                pass
     return "task_id"
 
 
@@ -249,7 +253,8 @@ async def create_task(request: Request, payload: TaskCreate):
         raise HTTPException(status_code=400, detail="Tiêu đề bài tập không được để trống.")
 
     priority = payload.priority if payload.priority in ("High", "Medium", "Low") else "Medium"
-    due_date = payload.due_date.strip() if payload.due_date else None
+    raw_due = (payload.due_date or "").strip()
+    due_date = raw_due or None
 
     sql = """
         INSERT INTO tasks (user_id, title, description, due_date, priority, status, completed_minutes)
@@ -260,11 +265,16 @@ async def create_task(request: Request, payload: TaskCreate):
             try:
                 conn.execute(sql, (uid, title, payload.description or "", due_date, priority, "Pending"))
             except Exception as inner_exc:
-                if "CHECK constraint failed" in str(inner_exc) or "status" in str(inner_exc).lower():
+                if is_postgres():
+                    conn.rollback()
+                error_text = str(inner_exc).lower()
+                if "check constraint" in error_text or "status" in error_text:
                     conn.execute(sql, (uid, title, payload.description or "", due_date, priority, "Todo"))
                 else:
                     raise
             conn.commit()
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Lỗi lưu bài tập: {exc}") from exc
     return {"message": "Đã tạo bài tập mới thành công", "user_id": uid}
@@ -275,49 +285,59 @@ async def update_task(request: Request, task_id: int, payload: TaskUpdate):
     """Cập nhật thông tin hoặc trạng thái Hoàn thành của bài tập."""
     uid = _resolve_user_id(request)
     allowed_statuses = ("Pending", "In Progress", "Completed", "Todo", "Doing", "Done")
-    with get_db_connection() as conn:
-        pk_col = _get_tasks_pk_col(conn)
-        row = conn.execute(
-            f"SELECT title, description, due_date, priority, status FROM tasks WHERE {pk_col} = ? AND user_id = ?",
-            (task_id, uid),
-        ).fetchone()
-        if not row:
-            raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
+    try:
+        with get_db_connection() as conn:
+            pk_col = _get_tasks_pk_col(conn)
+            row = conn.execute(
+                f"SELECT title, description, due_date, priority, status FROM tasks WHERE {pk_col} = ? AND user_id = ?",
+                (task_id, uid),
+            ).fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
 
-        new_title = payload.title.strip() if payload.title is not None else row[0]
-        if not new_title:
-            raise HTTPException(status_code=400, detail="Tiêu đề bài tập không được để trống.")
-        new_desc = payload.description if payload.description is not None else row[1]
-        new_due = payload.due_date if payload.due_date is not None else row[2]
-        new_prio = payload.priority if payload.priority in ("High", "Medium", "Low") else row[3]
-        new_status = payload.status if payload.status in allowed_statuses else row[4]
+            new_title = payload.title.strip() if payload.title is not None else row[0]
+            if not new_title:
+                raise HTTPException(status_code=400, detail="Tiêu đề bài tập không được để trống.")
+            new_desc = payload.description if payload.description is not None else row[1]
+            if payload.due_date is not None:
+                new_due = payload.due_date.strip() or None
+            else:
+                new_due = row[2]
+            new_prio = payload.priority if payload.priority in ("High", "Medium", "Low") else row[3]
+            new_status = payload.status if payload.status in allowed_statuses else row[4]
 
-        update_sql = f"""
-            UPDATE tasks
-            SET title = ?, description = ?, due_date = ?, priority = ?, status = ?
-            WHERE {pk_col} = ? AND user_id = ?
-        """
-        try:
-            conn.execute(update_sql, (new_title, new_desc, new_due, new_prio, new_status, task_id, uid))
-        except Exception as inner_exc:
-            error_text = str(inner_exc).lower()
-            if "check constraint" not in error_text and "status" not in error_text:
-                raise
-            mapped_statuses = [
-                _STATUS_TO_LEGACY.get(new_status),
-                _STATUS_TO_MODERN.get(new_status),
-            ]
-            fallback_status = next(
-                (status for status in mapped_statuses if status and status != new_status),
-                None,
-            )
-            if fallback_status is None:
-                raise
-            conn.execute(
-                update_sql,
-                (new_title, new_desc, new_due, new_prio, fallback_status, task_id, uid),
-            )
-        conn.commit()
+            update_sql = f"""
+                UPDATE tasks
+                SET title = ?, description = ?, due_date = ?, priority = ?, status = ?
+                WHERE {pk_col} = ? AND user_id = ?
+            """
+            try:
+                conn.execute(update_sql, (new_title, new_desc, new_due, new_prio, new_status, task_id, uid))
+            except Exception as inner_exc:
+                if is_postgres():
+                    conn.rollback()
+                error_text = str(inner_exc).lower()
+                if "check constraint" not in error_text and "status" not in error_text:
+                    raise
+                mapped_statuses = [
+                    _STATUS_TO_LEGACY.get(new_status),
+                    _STATUS_TO_MODERN.get(new_status),
+                ]
+                fallback_status = next(
+                    (status for status in mapped_statuses if status and status != new_status),
+                    None,
+                )
+                if fallback_status is None:
+                    raise
+                conn.execute(
+                    update_sql,
+                    (new_title, new_desc, new_due, new_prio, fallback_status, task_id, uid),
+                )
+            conn.commit()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Lỗi cập nhật bài tập: {exc}") from exc
     return {"message": "Đã cập nhật bài tập", "task_id": task_id}
 
 
@@ -325,10 +345,15 @@ async def update_task(request: Request, task_id: int, payload: TaskUpdate):
 async def delete_task(request: Request, task_id: int):
     """Xóa bài tập khỏi danh sách."""
     uid = _resolve_user_id(request)
-    with get_db_connection() as conn:
-        pk_col = _get_tasks_pk_col(conn)
-        conn.execute(f"DELETE FROM tasks WHERE {pk_col} = ? AND user_id = ?", (task_id, uid))
-        conn.commit()
+    try:
+        with get_db_connection() as conn:
+            pk_col = _get_tasks_pk_col(conn)
+            conn.execute(f"DELETE FROM tasks WHERE {pk_col} = ? AND user_id = ?", (task_id, uid))
+            conn.commit()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Lỗi xóa bài tập: {exc}") from exc
     return {"message": "Đã xóa bài tập", "task_id": task_id}
 
 
@@ -436,6 +461,8 @@ async def create_study_session(request: Request, payload: SessionCreate):
                         (payload.duration_minutes, "In Progress", valid_task_id, uid),
                     )
                 except Exception as inner_exc:
+                    if is_postgres():
+                        conn.rollback()
                     error_text = str(inner_exc).lower()
                     if "check constraint" not in error_text and "status" not in error_text:
                         raise
