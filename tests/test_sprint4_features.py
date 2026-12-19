@@ -1,7 +1,11 @@
+import sqlite3
 from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from main import app
+from src.api.task_routes import _calculate_study_streak
+from src.report_exporter import _normalize_streak_info
 
 client = TestClient(app)
 
@@ -30,10 +34,6 @@ def test_tasks_overdue_filter_endpoint_responds():
 def test_study_streak_endpoint_responds():
     res = client.get("/api/analytics/streak")
     assert res.status_code in (200, 401, 403, 404)
-
-import sqlite3
-from src.api.task_routes import _calculate_study_streak
-from src.report_exporter import _normalize_streak_info
 
 
 def test_normalize_streak_info_defaults_and_values():

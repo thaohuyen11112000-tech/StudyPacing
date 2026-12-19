@@ -1,4 +1,4 @@
-/**
+/*
  * StudyPacing - Hệ thống âm thanh Pomodoro & Nhạc nền tập trung (US19)
  * Sử dụng Web Audio API thuần (không phụ thuộc file âm thanh ngoài)
  */
@@ -38,7 +38,7 @@ class PomodoroSoundManager {
         };
         const saved = loadSavedSoundSettings();
             if (saved) {
-        this.settings = { ...this.settings, ...saved };
+                this.settings = { ...this.settings, ...saved };
         }
         this.isPlayingAmbient = false;
         this.saveTimeout = null; // Debounce khi kéo thanh trượt âm lượng
@@ -245,9 +245,9 @@ class PomodoroSoundManager {
     }
         
 async saveSettingsToServer() {
-        try {
-            saveSoundSettingsToStorage(this.settings);
-            const response = await fetch('/api/user/sound-settings', {
+    saveSoundSettingsToStorage(this.settings);
+    try {    
+        const response = await fetch('/api/user/sound-settings', {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json'
@@ -265,8 +265,12 @@ async saveSettingsToServer() {
     /**
      * Khởi tạo cấu hình từ dữ liệu User khi tải trang & gắn sự kiện DOM
      */
+    init(initialSettings = null) {
+        return this.initUI(initialSettings);
+    }
+
     initUI(initialSettings = null) {
-        if (initialSettings) {
+        if (initialSettings && typeof initialSettings === 'object') {
             this.settings = { ...this.settings, ...initialSettings };
         }
         saveSoundSettingsToStorage(this.settings);
