@@ -3,6 +3,27 @@
  * Sử dụng Web Audio API thuần (không phụ thuộc file âm thanh ngoài)
  */
 
+const SOUND_SETTINGS_STORAGE_KEY = 'studypacing_sound_settings_v1';
+
+function loadSavedSoundSettings() {
+  try {
+    const raw = localStorage.getItem(SOUND_SETTINGS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveSoundSettingsToStorage(settings) {
+  try {
+    localStorage.setItem(SOUND_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  } catch (e) {
+    // Bỏ qua lỗi quota/storage
+  }
+}
+
 class PomodoroSoundManager {
     constructor() {
         this.audioCtx = null;
@@ -15,7 +36,10 @@ class PomodoroSoundManager {
             volume: 50,           // 0 -> 100
             bell_enabled: true    // true | false
         };
-
+        const saved = loadSavedSoundSettings();
+            if (saved) {
+        this.settings = { ...this.settings, ...saved };
+        }
         this.isPlayingAmbient = false;
         this.saveTimeout = null; // Debounce khi kéo thanh trượt âm lượng
     }
@@ -219,9 +243,10 @@ class PomodoroSoundManager {
             this.saveSettingsToServer();
         }, 500); // Chờ 0.5s sau khi ngừng kéo thanh trượt mới gọi API
     }
-
-    async saveSettingsToServer() {
+        
+async saveSettingsToServer() {
         try {
+            saveSoundSettingsToStorage(this.settings);
             const response = await fetch('/api/user/sound-settings', {
                 method: 'PUT',
                 headers: {
@@ -235,7 +260,7 @@ class PomodoroSoundManager {
         } catch (error) {
             console.error('Lỗi kết nối API sound-settings:', error);
         }
-    }
+    }           
 
     /**
      * Khởi tạo cấu hình từ dữ liệu User khi tải trang & gắn sự kiện DOM
@@ -244,7 +269,7 @@ class PomodoroSoundManager {
         if (initialSettings) {
             this.settings = { ...this.settings, ...initialSettings };
         }
-
+        saveSoundSettingsToStorage(this.settings);
         // Lắng nghe sự kiện kết thúc phiên từ đồng hồ Pomodoro (TV2)
         window.addEventListener('pomodoro:session-end', () => {
             this.playBell(false);
