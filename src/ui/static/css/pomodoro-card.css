@@ -215,3 +215,52 @@
   border-color: var(--pomo-accent-1);
   color: var(--pomo-text);
 }
+
+.pomo-energy-slider-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.energy-slider-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--pomo-chip);
+  border: 1px solid var(--pomo-border);
+  color: var(--pomo-text);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.energy-slider-pill:focus-within {
+  border-color: var(--pomo-accent-1);
+  box-shadow: 0 0 0 2px var(--pomo-glow);
+}
+
+.energy-slider-pill #pomoEnergyRange {
+  width: 116px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--pomo-accent-1);
+}
+
+.energy-slider-pill #pomoEnergyIcon {
+  font-size: 1.05rem;
+  line-height: 1;
+  transition: transform 0.16s ease;
+}
+
+.energy-slider-pill.is-changed #pomoEnergyIcon {
+  transform: scale(1.25);
+}
+
+.energy-slider-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  min-width: 98px;
+  color: var(--pomo-text);
+}

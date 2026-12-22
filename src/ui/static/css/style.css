@@ -241,9 +241,8 @@ body.is-pomodoro-fs .sound-panel #btn-test-bell:hover,
 
 @media (max-width: 576px) {
   #pomoTaskSelect,
-  #pomoEnergySelect {
-    width: 100% !important;
-    max-width: 100%;
-    padding-right: 2.35rem !important;
-  }
+  #pomoEnergySelect.d-none {
+  display: none !important;
+  min-width: 0 !important;
+}
 }
