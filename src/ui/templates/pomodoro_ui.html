@@ -1111,20 +1111,28 @@
   <!-- Chọn bài tập đang học & mức năng lượng -->
   <div class="pomo-meta-row">
     <div class="pomo-meta-field">
-      <label for="pomoTaskSelect" class="small mb-0" style="color: var(--pomo-subtext);">Bài tập đang học:</label>
-      <select id="pomoTaskSelect" class="form-select form-select-sm w-auto rounded-pill px-3" style="max-width: 240px;">
-        <option value="">-- Học tự do (không gắn task) --</option>
-      </select>
-    </div>
-    <div class="pomo-meta-field">
-      <label for="pomoEnergySelect" class="small mb-0" style="color: var(--pomo-subtext);">Mức năng lượng:</label>
-      <select id="pomoEnergySelect" class="form-select form-select-sm w-auto rounded-pill px-3">
-        <option value="5">5 - Rất sung sức</option>
-        <option value="4">4 - Tốt</option>
-        <option value="3" selected>3 - Bình thường</option>
-        <option value="2">2 - Hơi mệt</option>
-        <option value="1">1 - Kiệt sức</option>
-      </select>
+      <div class="pomo-energy-slider-wrap" id="pomoEnergySliderWrap">
+        <label for="pomoEnergyRange" class="small mb-0" style="color: var(--pomo-subtext);">Mức năng lượng:</label>
+        <div class="energy-slider-pill">
+          <span id="pomoEnergyIcon" aria-hidden="true">😁</span>
+          <input type="range"
+                 id="pomoEnergyRange"
+                 class="form-range"
+                 min="1"
+                 max="5"
+                 step="1"
+                 value="3"
+                 aria-label="Trượt chọn mức năng lượng từ 1 đến 5" />
+          <span id="pomoEnergyLabel" class="energy-slider-label">3 - Bình thường</span>
+        </div>
+        <select id="pomoEnergySelect" class="d-none" aria-hidden="true" tabindex="-1">
+          <option value="5">5 - Rất sung sức</option>
+          <option value="4">4 - Tốt</option>
+          <option value="3" selected>3 - Bình thường</option>
+          <option value="2">2 - Hơi mệt</option>
+          <option value="1">1 - Kiệt sức</option>
+        </select>
+      </div>
     </div>
   </div>
 
@@ -2550,7 +2558,51 @@
   renderSoundscapeTiles();
   renderCustomIconTiles();
   refreshUIState();
-  updatePacingSuggestion();
   syncSingleStartPauseButton();
+  const ENERGY_META = {
+    1: { icon: "🪫", label: "1 - Kiệt sức", minutes: 15, text: "Gợi ý nghỉ 15 phút để phục hồi." },
+    2: { icon: "😴", label: "2 - Hơi mệt", minutes: 10, text: "Gợi ý nghỉ 10–15 phút để phục hồi." },
+    3: { icon: "🙂", label: "3 - Bình thường", minutes: 5, text: "Gợi ý nghỉ 5 phút để duy trì tập trung." },
+    4: { icon: "⚡", label: "4 - Tốt", minutes: 5, text: "Nghỉ 5 phút hoặc tiếp tục chuỗi học." },
+    5: { icon: "🔥", label: "5 - Rất sung sức", minutes: 5, text: "Nghỉ 5 phút hoặc tiếp tục chuỗi học." },
+  };
+
+  const energyRangeEl = document.getElementById("pomoEnergyRange");
+  const energyIconEl = document.getElementById("pomoEnergyIcon");
+  const energyLabelEl = document.getElementById("pomoEnergyLabel");
+  const energyPillEl = document.querySelector("#pomoEnergySliderWrap .energy-slider-pill");
+
+  function syncEnergySliderUI(level, pulse = false) {
+    const safeLevel = Math.min(5, Math.max(1, Number(level) || 3));
+    const meta = ENERGY_META[safeLevel];
+
+    if (energyRangeEl && String(energyRangeEl.value) !== String(safeLevel)) {
+      energyRangeEl.value = String(safeLevel);
+    }
+    if (energySelectEl && String(energySelectEl.value) !== String(safeLevel)) {
+      energySelectEl.value = String(safeLevel);
+    }
+    if (energyIconEl) energyIconEl.textContent = meta.icon;
+    if (energyLabelEl) energyLabelEl.textContent = meta.label;
+
+    window.pacingBreakMinutes = meta.minutes;
+    if (pacingTextEl) pacingTextEl.textContent = meta.text;
+
+    if (pulse && energyPillEl) {
+      energyPillEl.classList.remove("is-changed");
+      void energyPillEl.offsetWidth;
+      energyPillEl.classList.add("is-changed");
+      clearTimeout(syncEnergySliderUI._t);
+      syncEnergySliderUI._t = setTimeout(() => energyPillEl.classList.remove("is-changed"), 180);
+    }
+  }
+
+  if (energyRangeEl) {
+    energyRangeEl.addEventListener("input", () => {
+      syncEnergySliderUI(energyRangeEl.value, true);
+    });
+  }
+
+  syncEnergySliderUI(energyRangeEl ? energyRangeEl.value : 3, false);
 })();
 </script>
