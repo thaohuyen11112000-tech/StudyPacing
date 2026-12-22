@@ -69,7 +69,8 @@
     if (kind === "focus") {
       completedFocusCount += 1;
 
-      const energyLevel = Number(document.getElementById("pomoEnergySelect")?.value || 3);
+      const energyEl = document.getElementById("pomoEnergyRange") || document.getElementById("pomoEnergySelect");
+      const energyLevel = Math.min(5, Math.max(1, Number(energyEl?.value || 3)));
       const badgeText = document.getElementById("pomoModeBadge")?.textContent || "";
       const workMinutes = Number(badgeText.match(/\((\d+)P\)/)?.[1] || 25);
 
@@ -140,4 +141,10 @@
       }, 300);
     }
   });
+  window.StudyPacingEnergy = {
+    getLevel: () => {
+      const el = document.getElementById("pomoEnergyRange") || document.getElementById("pomoEnergySelect");
+      return Math.min(5, Math.max(1, Number(el?.value || 3)));
+    },
+  };
 })();
