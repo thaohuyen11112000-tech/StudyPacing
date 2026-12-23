@@ -43,9 +43,27 @@
   }
 
   function findSoundAnchor() {
-    const candidates = Array.from(document.querySelectorAll('button, a, [role="button"]'));
-    return candidates.find((el) => /sound/i.test((el.textContent || '').trim()));
-  }
+  const isInsideSoundModal = (el) => Boolean(
+    el.closest('.sound-subtabs, .modal, [role="dialog"], [role="tablist"], [role="tab"], [class*="sound-modal"], [class*="sounds-modal"], [class*="sound-panel"], [class*="drawer"]')
+  );
+
+  const direct = Array.from(document.querySelectorAll(
+    '#sound-btn, [data-sound-trigger], [aria-label*="sound" i], [title*="sound" i], [aria-label*="âm" i], [title*="âm" i], .sound-btn, .audio-btn'
+  )).find((el) => !isInsideSoundModal(el) && el.offsetParent !== null);
+  if (direct) return direct;
+
+  const topLeftBtn = Array.from(document.querySelectorAll('button, [role="button"]')).find((el) => {
+    if (isInsideSoundModal(el) || el.offsetParent === null) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.top < 260 && r.left < 250;
+  });
+  if (topLeftBtn) return topLeftBtn;
+
+  const candidates = Array.from(document.querySelectorAll('button, a, [role="button"]'))
+    .filter((el) => !isInsideSoundModal(el) && el.offsetParent !== null);
+  return candidates.find((el) => /^sounds?$/i.test((el.textContent || '').trim()))
+    || candidates.find((el) => /sound/i.test((el.textContent || '').trim()));
+}
 
   function buildUI() {
     ensureStyles();
@@ -57,9 +75,16 @@
       btn.className = 'btn btn-sm btn-outline-light';
       btn.textContent = 'Background';
 
-      const soundAnchor = findSoundAnchor();
+      const existingBtn = document.getElementById('bg-picker-trigger');
+  if (existingBtn && existingBtn.closest('.sound-subtabs, .modal, [role="dialog"], [role="tablist"], [role="tab"]')) existingBtn.remove();
+  const soundAnchor = findSoundAnchor();
       if (soundAnchor && soundAnchor.parentElement) {
-        soundAnchor.insertAdjacentElement('afterend', btn);
+        if (soundAnchor && soundAnchor.parentElement) {
+    const anchorGroup = soundAnchor.closest('[class*="sound-controls"], [class*="audio-controls"], .d-flex, .flex') || soundAnchor;
+    anchorGroup.insertAdjacentElement('afterend', btn);
+  } else {
+    document.body.appendChild(btn);
+  }
       } else {
         document.body.appendChild(btn);
       }
@@ -245,3 +270,101 @@
     init();
   }
 })();
+
+(function detachBgTrigger() {
+  const detach = () => {
+    const btn = document.getElementById('bg-picker-trigger');
+    if (!btn) return;
+    const dropBtn = document.querySelector('button[aria-label*="sound" i], button[title*="sound" i], button[aria-label*="âm" i], button[title*="âm" i]')
+      || Array.from(document.querySelectorAll('button')).find((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width > 0 && r.top < 260 && r.left < 120;
+      });
+    const cluster = dropBtn && dropBtn.parentElement;
+    if (cluster && cluster.parentElement && btn.parentElement !== cluster.parentElement) {
+      cluster.insertAdjacentElement('afterend', btn);
+    }
+    btn.style.marginLeft = '12px';
+    btn.style.padding = '5px 12px';
+    btn.style.borderRadius = '10px';
+    btn.style.border = '1px solid rgba(255,255,255,0.28)';
+    btn.style.background = 'rgba(15, 23, 42, 0.78)';
+    btn.style.color = '#f8fafc';
+    btn.style.fontSize = '12px';
+    btn.style.fontWeight = '600';
+    btn.style.display = 'inline-flex';
+    btn.style.alignItems = 'center';
+    btn.style.gap = '6px';
+    btn.style.flexShrink = '0';
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(detach, 80));
+  } else {
+    setTimeout(detach, 80);
+  }
+})();
+// standalone-bg-button-v2
+
+(function unifyBgAndSoundFrame() {
+  const sync = () => {
+    const btn = document.getElementById('bg-picker-trigger');
+    if (!btn) return;
+    const dropBtn = document.querySelector('button[aria-label*="sound" i], button[title*="sound" i], button[aria-label*="âm" i], button[title*="âm" i]')
+      || Array.from(document.querySelectorAll('button')).find((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width > 0 && r.top < 260 && r.left < 140;
+      });
+    const cluster = dropBtn && dropBtn.parentElement;
+    if (!cluster || !cluster.parentElement) return;
+
+    let row = document.getElementById('bg-sound-unified-row');
+    if (!row) {
+      row = document.createElement('div');
+      row.id = 'bg-sound-unified-row';
+      cluster.parentElement.insertBefore(row, cluster);
+    }
+    if (cluster.parentElement !== row) row.appendChild(cluster);
+    if (btn.parentElement !== row) row.appendChild(btn);
+
+    row.style.display = 'inline-flex';
+    row.style.alignItems = 'center';
+    row.style.gap = '10px';
+    row.style.flexWrap = 'nowrap';
+    row.style.verticalAlign = 'middle';
+
+    const cs = getComputedStyle(cluster);
+    const h = Math.max(Math.round(cluster.getBoundingClientRect().height || 0), 32);
+
+    cluster.style.display = 'inline-flex';
+    cluster.style.alignItems = 'center';
+    cluster.style.gap = '6px';
+    cluster.style.height = h + 'px';
+    cluster.style.margin = '0';
+    cluster.style.flexShrink = '0';
+
+    btn.style.height = h + 'px';
+    btn.style.minHeight = h + 'px';
+    btn.style.padding = '0 12px';
+    btn.style.margin = '0';
+    btn.style.borderRadius = cs.borderRadius && cs.borderRadius !== '0px' ? cs.borderRadius : '10px';
+    btn.style.border = cs.border && cs.border !== 'none' ? cs.border : '1px solid rgba(255,255,255,0.22)';
+    btn.style.background = cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? cs.backgroundColor : 'rgba(15, 23, 42, 0.72)';
+    btn.style.color = cs.color || '#f8fafc';
+    btn.style.fontSize = '12px';
+    btn.style.fontWeight = '600';
+    btn.style.lineHeight = '1';
+    btn.style.display = 'inline-flex';
+    btn.style.alignItems = 'center';
+    btn.style.gap = '6px';
+    btn.style.whiteSpace = 'nowrap';
+    btn.style.flexShrink = '0';
+    btn.style.boxShadow = 'none';
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(sync, 100));
+  } else {
+    setTimeout(sync, 100);
+  }
+  setTimeout(sync, 350);
+})();
+// unified-bg-sound-frame-v3
