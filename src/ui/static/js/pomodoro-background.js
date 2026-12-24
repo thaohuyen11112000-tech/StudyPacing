@@ -1,6 +1,15 @@
 (() => {
   const STORAGE_KEY = 'studypacing.pomodoro.background.v1';
   const CYCLE_INTERVAL_MS = 10000;
+  const BG_LOCKED_THEME = 'photo-minimal';
+  const VALID_MODES = new Set([
+    'season-static',
+    'season-cycle',
+    'all-seasons-cycle',
+    'custom-static',
+    'custom-folder',
+    'none',
+  ]);
 
   const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
   const SEASON_IMAGES = {
@@ -11,7 +20,7 @@
   };
 
   const DEFAULT_STATE = {
-    mode: 'season-static', // 'season-static' | 'season-cycle' | 'all-seasons-cycle' | 'custom-static' | 'custom-folder'
+    mode: 'season-static',
     season: 'spring',
     imageIndex: 0,
     customImageDataUrl: null,
@@ -21,19 +30,50 @@
   let timerId = null;
   let cycleIndex = 0;
   let customFolderUrls = [];
+  let previousTheme = null;
   const preloaded = new Map();
+
+  function getTargetSection() {
+    return document.getElementById('pomo-ui-section');
+  }
+
+  function detectSeasonFromUrl(url) {
+    if (!url || typeof url !== 'string') return null;
+    const match = url.match(/\/background\/(spring|summer|autumn|winter)\//i);
+    return match ? match[1].toLowerCase() : null;
+  }
+
+  function syncThemeChips(themeName) {
+    const section = getTargetSection();
+    if (!section) return;
+    section.querySelectorAll('.pomo-theme-chip[data-pomo-theme]').forEach((chip) => {
+      chip.classList.toggle('active', chip.dataset.pomo-theme === themeName);
+    });
+  }
+
+  function emitChange() {
+    document.dispatchEvent(
+      new CustomEvent('pomodoro:background-change', {
+        detail: { ...state, hasFolderLoaded: customFolderUrls.length > 0 },
+      })
+    );
+  }
 
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return { ...DEFAULT_STATE };
       const parsed = JSON.parse(raw);
-      return {
-        ...DEFAULT_STATE,
-        ...parsed,
-        season: SEASON_IMAGES[parsed.season] ? parsed.season : DEFAULT_STATE.season,
-        imageIndex: Number.isInteger(parsed.imageIndex) ? parsed.imageIndex : 0,
-      };
+      if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_STATE };
+
+      const mode = VALID_MODES.has(parsed.mode) ? parsed.mode : DEFAULT_STATE.mode;
+      const season = SEASON_IMAGES[parsed.season] ? parsed.season : DEFAULT_STATE.season;
+      const idxNum = Number(parsed.imageIndex);
+      const imageIndex = Number.isFinite(idxNum) ? Math.trunc(idxNum) : 0;
+      const customImageDataUrl =
+        typeof parsed.customImageDataUrl === 'string' ? parsed.customImageDataUrl : null;
+
+      return { mode, season, imageIndex, customImageDataUrl };
     } catch {
       return { ...DEFAULT_STATE };
     }
@@ -74,16 +114,65 @@
     preloaded.set(src, img);
   }
 
-  function applyBackgroundUrl(url) {
-    if (!url) return;
+  function clearBodyBackgroundIfNeeded() {
     const body = document.body;
     if (!body) return;
+    if (body.style.backgroundImage) {
+      body.style.backgroundImage = '';
+      body.style.backgroundSize = '';
+      body.style.backgroundPosition = '';
+      body.style.backgroundRepeat = '';
+      body.style.backgroundAttachment = '';
+    }
+  }
 
-    body.style.backgroundImage = `url("${url}")`;
-    body.style.backgroundSize = 'cover';
-    body.style.backgroundPosition = 'center';
-    body.style.backgroundRepeat = 'no-repeat';
-    body.style.backgroundAttachment = 'fixed';
+  function applyBackgroundUrl(url) {
+    if (!url) return;
+    clearBodyBackgroundIfNeeded();
+
+    const section = getTargetSection();
+    if (!section) return;
+
+    const currentTheme = section.getAttribute('data-pomo-theme');
+    if (
+      !section.classList.contains('has-custom-bg') &&
+      currentTheme &&
+      currentTheme !== BG_LOCKED_THEME
+    ) {
+      previousTheme = currentTheme;
+    }
+
+    const safeUrl = String(url).replace(/"/g, '%22').replace(/[\r\n]/g, '');
+    const seasonTag = detectSeasonFromUrl(url);
+
+    section.style.setProperty('--pomo-bg-image', `url("${safeUrl}")`);
+    section.style.backgroundImage = `url("${safeUrl}")`;
+    section.classList.add('has-custom-bg');
+    section.setAttribute('data-pomo-theme', BG_LOCKED_THEME);
+
+    if (seasonTag) {
+      section.setAttribute('data-pomo-bg-season', seasonTag);
+    } else {
+      section.removeAttribute('data-pomo-bg-season');
+    }
+  }
+
+  function clearBackgroundTarget() {
+    const section = getTargetSection();
+    if (!section) return;
+
+    section.style.removeProperty('--pomo-bg-image');
+    section.style.backgroundImage = '';
+    section.classList.remove('has-custom-bg');
+    section.removeAttribute('data-pomo-bg-season');
+
+    const restoreTheme =
+      previousTheme && previousTheme !== BG_LOCKED_THEME
+        ? previousTheme
+        : 'midnight-indigo';
+    section.setAttribute('data-pomo-theme', restoreTheme);
+    syncThemeChips(restoreTheme);
+    previousTheme = null;
   }
 
   function getAllSeasonImages() {
@@ -109,6 +198,10 @@
     clearCycleTimer();
 
     switch (state.mode) {
+      case 'none': {
+        clearBackgroundTarget();
+        break;
+      }
       case 'season-cycle': {
         const list = SEASON_IMAGES[state.season] || SEASON_IMAGES.spring;
         startCycle(list);
@@ -157,9 +250,11 @@
         const img = new Image();
         img.onerror = () => reject(new Error('File không phải ảnh hợp lệ'));
         img.onload = () => {
-          const scale = Math.min(1, maxWidth / img.width);
-          const width = Math.max(1, Math.round(img.width * scale));
-          const height = Math.max(1, Math.round(img.height * scale));
+          const srcW = img.naturalWidth || img.width || maxWidth;
+          const srcH = img.naturalHeight || img.height || maxWidth;
+          const scale = Math.min(1, maxWidth / srcW);
+          const width = Math.max(1, Math.round(srcW * scale));
+          const height = Math.max(1, Math.round(srcH * scale));
 
           const canvas = document.createElement('canvas');
           canvas.width = width;
@@ -192,9 +287,10 @@
       revokeCustomFolderUrls();
       state.mode = 'season-static';
       state.season = season;
-      state.imageIndex = imageIndex;
+      state.imageIndex = Number.isFinite(Number(imageIndex)) ? Math.trunc(Number(imageIndex)) : 0;
       saveState();
       applyCurrentMode();
+      emitChange();
     },
 
     setSeasonCycle(season) {
@@ -204,6 +300,7 @@
       state.season = season;
       saveState();
       applyCurrentMode();
+      emitChange();
     },
 
     setAllSeasonsCycle() {
@@ -211,6 +308,7 @@
       state.mode = 'all-seasons-cycle';
       saveState();
       applyCurrentMode();
+      emitChange();
     },
 
     async setCustomStaticFile(file) {
@@ -221,12 +319,15 @@
       state.customImageDataUrl = dataUrl;
       saveState();
       applyCurrentMode();
+      emitChange();
     },
 
     setCustomFolderFiles(fileList) {
       const files = Array.from(fileList || [])
         .filter((f) => f.type && f.type.startsWith('image/'))
-        .sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name));
+        .sort((a, b) =>
+          (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name)
+        );
 
       if (files.length === 0) return;
 
@@ -235,10 +336,21 @@
       state.mode = 'custom-folder';
       saveState();
       applyCurrentMode();
+      emitChange();
+    },
+
+    clearCustomBackground() {
+      clearCycleTimer();
+      revokeCustomFolderUrls();
+      state.mode = 'none';
+      saveState();
+      clearBackgroundTarget();
+      emitChange();
     },
 
     init() {
       applyCurrentMode();
+      emitChange();
     },
   };
 

@@ -13,6 +13,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/tasks.css">
+  <link rel="stylesheet" href="/static/css/pomodoro-guide.css">
 </head>
 <body>
   <nav class="navbar navbar-expand-lg shadow-sm py-2 sticky-top" style="background-color: #ffffff; border-bottom: 2px solid #e6f4f1;">
@@ -41,6 +42,11 @@
         </ul>
 
         <div class="d-flex align-items-center gap-2 flex-wrap mt-2 mt-lg-0">
+          <button type="button" id="btnOpenPomoGuide" data-open-guide class="btn btn-sm fw-semibold rounded-pill px-3"
+                  style="background-color: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd;"
+                  title="Hướng dẫn sử dụng StudyPacing">
+            ❓ Hướng dẫn
+          </button>
           <button type="button" data-pwa-install-btn class="btn btn-sm fw-semibold rounded-pill px-3"
                   style="background-color: #ecfdf5; color: #047857; border: 1px solid #6ee7b7;">
             📲 Cài đặt App
@@ -204,6 +210,7 @@
   <script src="/static/js/pomodoro-timer.js"></script>
   <script src="/static/js/pacing-ac3.js"></script>
   <script src="/static/js/custom-focus-minutes.js"></script>
+  <script src="/static/js/pomodoro-guide.js"></script>
 
   <script>
     /* Đồng bộ số phút tùy ý khi nhập hoặc khi bấm Bắt đầu */
