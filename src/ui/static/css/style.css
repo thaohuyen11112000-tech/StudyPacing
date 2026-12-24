@@ -136,6 +136,11 @@ body.is-pomodoro-fs .pomo-clock,
   transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
 }
 
+.pacing-box {
+  position: relative;
+  z-index: 1050;
+}
+
 .sound-panel.is-playing {
   border-color: var(--pomo-accent-2, #A8E6CF);
   box-shadow: 0 0 0 2px rgba(168, 230, 207, 0.35);
@@ -168,6 +173,13 @@ body.is-pomodoro-fs .pacing-box,
   background-color: rgba(15, 23, 42, 0.78);
   border-color: rgba(255, 255, 255, 0.22);
   color: #f8fafc;
+}
+
+body.is-pomodoro-fs .pacing-box,
+.pomodoro-fullscreen-active .pacing-box {
+  position: relative;
+  z-index: 1050;
+  background-color: rgba(15, 23, 42, 0.88);
 }
 
 body.is-pomodoro-fs .sound-panel #btn-test-bell,
@@ -230,6 +242,7 @@ body.is-pomodoro-fs .sound-panel #btn-test-bell:hover,
     max-width: 100%;
   }
 }
+
 /* ===== US22: Fix dropdown arrow overlap on both desktop and mobile ===== */
 #pomoTaskSelect,
 #pomoEnergySelect {
@@ -242,7 +255,7 @@ body.is-pomodoro-fs .sound-panel #btn-test-bell:hover,
 @media (max-width: 576px) {
   #pomoTaskSelect,
   #pomoEnergySelect.d-none {
-  display: none !important;
-  min-width: 0 !important;
-}
+    display: none !important;
+    min-width: 0 !important;
+  }
 }
