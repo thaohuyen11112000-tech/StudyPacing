@@ -19,6 +19,7 @@
     "short-break": "NGHỈ NGẮN",
     "long-break": "NGHỈ DÀI"
   };
+  const STORAGE_KEY = "studypacing_pomodoro_timer_v1";
 
   let currentMode = "focus";
   let baseMinutes = 25;
@@ -50,13 +51,49 @@
     }
   }
 
+  function persistState(statusOverride = null) {
+    try {
+      const isRunning = timerId !== null && targetEndTime !== null;
+      const status =
+        statusOverride !== null
+          ? statusOverride
+          : statusText
+            ? statusText.textContent
+            : "Sẵn sàng";
+
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          currentMode,
+          baseMinutes,
+          totalSeconds,
+          remainingSeconds,
+          isRunning,
+          targetEndTime: isRunning ? targetEndTime : null,
+          status,
+          savedAt: Date.now()
+        })
+      );
+    } catch (err) {
+      // Bỏ qua nếu trình duyệt chặn localStorage
+    }
+  }
+
+  function clearPersistedState() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (err) {
+      // Bỏ qua nếu trình duyệt chặn localStorage
+    }
+  }
+
   function syncRemainingFromClock() {
     if (targetEndTime === null) return remainingSeconds;
     remainingSeconds = Math.max(0, Math.ceil((targetEndTime - Date.now()) / 1000));
     return remainingSeconds;
   }
 
-  function stopTimer({ syncClock = true } = {}) {
+  function stopTimer({ syncClock = true, persist = true, status = null } = {}) {
     if (syncClock && targetEndTime !== null) {
       syncRemainingFromClock();
     }
@@ -65,17 +102,33 @@
       clearInterval(timerId);
       timerId = null;
     }
+    if (persist) {
+      persistState(status);
+    }
+  }
+
+  function setActiveModeTab(mode) {
+    modeButtons.forEach((button) => {
+      button.classList.toggle("active", button.dataset.mode === mode);
+    });
+  }
+
+  function startCountdownInterval() {
+    if (timerId !== null) return;
+    timerId = setInterval(tickCountdown, 1000);
   }
 
   function switchMode(mode, minutes) {
-    stopTimer({ syncClock: false });
+    stopTimer({ syncClock: false, persist: false });
     currentMode = mode;
     baseMinutes = minutes;
     totalSeconds = minutes * 60;
     remainingSeconds = totalSeconds;
+    setActiveModeTab(mode);
     updateBadge();
     if (statusText) statusText.textContent = "Sẵn sàng";
     updateDisplay();
+    persistState("Sẵn sàng");
   }
 
   function setFocusMinutes(minutes, { forceIfNotRunning = true } = {}) {
@@ -85,12 +138,13 @@
     if (currentMode !== "focus") return;
     if (timerId !== null && !forceIfNotRunning) return;
 
-    stopTimer({ syncClock: false });
+    stopTimer({ syncClock: false, persist: false });
     baseMinutes = mins;
     totalSeconds = mins * 60;
     remainingSeconds = totalSeconds;
     updateBadge();
     updateDisplay();
+    persistState(statusText ? statusText.textContent : "Sẵn sàng");
   }
 
   function adjustMinutes(delta) {
@@ -102,6 +156,7 @@
     remainingSeconds = totalSeconds;
     updateBadge();
     updateDisplay();
+    persistState(statusText ? statusText.textContent : "Sẵn sàng");
   }
 
   window.pomodoroTimer = {
@@ -127,21 +182,18 @@
     const minutes = Number(event.detail && event.detail.minutes);
     if (!Number.isFinite(minutes) || minutes < 1) return;
 
-    modeButtons.forEach((button) => button.classList.remove("active"));
     const mode = minutes >= 15 ? "long-break" : "short-break";
-    const matchingTab = document.querySelector(
-      `#pomoModeTabs [data-mode="${mode}"]`
-    );
-    if (matchingTab) matchingTab.classList.add("active");
+    setActiveModeTab(mode);
     switchMode(mode, minutes);
   });
 
   async function handleSessionComplete() {
-    stopTimer({ syncClock: false });
+    stopTimer({ syncClock: false, persist: false });
     remainingSeconds = 0;
     updateDisplay();
-    const kind = currentMode === "focus" ? "focus" : "break";
+    clearPersistedState();
 
+    const kind = currentMode === "focus" ? "focus" : "break";
     document.dispatchEvent(
       new CustomEvent("pomodoro:session-end", { detail: { kind } })
     );
@@ -184,6 +236,7 @@
     if (timerId === null || targetEndTime === null) return;
     syncRemainingFromClock();
     updateDisplay();
+    persistState("Đang đếm ngược...");
     if (remainingSeconds <= 0) {
       handleSessionComplete();
     }
@@ -195,23 +248,26 @@
     targetEndTime = Date.now() + remainingSeconds * 1000;
     if (statusText) statusText.textContent = "Đang đếm ngược...";
     updateDisplay();
-    timerId = setInterval(tickCountdown, 1000);
+    startCountdownInterval();
+    persistState("Đang đếm ngược...");
   });
 
   btnPause.addEventListener("click", () => {
     if (timerId === null) return;
-    stopTimer({ syncClock: true });
+    stopTimer({ syncClock: true, persist: false });
     updateDisplay();
     if (statusText) statusText.textContent = "Đã tạm dừng";
+    persistState("Đã tạm dừng");
   });
 
   btnReset.addEventListener("click", () => {
-    stopTimer({ syncClock: false });
+    stopTimer({ syncClock: false, persist: false });
     totalSeconds = baseMinutes * 60;
     remainingSeconds = totalSeconds;
     updateBadge();
     if (statusText) statusText.textContent = "Sẵn sàng";
     updateDisplay();
+    clearPersistedState();
   });
 
   document.addEventListener("visibilitychange", () => {
@@ -220,19 +276,68 @@
     }
   });
 
+  window.addEventListener("pagehide", () => {
+    if (timerId !== null) {
+      syncRemainingFromClock();
+      persistState("Đang đếm ngược...");
+    } else {
+      persistState();
+    }
+  });
+
   if (btnMinus5) btnMinus5.addEventListener("click", () => adjustMinutes(-5));
   if (btnPlus5) btnPlus5.addEventListener("click", () => adjustMinutes(5));
 
   modeButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
-      modeButtons.forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
       const mode = btn.dataset.mode || "focus";
       const mins = Number(btn.dataset.minutes) || 25;
+      setActiveModeTab(mode);
       switchMode(mode, mins);
     });
   });
 
-  updateBadge();
-  updateDisplay();
+  function restoreState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const saved = JSON.parse(raw);
+      if (!saved || typeof saved.remainingSeconds !== "number") return false;
+
+      currentMode = MODE_NAMES[saved.currentMode] ? saved.currentMode : "focus";
+      baseMinutes = Number.isFinite(Number(saved.baseMinutes)) ? Number(saved.baseMinutes) : 25;
+      totalSeconds = Number.isFinite(Number(saved.totalSeconds)) ? Number(saved.totalSeconds) : baseMinutes * 60;
+      remainingSeconds = Math.max(0, Math.min(totalSeconds, saved.remainingSeconds));
+
+      setActiveModeTab(currentMode);
+      updateBadge();
+
+      if (saved.isRunning && typeof saved.targetEndTime === "number") {
+        targetEndTime = saved.targetEndTime;
+        syncRemainingFromClock();
+        updateDisplay();
+        if (remainingSeconds <= 0) {
+          handleSessionComplete();
+          return true;
+        }
+        if (statusText) statusText.textContent = "Đang đếm ngược...";
+        startCountdownInterval();
+        persistState("Đang đếm ngược...");
+        return true;
+      }
+
+      if (statusText && typeof saved.status === "string") {
+        statusText.textContent = saved.status;
+      }
+      updateDisplay();
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  if (!restoreState()) {
+    updateBadge();
+    updateDisplay();
+  }
 })();
