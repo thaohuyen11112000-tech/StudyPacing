@@ -1,7 +1,9 @@
 (() => {
   const STORAGE_KEY = 'studypacing.pomodoro.background.v1';
+  const THEME_STORAGE_KEY = 'studypacing_pomodoro_theme_v1';
   const CYCLE_INTERVAL_MS = 10000;
   const BG_LOCKED_THEME = 'photo-minimal';
+  const DEFAULT_THEME = 'midnight-indigo';
   const VALID_MODES = new Set([
     'season-static',
     'season-cycle',
@@ -37,6 +39,14 @@
     return document.getElementById('pomo-ui-section');
   }
 
+  function getSavedTheme() {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+
   function detectSeasonFromUrl(url) {
     if (!url || typeof url !== 'string') return null;
     const match = url.match(/\/background\/(spring|summer|autumn|winter)\//i);
@@ -44,7 +54,7 @@
   }
 
   function syncThemeChips(themeName) {
-    const safeTheme = typeof themeName === 'string' && themeName ? themeName : 'midnight-indigo';
+    const safeTheme = typeof themeName === 'string' && themeName ? themeName : DEFAULT_THEME;
     const section = getTargetSection();
     if (!section) return;
     section.querySelectorAll('.pomo-theme-chip[data-pomo-theme]').forEach((chip) => {
@@ -167,10 +177,12 @@
     section.classList.remove('has-custom-bg');
     section.removeAttribute('data-pomo-bg-season');
 
+    const savedTheme = getSavedTheme();
     const restoreTheme =
-      previousTheme && previousTheme !== BG_LOCKED_THEME
+      savedTheme ||
+      (previousTheme && previousTheme !== BG_LOCKED_THEME
         ? previousTheme
-        : 'midnight-indigo';
+        : DEFAULT_THEME);
     section.setAttribute('data-pomo-theme', restoreTheme);
     syncThemeChips(restoreTheme);
     previousTheme = null;
