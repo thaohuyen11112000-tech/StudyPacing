@@ -14,22 +14,7 @@
     const style = document.createElement('style');
     style.id = 'bg-picker-styles';
     style.textContent = `
-      #bg-picker-modal {
-        position: fixed;
-        top: 68px;
-        left: 20px;
-        width: 360px;
-        max-width: calc(100vw - 24px);
-        background: rgba(20, 28, 42, 0.96);
-        backdrop-filter: blur(16px);
-        color: #f3f4f6;
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: 16px;
-        padding: 14px;
-        z-index: 100015;
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
-        display: none;
-        font-size: 13px;
+ main
       }
       #bg-picker-modal.open { display: block; }
       .bg-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
