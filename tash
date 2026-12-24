@@ -1,0 +1,63 @@
+[33mcommit 1012b939ac6837044c18f487937a8698906d1241[m[33m ([m[1;31morigin/feature/background[m[33m)[m
+Author: CamTu311 <ca31ns@gmail.com>
+Date:   Wed Dec 23 21:40:11 2026 +0700
+
+    feat(background): place standalone Background button alongside sound controls
+
+ src/ui/static/js/pomodoro-background-events.js | 133 [32m++++++++++++++++++++++++[m[31m-[m
+ 1 file changed, 128 insertions(+), 5 deletions(-)
+
+[33mcommit b914e27f30280fd62a033ba3fbbd73caa9cfe325[m
+Author: CamTu311 <ca31ns@gmail.com>
+Date:   Wed Dec 23 20:34:41 2026 +0700
+
+    test(ui): add tests for 5-mode pomodoro background feature
+
+ tests/test_background_feature.py | 60 [32m++++++++++++++++++++++++++++++++++++++++[m
+ 1 file changed, 60 insertions(+)
+
+[33mcommit 9b26e580c5c924731a5f2b06d8c0c9cf99ce32f7[m
+Author: CamTu311 <ca31ns@gmail.com>
+Date:   Wed Dec 23 20:32:45 2026 +0700
+
+    feat(ui): integrate background picker with pomodoro sounds
+
+ src/ui/static/js/pomodoro-background-events.js | 247 [32m+++++++++++++++++++++++++[m
+ 1 file changed, 247 insertions(+)
+
+[33mcommit 5a687a4e8a4743781e9ea6c7f71e53e0bccd4aad[m
+Author: CamTu311 <ca31ns@gmail.com>
+Date:   Wed Dec 23 20:06:11 2026 +0700
+
+    feat(pomodoro): add background controller for 5 modes
+
+ src/ui/static/js/pomodoro-background.js | 252 [32m++++++++++++++++++++++++++++++++[m
+ 1 file changed, 252 insertions(+)
+
+[33mcommit 48104e473902729303be9824fa5056b35321af90[m
+Author: CamTu311 <ca31ns@gmail.com>
+Date:   Wed Dec 23 19:39:14 2026 +0700
+
+    feat(ui): add 4-season background preset images
+
+ src/ui/static/images/background/autumn/1.jpg | Bin [31m0[m -> [32m366675[m bytes
+ src/ui/static/images/background/autumn/2.jpg | Bin [31m0[m -> [32m40994[m bytes
+ src/ui/static/images/background/autumn/3.jpg | Bin [31m0[m -> [32m30510[m bytes
+ src/ui/static/images/background/autumn/4.jpg | Bin [31m0[m -> [32m91620[m bytes
+ src/ui/static/images/background/autumn/5.jpg | Bin [31m0[m -> [32m63560[m bytes
+ src/ui/static/images/background/spring/1.jpg | Bin [31m0[m -> [32m73818[m bytes
+ src/ui/static/images/background/spring/2.jpg | Bin [31m0[m -> [32m29354[m bytes
+ src/ui/static/images/background/spring/3.jpg | Bin [31m0[m -> [32m37798[m bytes
+ src/ui/static/images/background/spring/4.jpg | Bin [31m0[m -> [32m79102[m bytes
+ src/ui/static/images/background/spring/5.jpg | Bin [31m0[m -> [32m246038[m bytes
+ src/ui/static/images/background/summer/1.jpg | Bin [31m0[m -> [32m110138[m bytes
+ src/ui/static/images/background/summer/2.jpg | Bin [31m0[m -> [32m55027[m bytes
+ src/ui/static/images/background/summer/3.jpg | Bin [31m0[m -> [32m91394[m bytes
+ src/ui/static/images/background/summer/4.jpg | Bin [31m0[m -> [32m94580[m bytes
+ src/ui/static/images/background/summer/5.jpg | Bin [31m0[m -> [32m50577[m bytes
+ src/ui/static/images/background/winter/1.jpg | Bin [31m0[m -> [32m109419[m bytes
+ src/ui/static/images/background/winter/2.jpg | Bin [31m0[m -> [32m56553[m bytes
+ src/ui/static/images/background/winter/3.jpg | Bin [31m0[m -> [32m111694[m bytes
+ src/ui/static/images/background/winter/4.jpg | Bin [31m0[m -> [32m257160[m bytes
+ src/ui/static/images/background/winter/5.jpg | Bin [31m0[m -> [32m47497[m bytes
+ 20 files changed, 0 insertions(+), 0 deletions(-)
