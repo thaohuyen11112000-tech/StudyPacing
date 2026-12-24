@@ -2,7 +2,6 @@
   const STORAGE_KEY = 'studypacing.pomodoro.background.v1';
   const CYCLE_INTERVAL_MS = 10000;
   const BG_LOCKED_THEME = 'photo-minimal';
-  const DEFAULT_THEME = 'midnight-indigo';
   const VALID_MODES = new Set([
     'season-static',
     'season-cycle',
@@ -20,9 +19,8 @@
     winter: [1, 2, 3, 4, 5].map((n) => `/static/images/background/winter/${n}.jpg`),
   };
 
-  // Đổi 'season-static' -> 'none' để mặc định lên nền tối Đêm Ngọc & Tím Lam
   const DEFAULT_STATE = {
-    mode: 'none',
+    mode: 'season-static',
     season: 'spring',
     imageIndex: 0,
     customImageDataUrl: null,
@@ -46,7 +44,7 @@
   }
 
   function syncThemeChips(themeName) {
-    const safeTheme = typeof themeName === 'string' && themeName ? themeName : DEFAULT_THEME;
+    const safeTheme = typeof themeName === 'string' && themeName ? themeName : 'midnight-indigo';
     const section = getTargetSection();
     if (!section) return;
     section.querySelectorAll('.pomo-theme-chip[data-pomo-theme]').forEach((chip) => {
@@ -172,7 +170,7 @@
     const restoreTheme =
       previousTheme && previousTheme !== BG_LOCKED_THEME
         ? previousTheme
-        : DEFAULT_THEME;
+        : 'midnight-indigo';
     section.setAttribute('data-pomo-theme', restoreTheme);
     syncThemeChips(restoreTheme);
     previousTheme = null;
@@ -218,7 +216,7 @@
         if (state.customImageDataUrl) {
           applyBackgroundUrl(state.customImageDataUrl);
         } else {
-          clearBackgroundTarget();
+          applyBackgroundUrl(SEASON_IMAGES.spring[0]);
         }
         break;
       }
@@ -228,7 +226,7 @@
         } else if (state.customImageDataUrl) {
           applyBackgroundUrl(state.customImageDataUrl);
         } else {
-          clearBackgroundTarget();
+          applyBackgroundUrl(SEASON_IMAGES.spring[0]);
         }
         break;
       }
