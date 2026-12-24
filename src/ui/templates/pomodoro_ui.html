@@ -481,6 +481,67 @@
   <input type="checkbox" id="toggle-bell-sound" checked hidden />
 </section>
 
+<script>
+(() => {
+  const section = document.getElementById("pomo-ui-section");
+  if (!section) return;
+
+  const SEASON_IMAGES = {
+    spring: [1, 2, 3, 4, 5].map((n) => `/static/images/background/spring/${n}.jpg`),
+    summer: [1, 2, 3, 4, 5].map((n) => `/static/images/background/summer/${n}.jpg`),
+    autumn: [1, 2, 3, 4, 5].map((n) => `/static/images/background/autumn/${n}.jpg`),
+    winter: [1, 2, 3, 4, 5].map((n) => `/static/images/background/winter/${n}.jpg`),
+  };
+
+  try {
+    const savedTheme = localStorage.getItem("studypacing_pomodoro_theme_v1");
+    const rawBg = localStorage.getItem("studypacing.pomodoro.background.v1");
+    const bg = rawBg ? JSON.parse(rawBg) : null;
+
+    if (bg && bg.mode === "none") {
+      section.classList.remove("has-custom-bg");
+      section.style.backgroundImage = "";
+      section.style.removeProperty("--pomo-bg-image");
+      if (savedTheme) {
+        section.setAttribute("data-pomo-theme", savedTheme);
+        section.querySelectorAll(".pomo-theme-chip[data-pomo-theme]").forEach((chip) => {
+          chip.classList.toggle("active", chip.dataset.pomoTheme === savedTheme);
+        });
+      }
+      return;
+    }
+
+    let url = null;
+    if (bg && bg.mode === "custom-static" && bg.customImageDataUrl) {
+      url = bg.customImageDataUrl;
+    } else if (bg && (bg.mode === "season-cycle" || bg.mode === "all-seasons-cycle")) {
+      const season = SEASON_IMAGES[bg.season] ? bg.season : "spring";
+      url = SEASON_IMAGES[season][0];
+    } else if (bg && bg.mode === "season-static") {
+      const season = SEASON_IMAGES[bg.season] ? bg.season : "spring";
+      const list = SEASON_IMAGES[season];
+      const idx = Number.isFinite(Number(bg.imageIndex))
+        ? ((Math.trunc(Number(bg.imageIndex)) % list.length) + list.length) % list.length
+        : 0;
+      url = list[idx];
+    }
+
+    if (url) {
+      const safeUrl = String(url).replace(/"/g, "%22").replace(/[\r\n]/g, "");
+      section.classList.add("has-custom-bg");
+      section.style.setProperty("--pomo-bg-image", `url("${safeUrl}")`);
+      section.style.backgroundImage = `url("${safeUrl}")`;
+      section.setAttribute("data-pomo-theme", "photo-minimal");
+    } else if (savedTheme) {
+      section.setAttribute("data-pomo-theme", savedTheme);
+      section.querySelectorAll(".pomo-theme-chip[data-pomo-theme]").forEach((chip) => {
+        chip.classList.toggle("active", chip.dataset.pomoTheme === savedTheme);
+      });
+    }
+  } catch {}
+})();
+</script>
+
 <script src="{{ url_for('static', path='js/pomodoro-guide.js') }}"></script>
 <script>
 (() => {
