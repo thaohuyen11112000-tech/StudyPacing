@@ -38,8 +38,8 @@
   }
 
   function statusBadge(status) {
-    if (status === "Done") return '<span class="badge bg-success">Hoàn thành</span>';
-    if (status === "Doing") return '<span class="badge bg-info text-dark">Đang làm</span>';
+    if (status === "Done" || status === "Completed") return '<span class="badge bg-success">Hoàn thành</span>';
+    if (status === "Doing" || status === "In Progress") return '<span class="badge bg-info text-dark">Đang làm</span>';
     return '<span class="badge bg-light text-dark border">Chưa làm</span>';
   }
 
@@ -92,7 +92,7 @@
 
     taskBody.innerHTML = tasks
       .map((t) => {
-        const isDone = t.status === "Done";
+        const isDone = FINISHED_STATUSES.includes(t.status);
         const titleClass = isDone ? "text-decoration-line-through text-muted" : "fw-semibold";
         const descHtml = t.description ? `<div class="small text-muted">${escapeHtml(t.description)}</div>` : "";
                 const overdue = isOverdue(t);
@@ -287,7 +287,7 @@
       const res = await fetch("/api/daily-goal", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ goal_minutes: mins }),
+        body: JSON.stringify({ daily_goal_minutes: mins }),
       });
       if (res.ok) await refreshStudyProgress();
     });

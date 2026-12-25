@@ -195,7 +195,7 @@
 
     const kind = currentMode === "focus" ? "focus" : "break";
     document.dispatchEvent(
-      new CustomEvent("pomodoro:session-end", { detail: { kind } })
+      new CustomEvent("pomodoro:session-end", { detail: { kind }, bubbles: true })
     );
 
     if (currentMode === "focus") {

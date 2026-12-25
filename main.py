@@ -29,6 +29,8 @@ app = FastAPI(title="StudyPacing System API & Web")
 
 SECRET_KEY = os.getenv("SECRET_KEY", "studypacing-local-dev-secret-key")
 IS_PRODUCTION = bool(os.getenv("RENDER") or os.getenv("DATABASE_URL"))
+if IS_PRODUCTION and not os.getenv("SECRET_KEY"):
+    print("[Security Warning]: Chưa đặt biến môi trường SECRET_KEY trên môi trường production!")
 
 app.add_middleware(
     SessionMiddleware,
@@ -162,19 +164,6 @@ def _ensure_auth_schema():
                 session_cols = [row[1] for row in conn.execute("PRAGMA table_info(study_sessions)").fetchall()]
                 if "start_time" not in session_cols:
                     conn.execute("ALTER TABLE study_sessions ADD COLUMN start_time VARCHAR(10)")
-                conn.execute("""
-                    CREATE TABLE IF NOT EXISTS pacing_logs (
-                        log_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        user_id INTEGER NOT NULL,
-                        session_id INTEGER,
-                        record_date TEXT NOT NULL,
-                        energy_level INTEGER NOT NULL CHECK (energy_level BETWEEN 1 AND 5),
-                        work_minutes INTEGER NOT NULL CHECK (work_minutes > 0),
-                        break_minutes INTEGER NOT NULL CHECK (break_minutes >= 0),
-                        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
-                        FOREIGN KEY (session_id) REFERENCES study_sessions(session_id) ON DELETE SET NULL
-                    )
-                """)
             conn.commit()
     except Exception as exc:
         print(f"[Schema Warning]: {exc}")
@@ -371,11 +360,8 @@ class PacingLogRequest(BaseModel):
 
 @app.post("/api/pacing/log")
 async def create_pacing_log_api(request: Request, payload: PacingLogRequest):
-    try:
-        user = _require_api_user(request)
-        uid = user["user_id"]
-    except Exception:
-        uid = payload.user_id
+    user = _require_api_user(request)
+    uid = user["user_id"]
 
     return log_and_suggest_pacing(
         user_id=uid,

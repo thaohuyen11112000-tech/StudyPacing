@@ -110,9 +110,9 @@
                 <span class="fw-bold" style="color: #2B4C59;">Khung Giờ Vàng Tập Trung Nhất: </span>
                 {% if golden_hour %}
                     <span class="badge fs-6 mx-1" style="background-color: #A8E6CF; color: #1B4332;">
-                        {{ golden_hour.khoang_thoi_gian }}
+                        {{ golden_hour.time_range }}
                     </span>
-                    <span>(Tổng <strong>{{ golden_hour.tong_so_phut }} phút</strong> qua {{ golden_hour.so_phien_hoc }} phiên học)</span>
+                    <span>(Hoàn thành <strong>{{ golden_hour.completed }}/{{ golden_hour.total }}</strong> phiên học)</span>
                 {% else %}
                     <span>Chưa có dữ liệu phiên học để xác định khung giờ vàng.</span>
                 {% endif %}
@@ -130,7 +130,7 @@
                     <div>
                         <div class="d-flex align-items-center gap-2 flex-wrap">
                             <span class="fw-bold fs-5" style="color: #9a3412;">
-                                Chuỗi học liên tiếp: <span id="dash-current-streak">0</span> ngày
+                                Chuỗi học liên tiếp: <span id="dash-current-streak">{{ streak_data.current_streak if streak_data else 0 }}</span> ngày
                             </span>
                             <span id="dash-badge-title" class="badge rounded-pill px-3 py-1"
                                   style="background-color: #ffedd5; color: #c2410c; border: 1px solid #fdba74;">
@@ -138,29 +138,13 @@
                             </span>
                         </div>
                         <div class="text-muted small mt-1">
-                            Kỷ lục chuỗi dài nhất: <strong id="dash-longest-streak">0</strong> ngày •
+                            Kỷ lục chuỗi dài nhất: <strong id="dash-longest-streak">{{ streak_data.longest_streak if streak_data else 0 }}</strong> ngày •
                             Mốc huy hiệu: ✨ 1d ➔ 🔥 3d ➔ ⚡ 7d ➔ 🏆 14d ➔ 👑 30d
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-<div class="row g-3 mb-4">
-  <div class="col-md-4 mb-3">
-    <div class="card border-0 shadow-sm h-100 bg-warning bg-opacity-10">
-      <div class="card-body text-center p-4">
-        <div class="fs-2 mb-1">🔥</div>
-        <h6 class="text-uppercase fw-bold text-secondary mb-1">Study Streak</h6>
-        <div class="display-6 fw-bold text-warning">
-          {{ streak_data.current_streak if streak_data else 0 }} ngày
-        </div>
-        <small class="text-muted">
-          Kỷ lục: {{ streak_data.longest_streak if streak_data else 0 }} ngày
-        </small>
-      </div>
-    </div>
-  </div>
-</div>
         {% if hour_labels | length == 0 %}
             <div class="card card-sp p-5 text-center">
                 <h5 style="color: #2B4C59;">Chưa có dữ liệu phiên học nào</h5>

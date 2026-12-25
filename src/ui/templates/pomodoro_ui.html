@@ -542,7 +542,6 @@
 })();
 </script>
 
-<script src="{{ url_for('static', path='js/pomodoro-guide.js') }}"></script>
 <script>
 (() => {
   const MOODIST_CDN = "https://raw.githubusercontent.com/remvze/moodist/main/public/sounds";
@@ -861,7 +860,7 @@
   updateMinutesHint();
 
   // Slider năng lượng 1-5
-  const ENERGY_META = { 1: { icon: "🪫", minutes: 15, text: "Gợi ý nghỉ 15 phút để phục hồi." }, 2: { icon: "😓", minutes: 10, text: "Gợi ý nghỉ 10–15 phút để phục hồi." }, 3: { icon: "😊", minutes: 5, text: "Gợi ý nghỉ 5 phút để duy trì tập trung." }, 4: { icon: "😁", minutes: 5, text: "Nghỉ 5 phút hoặc tiếp tục chuỗi học." }, 5: { icon: "🤯", minutes: 5, text: "Nghỉ 5 phút hoặc tiếp tục chuỗi học." } };
+  const ENERGY_META = { 1: { icon: "🪫", minutes: 15, text: "Bạn đang kiệt sức: gợi ý nghỉ dài 15 phút để phục hồi." }, 2: { icon: "😓", minutes: 5, text: "Bạn hơi mệt: gợi ý nghỉ ngắn 5 phút, đứng dậy vận động nhẹ." }, 3: { icon: "😊", minutes: 5, text: "Mức bình thường: nghỉ ngắn 5 phút để duy trì tập trung." }, 4: { icon: "😁", minutes: 4, text: "Năng lượng tốt: nghỉ ngắn 4 phút là đủ." }, 5: { icon: "🤯", minutes: 3, text: "Năng lượng tràn đầy: nghỉ ngắn 3 phút để giữ đà học." } };
   const energyRangeEl = document.getElementById("pomoEnergyRange"), energyIconEl = document.getElementById("pomoEnergyIcon"), energyPillEl = document.querySelector("#pomoEnergySliderWrap .energy-slider-pill");
   function syncEnergySliderUI(level, pulse = false) {
     const safe = Math.min(5, Math.max(1, Number(level) || 3)), meta = ENERGY_META[safe];
