@@ -144,7 +144,7 @@ def get_dashboard_chart_data(user_id: int, days: int = 7) -> Dict[str, Any]:
             st, prio, c_min = t[0], t[1], t[2]
         else:
             st, prio, c_min = t["status"], t["priority"], t["completed_minutes"]
-        if st == "Completed":
+        if st in ("Completed", "Done"):
             completed_tasks += 1
         if prio in priority_minutes:
             priority_minutes[prio] += int(c_min or 0)

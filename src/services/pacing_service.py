@@ -1,8 +1,5 @@
 """Dịch vụ gợi ý nghỉ và lưu lịch sử điều tiết nhịp học."""
 
-import sqlite3
-from typing import Optional
-
 from datetime import datetime
 import sqlite3
 from typing import Optional
