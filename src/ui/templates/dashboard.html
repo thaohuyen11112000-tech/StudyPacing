@@ -173,6 +173,65 @@
                 </div>
             </div>
         {% endif %}
+
+        <!-- Top 5 bài tập đầu tư nhiều thời gian nhất (US23 - AC2) -->
+        <div class="card card-sp p-3 mt-4">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h5 class="card-title fw-bold mb-0" style="color: #2B4C59;">🏆 Top 5 Bài Tập Đầu Tư Nhiều Thời Gian Nhất</h5>
+                        <p class="text-muted small mb-0">Xếp hạng theo tổng số phút tập trung đã hoàn thành</p>
+                    </div>
+                </div>
+                {% if top_tasks and top_tasks | length > 0 %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead style="background-color: #EDF4F8;">
+                                <tr>
+                                    <th style="width: 60px;">Hạng</th>
+                                    <th>Tên bài tập</th>
+                                    <th style="width: 120px;">Ưu tiên</th>
+                                    <th style="width: 140px;">Trạng thái</th>
+                                    <th class="text-end" style="width: 160px;">Thời gian học</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for t in top_tasks %}
+                                <tr>
+                                    <td class="fw-bold" style="color: #2D7D6F;">#{{ loop.index }}</td>
+                                    <td class="fw-semibold">{{ t.title }}</td>
+                                    <td>
+                                        {% if t.priority == 'High' %}
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">High</span>
+                                        {% elif t.priority == 'Low' %}
+                                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Low</span>
+                                        {% else %}
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Medium</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if t.status in ['Done', 'Completed'] %}
+                                            <span class="badge bg-success">Hoàn thành</span>
+                                        {% elif t.status in ['Doing', 'In Progress'] %}
+                                            <span class="badge bg-info text-dark">Đang làm</span>
+                                        {% else %}
+                                            <span class="badge bg-light text-dark border">Chưa làm</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end fw-semibold text-primary">
+                                        {{ t.completed_minutes }} phút
+                                        <span class="text-muted small fw-normal">({{ t.completed_hours }}h)</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0">Chưa có bài tập nào được ghi nhận thời gian học. Hãy gắn bài tập khi chạy đồng hồ Pomodoro nhé!</p>
+                {% endif %}
+            </div>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
