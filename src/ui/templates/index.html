@@ -17,10 +17,10 @@
 </head>
 <body>
   <nav class="navbar navbar-expand-lg shadow-sm py-2 sticky-top" style="background-color: #ffffff; border-bottom: 2px solid #e6f4f1;">
-    <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none me-4" href="/">
-        <img src="/static/logo.png" alt="StudyPacing Logo" style="height: 38px; width: auto;">
-        <span style="font-size: 1.38rem; font-weight: 800; letter-spacing: -0.5px; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; display: inline-flex; align-items: center;">
+    <div class="container-fluid px-3 px-xl-4">
+      <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none me-3 flex-shrink-0" href="/">
+        <img src="/static/logo.png" alt="StudyPacing Logo" style="height: 36px; width: auto;">
+        <span style="font-size: 1.32rem; font-weight: 800; letter-spacing: -0.5px; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; display: inline-flex; align-items: center;">
           <span style="color: #0f4c3a;">Study</span><span style="color: #10b981;">Pacing</span>
         </span>
       </a>
@@ -28,36 +28,46 @@
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="mainNav">
-        <ul class="navbar-nav me-auto gap-1 my-2 my-lg-0">
+        <ul class="navbar-nav me-auto gap-1 my-2 my-lg-0 flex-lg-nowrap">
           <li class="nav-item">
-            <a class="nav-link active fw-semibold px-3 rounded-pill" href="/" style="background: linear-gradient(135deg, #a0c4ff, #b8f2e6); color: #1d3b47;">
+            <a class="nav-link active fw-semibold px-3 rounded-pill text-nowrap" href="/" style="background: linear-gradient(135deg, #a0c4ff, #b8f2e6); color: #1d3b47; font-size: 0.92rem;">
               Không gian học
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link fw-medium px-3 rounded-pill" href="/dashboard" style="color: #2b4c59;">
+            <a class="nav-link fw-medium px-3 rounded-pill text-nowrap" href="/dashboard" style="color: #2b4c59; font-size: 0.92rem;">
               Dashboard thống kê
             </a>
           </li>
         </ul>
 
-        <div class="d-flex align-items-center gap-2 flex-wrap mt-2 mt-lg-0">
-          <button type="button" id="btnOpenPomoGuide" data-open-guide class="btn btn-sm fw-semibold rounded-pill px-3"
+        <div class="d-flex align-items-center gap-2 flex-wrap flex-lg-nowrap mt-2 mt-lg-0">
+          <button type="button" id="btnOpenPomoGuide" data-open-guide class="btn btn-sm fw-semibold rounded-pill px-3 text-nowrap flex-shrink-0"
                   style="background-color: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd;"
                   title="Hướng dẫn sử dụng StudyPacing">
             ❓ Hướng dẫn
           </button>
-          <button type="button" data-pwa-install-btn class="btn btn-sm fw-semibold rounded-pill px-3"
+          <button type="button" data-pwa-install-btn class="btn btn-sm fw-semibold rounded-pill px-3 text-nowrap flex-shrink-0"
                   style="background-color: #ecfdf5; color: #047857; border: 1px solid #6ee7b7;">
             📲 Cài đặt App
           </button>
-          <a href="/account" class="small px-3 py-1 rounded-pill text-decoration-none"
-             style="background-color: #eaf2ff; color: #2a527a; border: 1px solid #a0c4ff;"
-             title="Quản lý tài khoản (đổi tên đăng nhập, đổi mật khẩu)">
-            Xin chào, <strong>{{ username }}</strong> ⚙️
-          </a>
-          <a href="/logout" class="btn btn-sm fw-semibold rounded-pill px-3" style="color: #dc2626; border: 1px solid #fecaca; background-color: #fef2f2;">
+          <span class="small px-3 py-1 rounded-pill text-nowrap flex-shrink-0"
+                style="background-color: #eaf2ff; color: #2a527a; border: 1px solid #a0c4ff;">
+            Xin chào, <strong>{{ username }}</strong>
+          </span>
+          <a href="/logout" class="btn btn-sm fw-semibold rounded-pill px-3 text-nowrap flex-shrink-0"
+             style="color: #dc2626; border: 1px solid #fecaca; background-color: #fef2f2;">
             Đăng xuất
+          </a>
+          <a href="/account"
+             class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center p-0 flex-shrink-0"
+             style="width: 34px; height: 34px; background-color: #f8fafc; color: #475569; border: 1px solid #cbd5e1;"
+             title="Cài đặt tài khoản (đổi tên đăng nhập, đổi mật khẩu)"
+             aria-label="Cài đặt tài khoản">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
           </a>
         </div>
       </div>
