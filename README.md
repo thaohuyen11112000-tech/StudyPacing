@@ -20,12 +20,12 @@
 
 | Mã SV | Họ và tên | GitHub | Email commit | Vai trò |
 |---|---|---|---|---|
-| 25S1020046 | Hà Nguyễn Thảo Huyền | thaohuyen11112000-tech | thaohuyen11112000@gmail.com | Nhóm trưởng / TV1 (Backend Lead) |
-| 25S1020081 | Nguyễn Thị Ánh Phương | ngthianhphuong2308-create | ngthianhphuong2308@gmail.com | TV2 (Backend Dev) |
-| 25S1010115 | Nguyễn Thị Thảo Vy | Thaovy682007 | vyyth20@gmail.com, vyyth20@mail.com | TV5 (Fullstack Dev) |
-| 25S1020118 | Văn Hà Vy | vanhavyy12 | vanhavyy12@gmail.com | TV4 (UI Dev) |
-| 25S1020111 | Nguyễn Thị Cẩm Tú | CamTu311 | ca31ns@gmail.com | TV6 (Tester / QA) |
-| 25S1020014 | Lê Vy Cầm | Cammm1509 | vycamle07@gmail.com | TV3 (Database Eng) |
+| 25S1020046 | Hà Nguyễn Thảo Huyền | thaohuyen11112000-tech | thaohuyen11112000@gmail.com | Nhóm trưởng (Backend Lead) |
+| 25S1020081 | Nguyễn Thị Ánh Phương | ngthianhphuong2308-create | ngthianhphuong2308@gmail.com | Thành viên (Backend Dev) |
+| 25S1010115 | Nguyễn Thị Thảo Vy | Thaovy682007 | vyyth20@gmail.com, vyyth20@mail.com | Thành viên (Fullstack Dev) |
+| 25S1020118 | Văn Hà Vy | vanhavyy12 | vanhavyy12@gmail.com | Thành viên (UI Dev) |
+| 25S1020111 | Nguyễn Thị Cẩm Tú | CamTu311 | ca31ns@gmail.com | Thành viên (Tester / QA) |
+| 25S1020014 | Lê Vy Cầm | Cammm1509 | vycamle07@gmail.com | Thành viên (Database Eng) |
 
 ## Phân công và đóng góp
 
