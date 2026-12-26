@@ -23,7 +23,7 @@ from src.services.analytics import (
     get_dashboard_chart_data,
     get_top_tasks,
 )
-from src.services.auth_service import login_user, register_user
+from src.services.auth_service import get_user_profile, login_user, register_user
 
 app = FastAPI(title="StudyPacing System API & Web")
 
@@ -310,6 +310,25 @@ async def register_submit(
 async def logout(request: Request):
     request.session.clear()
     return RedirectResponse(url="/login", status_code=302)
+
+
+@app.get("/account", response_class=HTMLResponse)
+async def account_page(request: Request):
+    user = _get_logged_in_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=302)
+    profile = get_user_profile(user["user_id"]) or user
+    return templates.TemplateResponse(
+        request=request,
+        name="account.html",
+        context={
+            "user": profile,
+            "username": profile.get("username", user["username"]),
+            "email": profile.get("email", user.get("email", "")),
+            "daily_goal_minutes": profile.get("daily_goal_minutes", 180),
+            "created_at": str(profile.get("created_at") or "")[:10],
+        },
+    )
 
 
 # 3. Trang Dashboard Thống kê & Biểu đồ Khung giờ vàng
