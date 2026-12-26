@@ -3,7 +3,7 @@
 ## Giới thiệu
 
 - Nhóm: 22
-- Đề tài: StudyPacing — Hệ thống tối ưu thời gian tự học (Ứng dụng web hỗ trợ học tập tập trung theo Pomodoro và quản lý tiến độ cá nhân)
+- Đề tài: Hệ thống hỗ trợ tập trung và tối ưu hóa thời gian tự học StudyPacing
 - Mô tả: StudyPacing giải quyết vấn đề khó duy trì sự tập trung, nghỉ ngơi không hợp lý và thiếu công cụ theo dõi tiến độ học tập của sinh viên. Ứng dụng dành cho học sinh, sinh viên và người tự học muốn quản lý thời gian học khoa học trên cả máy tính lẫn điện thoại (PWA/APK). Các chức năng chính gồm: đăng ký/đăng nhập và quản lý tài khoản (`/account`: xem thông tin, đổi tên đăng nhập, đổi mật khẩu), đồng hồ Pomodoro tùy chỉnh (1–180 phút) lưu trạng thái bằng `localStorage`, gợi ý thời gian nghỉ dựa theo mức năng lượng (1–5) và tự luân chuyển Học/Nghỉ, quản lý bài tập (CRUD, lọc, sắp xếp ưu tiên, tìm kiếm tiếng Việt không dấu, cảnh báo quá hạn), âm thanh tập trung tổng hợp bằng Web Audio API cùng ảnh nền 4 mùa, bảng thống kê tiến độ (biểu đồ 7 ngày, Khung Giờ Vàng, Study Streak, Top 5 bài tập) và xuất báo cáo CSV/PDF tiếng Việt.
 - Công nghệ: Python 3.10+, FastAPI (nâng cấp từ Flask trong kế hoạch ban đầu), Uvicorn, Jinja2, Pydantic, Starlette `SessionMiddleware` (`itsdangerous`), Werkzeug (PBKDF2), `fpdf2`, `yt-dlp`; Frontend HTML/CSS/JavaScript (Vanilla JS, Chart.js, Web Audio API, PWA Service Worker); Cơ sở dữ liệu Dual-DB gồm SQLite (local) và PostgreSQL (Neon trên Render); Kiểm thử tự động bằng `pytest` và `httpx`.
 - Link Jira: https://khong-gian-lam-viec-cua-thaohuyen11112000.atlassian.net/jira/software/projects/SCRUM/boards/2/backlog
